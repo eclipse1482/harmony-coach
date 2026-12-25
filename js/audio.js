@@ -1,7 +1,8 @@
 'use strict';
 /* ---------- audio engine ---------- */
 let ac=null,master=null,padBus=null,stream=null,srcNode=null,analyser=null,tbuf=null,dec=null,yd=null,mediaRec=null,scheduled=[],wakeLock=null;
-const T={mode:null,songStart:0,from:0};
+const T={mode:null,t0:0,from:0,to:0,rate:1};
+const songPos=now=>T.from+(now-T.t0)*T.rate; // audio clock -> seconds into the song
 let playhead=0,rec=null;
 const live={m:null,db:-100};const hist=[];
 async function ensureAudio(){
@@ -58,30 +59,33 @@ function padChord(c,t,dur){
  tone(40+mod(c.root-4,12),t,dur,0.07,'sine',padBus);
  c.tones.forEach(x=>tone(55+mod(x.pc-7,12),t,dur,0.045,'triangle',padBus));
 }
-function playBuf(b,lead,from){
- const src=ac.createBufferSource();src.buffer=b;src.connect(master);
- let when=T.songStart+from,off=from+(lead||0);
- if(off<0){when-=off;off=0}
- if(off<b.duration){src.start(when,off);track(src)}
+function playBuf(b,lead,vol=1){
+ const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol;src.buffer=b;src.connect(g);g.connect(master);
+ let when=T.t0,off=T.from+(lead||0),len=T.to-T.from;
+ if(off<0){when-=off;len+=off;off=0}
+ if(off<b.duration&&len>0){src.start(when,off,len);track(src)}
 }
-function scheduleSong(from,o){
- const spb=60/S.bpm,end=songDur(),at=s=>T.songStart+s;
- if(S.pad)S.chords.forEach(c=>{const cs=c.start*spb,ce=(c.start+c.beats)*spb;if(ce<=from)return;const st=Math.max(cs,from);padChord(c,at(st),ce-st)});
- if(S.click)for(let b=Math.ceil(from/spb-1e-6);b*spb<end;b++)click(at(b*spb),b%S.bpb===0,0.18);
- if(o.melody&&S.melody){
-  if(S.guide==='voice'&&buffers.melody)playBuf(buffers.melody,S.melody.recLead,from);
-  else if(S.guide!=='off')S.melody.segs.forEach(g=>{if(g.e<=from)return;const st=Math.max(g.s,from);tone(g.m,at(st),g.e-st,0.11,'triangle')});
+/* A recording only fits while the song is at the tempo and pitch it was recorded at. Otherwise guide tones stand in. */
+function playable(which){const t=S[which];return !!(buffers[which]&&t&&!t.shift&&(t.bpm||S.bpm)===S.bpm&&T.rate===1)}
+function scheduleSong(o){
+ const spb=60/S.bpm,{from,to,rate}=T,at=s=>T.t0+(s-from)/rate;
+ const each=(list,fn)=>list.forEach(n=>{const s=Math.max(n.s,from),e=Math.min(n.e,to);if(e>s)fn(n,at(s),(e-s)/rate)});
+ const leadVol=o.leadVol??1,leadAudio=o.melody&&leadVol>0&&S.guide==='voice'&&playable('melody');
+ const bandAudio=leadAudio&&S.melody.kind==='mix'; // the song already has its own chords
+ if(S.pad&&!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
+ if(S.click)for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)click(at(b*spb),b%S.bpb===0,0.18);
+ if(o.melody&&S.melody&&leadVol>0){
+  if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol);
+  else if(S.guide!=='off')each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle'));
  }
- if(o.harmony&&S.harmony){
-  if(buffers.harmony)playBuf(buffers.harmony,S.harmony.recLead,from);
-  else S.harmony.segs.forEach(g=>{if(g.e<=from)return;const st=Math.max(g.s,from);tone(g.m,at(st),g.e-st,0.08,'sine')});
+ for(const [which,vol,type] of [['harmony',0.08,'sine'],['harmony2',0.075,'triangle']]){
+  if(!o[which]||!S[which])continue;
+  if(playable(which))playBuf(buffers[which],S[which].recLead);
+  else each(S[which].segs,(n,t,d)=>tone(n.m,t,d,vol,type));
  }
- if(o.harmony2&&S.harmony2){
-  if(buffers.harmony2)playBuf(buffers.harmony2,S.harmony2.recLead,from);
-  else S.harmony2.segs.forEach(g=>{if(g.e<=from)return;const st=Math.max(g.s,from);tone(g.m,at(st),g.e-st,0.075,'triangle')});
- }
- if(o.sugg)sugg.forEach(g=>{if(g.e<=from)return;const st=Math.max(g.s,from);tone(g.m,at(st),g.e-st,0.12,'sine')});
+ if(o.sugg)each(sugg,(n,t,d)=>tone(n.m,t,d,0.12*(o.suggVol??1),'sine'));
 }
+function decodeAudio(ab){return new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 function startRecorder(){
  const ch=[];
  try{
@@ -97,13 +101,14 @@ async function startTransport(mode,o={}){
  if(mode!=='play'&&!(await ensureMic()))return;
  if(mode==='rec'&&(o.which==='harmony'||o.which==='harmony2')&&!S.melody){toast('Record a melody first.','warn');return}
  const spb=60/S.bpm,dur=songDur();
- const from=mode==='play'?(playhead>=dur-0.05?0:playhead):0;
- const ci=(mode!=='play'&&S.countIn)?S.bpb*spb:0;
- const t0=ac.currentTime+0.12;
- T.songStart=t0+ci-from;T.from=from;T.mode=mode;T.ci=ci;
- if(ci)for(let b=0;b<S.bpb;b++)click(t0+b*spb,b===0,0.3);
- scheduleSong(from,o);
- if(mode==='rec'){rec={which:o.which,samples:[]};const rs=startRecorder();rec.recLead=T.songStart-rs+S.set.offsetMs/1000}
+ const from=o.from??(mode==='play'?(playhead>=dur-0.05?0:playhead):0);
+ T.rate=o.rate||1;T.from=from;T.to=o.to??dur;T.mode=mode;
+ const beat=spb/T.rate,ci=(mode!=='play'&&S.countIn)?S.bpb*beat:0,t0=ac.currentTime+0.12;
+ T.t0=t0+ci;T.ci=ci;
+ if(ci)for(let b=0;b<S.bpb;b++)click(t0+b*beat,b===0,0.3);
+ scheduleSong(o);
+ if(mode==='rec'){rec={which:o.which,samples:[]};const rs=startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
+ else if(mode==='train')rec={which:'train',samples:[]};
  playhead=from;follow=true;
  if(from===0)view.start=clampView(-0.1);
  wake();uiTransport();
@@ -112,6 +117,7 @@ function stop(){
  scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[];
  const was=T.mode;T.mode=null;$('#countdown').classList.remove('on');
  if(was==='rec'&&rec)finishRec();
+ if(was==='train')rec=null;
  playhead=Math.min(playhead,songDur());unwake();uiTransport();
 }
 function finishRec(){
@@ -121,13 +127,14 @@ function finishRec(){
   if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}
   toast("I didn't hear any notes. Sing louder, move closer, or slide Mic sensitivity left.",'warn');return;
  }
- S[r.which]={samples:r.samples,segs,recLead:r.recLead};buffers[r.which]=null;
+ const take=S[r.which]={samples:r.samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0};setBuffer(r.which,null);
+ if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
  if(mr&&mr.state!=='inactive'){
   const which=r.which;
-  mr.onstop=async()=>{try{const blob=new Blob(mr._ch,{type:mr.mimeType||'audio/webm'});const ab=await blob.arrayBuffer();buffers[which]=await new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}catch(e){console.warn('decode failed',e)}};
+  mr.onstop=async()=>{try{const blob=new Blob(mr._ch,{type:mr.mimeType||'audio/webm'});const ab=await blob.arrayBuffer();const buf=await decodeAudio(ab);if(S[which]===take)setBuffer(which,buf)}catch(e){console.warn('decode failed',e)}};
   try{mr.stop()}catch(e){}
  }
- maybeFit();recompute();save();
+ recompute();maybeFit();save();
  if(r.which==='melody'){toast(`Melody captured: ${segs.length} notes. Now sing a harmony against it.`,'ok');setStep('harmony')}
  else if(r.which==='harmony'){toast('Harmony 1 captured. Add Harmony 2 for another idea or a three-part voicing.','ok');setStep('harmony')}else{toast('Harmony 2 captured. Compare the two harmony lines or hear all three voices together.','ok');setStep('review')}
 }

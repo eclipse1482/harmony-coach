@@ -11,11 +11,11 @@ function tick(){
   live.m=(m!=null&&v.length>=2)?median(v):null;
  }
  if(T.mode){
-  playhead=Math.max(0,now-T.songStart);
-  if(rec&&now>=T.songStart){const t=now-T.songStart-S.set.offsetMs/1000;if(t>=0)rec.samples.push({t:+t.toFixed(3),m:live.m==null?null:+live.m.toFixed(2)})}
+  playhead=Math.max(T.from,songPos(now));
+  if(rec&&now>=T.t0){const t=songPos(now-S.set.offsetMs/1000);if(t>=T.from)rec.samples.push({t:+t.toFixed(3),m:live.m==null?null:+live.m.toFixed(2)})}
   const cd=$('#countdown');
-  if(now<T.songStart&&T.ci){const spb=60/S.bpm,n=S.bpb-Math.ceil((T.songStart-now)/spb-1e-3)+1;$('#cdNum').textContent=Math.max(1,Math.min(S.bpb,n));$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
-  if(now-T.songStart>songDur()+0.25){playhead=songDur();stop()}
+  if(now<T.t0&&T.ci){const spb=60/S.bpm/T.rate,n=S.bpb-Math.ceil((T.t0-now)/spb-1e-3)+1;$('#cdNum').textContent=Math.max(1,Math.min(S.bpb,n));$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
+  if(now-T.t0>(T.to-T.from)/T.rate+0.25){playhead=T.to;if(T.mode==='train')nextPass();else stop()}
   if(follow){const w=(VW-AX)/view.pps,x=playhead-view.start;if(x>w*0.7||x<0)view.start=clampView(playhead-w*0.3)}
  }
  draw();
@@ -38,12 +38,13 @@ function readout(){
  }else{setHTML($('#roRole'),'—');setHTML($('#roRoleHint'),c?'Sing to see your role':'&nbsp;')}
  const mel=S.melody?segAt(S.melody.segs,playhead):null;
  if(lr!=null&&mel){const d=lr-mel.m,iv=ivName(d);
-  setHTML($('#roVs'),d===0?'<span style="color:#fda4af">On the melody</span>':`<span style="color:${IVCOL[iv.cls]}">${iv.n}</span>`);
-  setHTML($('#roVsHint'),'Melody: '+noteName(mel.m)+(d===0?' · move to your own note':''));
+  const onMel=sameNote(d,0);
+  setHTML($('#roVs'),onMel?`<span style="color:#fda4af">On the melody${d===0?'':d<0?' (octave down)':' (octave up)'}</span>`:`<span style="color:${IVCOL[iv.cls]}">${iv.n}</span>`);
+  setHTML($('#roVsHint'),'Melody: '+noteName(mel.m)+(onMel?' · move to your own note':''));
  }else{setHTML($('#roVs'),'—');setHTML($('#roVsHint'),S.melody?(mel?'Melody: '+noteName(mel.m):'Melody resting'):'Record a melody first')}
  const sg=segAt(sugg,playhead);
  if(sg){setHTML($('#roTarget'),`<span style="color:#67e8f9">${noteName(sg.m)}</span>${sg.role&&sg.role!=='d'?`<small>${roleLabel(sg.role)}</small>`:''}`);
-  setHTML($('#roTargetHint'),lr==null?'Sing to compare':lr===sg.m?'<span style="color:#6ee7b7">✓ On target</span>':(lr<sg.m?'↑ up ':'↓ down ')+Math.abs(sg.m-lr)+' semitone'+(Math.abs(sg.m-lr)>1?'s':''));
+  setHTML($('#roTargetHint'),lr==null?'Sing to compare':lr===sg.m?'<span style="color:#6ee7b7">✓ On target</span>':sameNote(lr,sg.m)?'<span style="color:#6ee7b7">✓ Right note, other octave</span>':(lr<sg.m?'↑ up ':'↓ down ')+Math.abs(sg.m-lr)+' semitone'+(Math.abs(sg.m-lr)>1?'s':''));
  }else{setHTML($('#roTarget'),'—');setHTML($('#roTargetHint'),sugg.length?'No melody note here':'Appears after melody')}
  const pct=v=>Math.max(0,Math.min(100,(v+80)/70*100));
  $('#lvl').style.width=(analyser?pct(live.db):0)+'%';$('#gateMark').style.left=pct(S.set.gate)+'%';

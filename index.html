@@ -35,17 +35,18 @@
   <div class="countdown" id="countdown"><div><span id="cdLabel">Get ready</span><div id="cdNum">1</div></div></div>
   <div class="empty" id="empty">
    <h3>Your chords are on the timeline</h3>
-   <p>Colored lanes are the notes of each chord. Next, record the melody so you can harmonize against it.</p>
+   <p>Colored lanes are the notes of each chord. Next, sing the melody or pull it from a song file so you can harmonize against it.</p>
    <div class="flow"><span>1 Song</span><span>→</span><span>2 Melody</span><span>→</span><span>3 Harmony</span><span>→</span><span>4 Review</span></div>
-   <div class="btnrow" style="justify-content:center;margin:0"><button class="btn rec sm" data-act="recMelody">● Record melody</button><button class="btn sm" data-act="demo">Load demo</button></div>
+   <div class="btnrow" style="justify-content:center;margin:0"><button class="btn rec sm" data-act="recMelody">● Record melody</button><button class="btn sm" data-act="songSource">Use a song file</button><button class="btn sm" data-act="demo">Load demo</button></div>
   </div>
  </div>
 
+ <div class="notebar" id="noteBar" hidden><b id="noteName"></b><button class="btn sm" data-act="noteUp">▲ Up</button><button class="btn sm" data-act="noteDown">▼ Down</button><button class="btn sm danger" data-act="noteDel">Delete note</button></div>
  <div class="layers" id="layers"></div>
  <div class="legend">
   <span><b>Chord tones</b><i class="sw" style="background:var(--r)"></i>Root<i class="sw" style="background:var(--t3)"></i>3rd<i class="sw" style="background:var(--t5)"></i>5th<i class="sw" style="background:var(--t7)"></i>7th</span>
   <span><b>Voice leading</b><i class="sw" style="background:#10b981"></i>common tone<i class="sw" style="background:#22d3ee"></i>step<i class="sw" style="background:#f97316"></i>skip<i class="sw" style="background:#f43f5e"></i>leap</span>
-  <span><b>Interval strip</b><i class="sw" style="background:#10b981"></i>3rd/6th<i class="sw" style="background:#3b82f6"></i>4th/5th/8ve<i class="sw" style="background:#f97316"></i>tense<i class="sw" style="background:#f43f5e"></i>on melody</span>
+  <span><b>Interval strip</b><i class="sw" style="background:#10b981"></i>3rd/6th<i class="sw" style="background:#3b82f6"></i>4th/5th<i class="sw" style="background:#f97316"></i>tense<i class="sw" style="background:#f43f5e"></i>on melody (any octave)</span>
  </div>
 
  <div class="transport">
@@ -72,7 +73,7 @@
    <div class="fld"><span>Scale</span><div class="seg" id="mode"><button data-v="major">Major</button><button data-v="minor">Minor</button></div></div>
   </div>
   <div class="row2">
-   <div class="fld"><span>Tempo (BPM)</span><div class="stepper"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="200"><button id="bpmUp" aria-label="Faster">+</button></div></div>
+   <div class="fld"><span>Tempo (BPM)</span><div class="stepper"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="40" max="200" step="any"><button id="bpmUp" aria-label="Faster">+</button></div></div>
    <div class="fld"><span>Beats per bar</span><div class="seg" id="bpb"><button data-v="3">3</button><button data-v="4">4</button><button data-v="6">6</button></div></div>
   </div>
   <div class="fld"><span>Tap to add a bar (chords in this key)</span><div class="palette" id="palette"></div>
@@ -88,7 +89,9 @@
 
  <!-- STEP 2 -->
  <section class="step" data-panel="melody">
-  <h2>Record the melody</h2>
+  <h2>Get the melody</h2>
+  <div class="fld"><div class="seg" id="source"><button data-v="sing">Sing it</button><button data-v="song">Use a song file</button></div></div>
+  <div id="srcSing">
   <ol class="how">
    <li>Press <b>Record melody</b>. You'll get a one-bar count-in, and the chords will play softly.</li>
    <li>Sing the lead line clearly. Keep the mic meter above the white marker.</li>
@@ -96,6 +99,22 @@
   </ol>
   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="-75" max="-25" step="1"><div class="tiny muted">Slide left if quiet notes aren't picked up. Slide right if background noise shows up as notes.</div></div>
   <button class="btn rec wide" data-act="recMelody">● Record melody</button>
+  </div>
+  <div id="srcSong" hidden>
+   <p class="muted">Pick an MP3, WAV or M4A. It stays on this device. Set the key, tempo and chords in step 1, then mark where bar 1 of that chart starts in the song.</p>
+   <label class="btn wide filebtn">Choose a song file<input type="file" id="songFile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" class="vh"></label>
+   <div id="songTools" hidden>
+    <div class="fld" id="songFound"><span id="songFoundText"></span><button class="btn sm" data-act="useDetected" id="useDetectedBtn">Use this key and tempo</button></div>
+    <div class="fld"><span>What is in the file?</span><div class="seg" id="songKind"><button data-v="vocal">Only the vocal</button><button data-v="mix">Full band</button></div><div class="tiny muted" id="songKindTip" style="margin-top:6px"></div></div>
+    <div class="fld"><span>Who sings the lead?</span><div class="seg" id="songLead"><button data-v="female">Female</button><button data-v="male">Male</button><button data-v="any">Not sure</button></div></div>
+    <div class="fld"><span>Where does bar 1 start?</span><audio id="songAudio" controls></audio>
+     <div class="btnrow"><button class="btn sm" data-act="markBar1">Bar 1 starts here</button><label class="inl"><input type="number" id="songStart" min="0" step="0.05" aria-label="Bar 1 start, in seconds"> sec</label><button class="btn sm" id="hearStart">Hear it</button></div>
+     <div class="tiny muted" id="chartNote"></div></div>
+    <div class="fld" id="barsFld"><span>No chart? Guess one chord per bar</span><label class="inl"><input type="number" id="songBars" min="1" max="64" value="8" aria-label="Bars to guess"> bars</label> <button class="btn sm" data-act="guessChords" id="guessBtn">Guess the chords</button></div>
+    <button class="btn primary wide" data-act="findMelody">Find the melody</button>
+   </div>
+   <div id="songStatus" class="tiny muted" role="status"></div>
+  </div>
   <div class="btnrow"><button class="btn sm" data-act="demo">Load demo (C · G · Am · F)</button><button class="btn sm danger" id="delMel">Delete melody</button></div>
   <div id="melSummary"></div>
  </section>
@@ -104,10 +123,21 @@
  <section class="step" data-panel="harmony">
   <h2>Sing a harmony</h2>
   <p class="muted">Your melody plays back while you sing. Aim for the colored chord-tone lanes and follow the dashed cyan suggested path. The panel above the timeline tells you live whether you're on a chord tone, which interval you're singing against the melody, and which way to move.</p>
+  <div class="fld"><span>My comfortable range</span><div class="row2"><select id="myLow" aria-label="Lowest comfortable note"></select><select id="myHigh" aria-label="Highest comfortable note"></select></div><div class="tiny muted" style="margin-top:6px">Harmony targets move by octaves to stay in this range.</div></div>
+  <div class="fld"><span>If you sang the melody yourself: the lead singer is</span><div class="seg" id="leadUp"><button data-v="0">In my octave</button><button data-v="1">An octave higher</button></div><div class="tiny muted" style="margin-top:6px">Pick "An octave higher" for a female lead you follow an octave down. The melody then plays as a guide tone where that singer would sing it.</div></div>
   <div class="fld"><span>Harmony part</span><div class="seg" id="part"><button data-v="above">Above the melody</button><button data-v="below">Below the melody</button></div></div>
   <div class="fld"><span>Show target notes for each melody note</span><div class="chips" id="tgtChips"></div>
    <div class="tiny muted" style="margin-top:6px"><b>Colored outline</b> = in the key <i>and</i> in the chord, so it's safe. <b>Gray dashed outline</b> = in the key but clashes with the chord.</div></div>
-  <div class="fld"><span>Hear the melody as</span><div class="seg" id="guide"><button data-v="voice">My recording</button><button data-v="tone">Guide tone</button><button data-v="off">Off</button></div></div>
+  <div class="fld"><span>Hear the melody as</span><div class="seg" id="guide"><button data-v="voice">Recording</button><button data-v="tone">Guide tone</button><button data-v="off">Off</button></div></div>
+  <h3>Hold your line</h3>
+  <p class="tiny muted">Loops a few bars. The lead gets louder and your guide fades as you improve. Use headphones so the mic hears only you.</p>
+  <div class="row2"><label class="fld"><span>From</span><select id="trFrom"></select></label><label class="fld"><span>To</span><select id="trTo"></select></label></div>
+  <div class="fld"><span>Speed</span><div class="seg" id="trainRate"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">Full</button></div></div>
+  <div class="fld"><span>Step</span><div class="seg" id="trainStage"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 On your own</button></div><div class="tiny muted" id="trTip" style="margin-top:6px"></div></div>
+  <label class="check"><input type="checkbox" id="trAuto"> Move me up a step after a pass of 80% or better</label>
+  <button class="btn primary wide" data-act="train">▶ Start practicing</button>
+  <div id="trResult" role="status" style="margin-top:10px"></div>
+  <h3>Listen and record</h3>
   <div class="btnrow col">
    <button class="btn wide" data-act="hearSugg">▶ Hear the suggested harmony</button>
    <button class="btn wide" data-act="practice">🎧 Practice live (no recording)</button>
@@ -141,12 +171,16 @@
 <div class="toast" id="toast"></div>
 
 <script src="js/theory.js"></script>
+<script src="js/song-analysis.js"></script>
 <script src="js/state.js"></script>
+<script src="js/storage.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/analysis.js"></script>
 <script src="js/timeline.js"></script>
 <script src="js/readout.js"></script>
 <script src="js/panels.js"></script>
+<script src="js/training.js"></script>
+<script src="js/song-import.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

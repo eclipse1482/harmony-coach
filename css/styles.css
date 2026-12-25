@@ -131,6 +131,14 @@ table.tbl{width:100%;border-collapse:collapse;font-size:12.5px}
 .tips li.good{border-color:var(--ok)}.tips li.warn{border-color:var(--warn)}.tips li.bad{border-color:var(--bad)}
 .emptybox{background:var(--s2);border:1px dashed var(--bd);border-radius:12px;padding:16px;text-align:center;color:var(--mu)}
 .emptybox .btn{margin-top:10px}
+.notebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;background:var(--s1);border:1px solid var(--acc);border-radius:12px;padding:7px 12px}
+[hidden]{display:none!important}
+.vh{position:absolute;width:1px;height:1px;opacity:0}
+.filebtn{display:block;text-align:center;position:relative;margin-bottom:14px}
+.filebtn:focus-within{outline:2px solid var(--acc);outline-offset:2px}
+.inl{display:inline-flex;align-items:center;gap:6px}.inl input{width:84px}
+audio{width:100%;height:40px}
+#trainStage{flex-wrap:wrap}#trainStage button{flex:1 1 45%}
 /* dialog + toast */
 dialog{border:1px solid var(--bd);background:var(--s1);color:var(--tx);border-radius:16px;padding:0;width:min(520px,94vw)}
 dialog::backdrop{background:#000a}

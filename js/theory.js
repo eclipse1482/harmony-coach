@@ -84,9 +84,11 @@ function roleIn(c,pc){const t=c&&c.tones.find(x=>x.pc===mod(pc,12));return t?t.r
 function ivName(d){
  const a=Math.abs(d),s=a%12;
  if(a===0)return {n:'unison',short:'uni',cls:'unison'};
- const n={0:'octave',1:'2nd',2:'2nd',3:'3rd',4:'3rd',5:'4th',6:'tritone',7:'5th',8:'6th',9:'6th',10:'7th',11:'7th'}[s];
- const cls=(s===3||s===4||s===8||s===9)?'sweet':(s===0||s===5||s===7)?'open':'tense';
- return {n:n+(a>12?' (+8ve)':'')+(d>0?' above':' below'),short:n==='octave'?'8ve':n==='tritone'?'tri':n,cls};
+ // An octave away is still the melody, not a harmony.
+ if(s===0)return {n:'melody, octave'+(d>0?' up':' down'),short:'mel 8ve',cls:'unison'};
+ const n={1:'2nd',2:'2nd',3:'3rd',4:'3rd',5:'4th',6:'tritone',7:'5th',8:'6th',9:'6th',10:'7th',11:'7th'}[s];
+ const cls=(s===3||s===4||s===8||s===9)?'sweet':(s===5||s===7)?'open':'tense';
+ return {n:n+(a>12?' (+8ve)':'')+(d>0?' above':' below'),short:n==='tritone'?'tri':n,cls};
 }
 function motion(d){const a=Math.abs(d);return a===0?MOT.common:a<=2?MOT.step:a<=4?MOT.skip:MOT.leap}
 function median(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
@@ -122,9 +124,28 @@ function overlapSeg(list,a){
 }
 function segAt(list,t){return (list||[]).find(s=>t>=s.s&&t<=s.e)||null}
 function chordAt(t){const beat=t*S.bpm/60;return (S.chords||[]).find(c=>beat>=c.start&&beat<c.start+c.beats)||null}
+/* True when two notes are the same note name, in any octave. */
+function sameNote(a,b){return mod(Math.round(a)-Math.round(b),12)===0}
+/* Whole-octave shift that puts most of a line inside the singer's range. Keeps the line where it is on a tie. */
+function fitShift(notes,lo,hi){
+ let best=0,bc=Infinity;
+ for(const k of [0,-12,12,-24,24]){
+  const c=notes.reduce((a,n)=>a+(n.e-n.s)*Math.max(0,lo-(n.m+k),n.m+k-hi),0);
+  if(c<bc-1e-6){bc=c;best=k}
+ }
+ return best;
+}
+/* Moves a take by semitones, or rescales its timing by a factor. */
+function shiftTake(t,semi){if(!t||!semi)return;t.segs.forEach(x=>x.m+=semi);t.samples.forEach(x=>{if(x.m!=null)x.m=+(x.m+semi).toFixed(2)});t.shift=(t.shift||0)+semi}
+function retimeTake(t,f){if(!t)return;t.segs.forEach(x=>{x.s=+(x.s*f).toFixed(4);x.e=+(x.e*f).toFixed(4)});t.samples.forEach(x=>x.t=+(x.t*f).toFixed(4))}
+/* The harmony is worked out next to the melody, then the whole line moves by octaves to where it fits the singer best.
+   With a female lead and a lower voice, "a 3rd above" becomes a 6th below: same harmony note, comfortable octave. */
 function suggestLine(segs){
  if(!segs||!segs.length)return [];
- const above=S.part==='above',L=S.set.low,H=S.set.high;
+ return [0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
+}
+function harmonyAt(segs,shift){
+ const above=S.part==='above',L=S.set.myLow,H=S.set.myHigh,outside=q=>q<L?3+L-q:q>H?3+q-H:0;
  const cand=segs.map(sg=>{
   const c=chordAt((sg.s+sg.e)/2),m=sg.m,list=[];
   const lo=above?m+3:m-9,hi=above?m+9:m-3;
@@ -134,10 +155,11 @@ function suggestLine(segs){
    const iv=Math.abs(p-m);
    let cost=(iv===3||iv===4)?0:(iv===8||iv===9)?1.2:(iv===5||iv===7)?1.4:2.4;
    if(role==='7'||role==='2'||role==='4')cost+=0.8;
-   if(p<L||p>H)cost+=3;
-   list.push({p,cost,role});
+   list.push({p:p+shift,cost:cost+outside(p+shift),role});
+   // The same note an octave away is allowed when it saves a big jump.
+   for(const q of [p+shift-12,p+shift+12])if(q>=L&&q<=H)list.push({p:q,cost:cost+2.5,role});
   }
-  if(!list.length){const p=diatonic(m,above?2:-2);list.push({p,cost:4,role:c?roleIn(c,p):null})}
+  if(!list.length){const p=diatonic(m,above?2:-2);list.push({p:p+shift,cost:4+outside(p+shift),role:c?roleIn(c,p):null})}
   return list;
  });
  const tab=[cand[0].map(x=>({tot:x.cost,back:-1}))];
@@ -150,7 +172,8 @@ function suggestLine(segs){
   }));
  }
  let i=cand.length-1,j=0;tab[i].forEach((x,k)=>{if(x.tot<tab[i][j].tot)j=k});
- const path=[];
+ const path=[],total=tab[i][j].tot;
  for(;i>=0;i--){const c=cand[i][j];path[i]={s:segs[i].s,e:segs[i].e,m:c.p,role:c.role,mel:segs[i].m};j=tab[i][j].back}
+ path.shift=shift;path.cost=total;
  return path;
 }

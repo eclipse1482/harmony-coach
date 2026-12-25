@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- panels ---------- */
-function renderPanels(){renderSong();renderMelSummary();renderSugg();renderReview();renderSteps();renderMeta();$('#empty').style.display=(!S.melody&&!T.mode)?'':'none';uiTransport()}
+function renderPanels(){renderSong();renderMelSummary();renderSugg();renderTrain();renderSource();renderNoteBar();renderReview();renderSteps();renderMeta();$('#empty').style.display=(!S.melody&&!T.mode)?'':'none';uiTransport()}
 function renderMeta(){$('#songMeta').textContent=`${pcName(S.key)} ${S.mode} · ${S.bpm} bpm · ${songBeats()/S.bpb} bars`}
 function renderSteps(){$$('#steps button').forEach(b=>{const s=b.dataset.step;b.classList.toggle('on',s===S.step);b.classList.toggle('done',s==='song'?S.chords.length>0:s==='melody'?!!S.melody:s==='harmony'?!!S.harmony:false)});$$('.step').forEach(p=>p.classList.toggle('on',p.dataset.panel===S.step))}
 function setStep(s){S.step=s;renderSteps();save();if(window.innerWidth<1020&&s!=='song')$('.panel').scrollIntoView({behavior:'smooth',block:'start'})}
@@ -25,13 +25,13 @@ function renderMelSummary(){
  `<button class="btn primary wide" style="margin-top:12px" data-go="harmony">Next: sing a harmony →</button>`;
 }
 function renderSugg(){
- const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);
+ const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);seg('leadUp',S.leadUp?1:0);$('#myLow').value=S.set.myLow;$('#myHigh').value=S.set.myHigh;
  if(!sugg.length){el.innerHTML='<div class="emptybox">Record a melody (step 2) and a suggested harmony path will appear here and on the timeline.</div>';return}
  const spb=60/S.bpm,rows=[];
  sugg.forEach(n=>{const c=chordAt((n.s+n.e)/2),last=rows[rows.length-1];if(last&&last.c===c&&last.m===n.m){if(!last.mel.includes(n.mel))last.mel.push(n.mel);return}rows.push({bar:Math.floor(n.s/(spb*S.bpb))+1,c,m:n.m,role:n.role,mel:[n.mel],prev:last?last.m:null})});
  const mv={common:0,step:0,skip:0,leap:0};rows.forEach(r=>{if(r.prev!=null)mv[motion(r.m-r.prev).k]++});
  const tot=Object.values(mv).reduce((a,b)=>a+b,0);
- el.innerHTML=`<p class="tiny muted" style="margin:0 0 8px">Chosen to stay on chord tones ${S.part} the melody, prefer 3rds and 6ths, and move as little as possible between chords. ${tot?`${Math.round((mv.common+mv.step)/tot*100)}% of moves are common tones or steps.`:''}</p>
+ el.innerHTML=`<p class="tiny muted" style="margin:0 0 8px">Chosen to stay on chord tones ${S.part} the melody, prefer 3rds and 6ths, and move as little as possible between chords. ${sugg.shift?`The whole line is moved ${sugg.shift<0?'down':'up'} ${Math.abs(sugg.shift)===12?'an octave':'two octaves'} to fit your range. `:''}${tot?`${Math.round((mv.common+mv.step)/tot*100)}% of moves are common tones or steps.`:''}</p>
  <table class="tbl"><tr><th>Bar</th><th>Chord</th><th>Melody</th><th>Sing</th><th>Move</th></tr>${rows.map(r=>{const m=r.prev!=null?motion(r.m-r.prev):null;return `<tr><td>${r.bar}</td><td><b>${r.c?esc(r.c.name):'—'}</b></td><td>${r.mel.map(noteName).join(' ')}</td><td><b style="color:#67e8f9">${noteName(r.m)}</b> ${r.role&&r.role!=='d'?`<span class="pill" style="background:${roleCol(r.role)}33;color:${roleCol(r.role)}">${roleLabel(r.role)}</span>`:''}</td><td>${m?`<span class="pill" style="background:${m.col}26;color:${m.col}">${r.m>r.prev?'↑':r.m<r.prev?'↓':'='} ${m.lbl}</span>`:'<span class="muted tiny">start</span>'}</td></tr>`}).join('')}</table>`;
 }
 function renderReview(){
@@ -42,7 +42,7 @@ function renderReview(){
  const tun=Math.max(0,1-a.cents/50);
  const cards=[
   {l:'On chord tones',v:a.chordPct,s:pc(a.chordPct),g:0.85,d:'Time your notes belonged to the chord'},
-  {l:'Your own line',v:a.indep,s:pc(a.indep),g:0.9,d:'Time you stayed off the melody note'},
+  {l:'Your own line',v:a.indep,s:pc(a.indep),g:0.9,d:'Time off the melody, in any octave'},
   {l:'Smooth voice leading',v:a.smooth,s:pc(a.smooth),g:0.7,d:'Moves that were common tones or steps'},
   {l:'Tuning',v:tun,s:'±'+Math.round(a.cents)+'¢',g:0.6,d:Math.abs(a.bias)>8?(a.bias>0?'Tends sharp':'Tends flat'):'Centered on average'}];
  el.innerHTML=`<div class="stats">${cards.map(c=>`<div class="stat"><div class="lbl">${c.l}</div><div class="v" style="color:${col(c.v,c.g)}">${c.s}</div><div class="bar"><b style="width:${c.v==null?0:Math.round(c.v*100)}%;background:${col(c.v,c.g)}"></b></div><div class="d">${c.d}</div></div>`).join('')}</div>
@@ -58,12 +58,13 @@ function renderLayers(){
  $('#tgtChips').innerHTML=Object.keys(TGT).map(k=>`<button class="lchip ${S.layers[k]?'on':''}" data-layer="${k}"><i style="background:${k[1]==='3'?'#ec4899':'#10b981'}"></i>${TGT[k].name}</button>`).join('')+`<button class="lchip ${S.layers.sugg?'on':''}" data-layer="sugg"><i style="background:#22d3ee"></i>Suggested path</button>`;
 }
 function uiTransport(){
- const recOn=T.mode==='rec',playOn=T.mode==='play'||T.mode==='practice';
+ const recOn=T.mode==='rec',playOn=T.mode&&!recOn;
  const recLbl=(S.step==='harmony'||S.step==='review')&&S.melody?'harmony':'melody';
  const tr=$('#tRec');tr.textContent=recOn?'■ Stop recording':`● Record ${recLbl}`;tr.classList.toggle('live',recOn);
  $('#tPlay').textContent=playOn?'■ Stop':'▶ Play';
  $$('[data-act="recMelody"],[data-act="recHarmony"],[data-act="recHarmony2"]').forEach(b=>{b.textContent=recOn?'■ Stop recording':b.dataset.act==='recMelody'?(S.melody?'● Re-record melody':'● Record melody'):b.dataset.act==='recHarmony2'?(S.harmony2?'● Re-record Harmony 2':'＋ Add / record Harmony 2'):(b.closest('#reviewBody')?'● Record Harmony 1 again':'● Record Harmony 1');b.classList.toggle('live',recOn)});
- $$('[data-act="recHarmony"],[data-act="recHarmony2"]').forEach(b=>b.disabled=!S.melody&&!recOn);
+ $$('[data-act="recHarmony"],[data-act="recHarmony2"],[data-act="train"]').forEach(b=>b.disabled=!S.melody&&!recOn);
+ $$('[data-act="train"]').forEach(b=>b.textContent=T.mode==='train'?'■ Stop':'▶ Start practicing');
  $$('[data-act="practice"]').forEach(b=>b.textContent=T.mode==='practice'?'■ Stop practice':'🎧 Practice live (no recording)');
  $$('[data-act="hearSugg"]').forEach(b=>{b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear the suggested harmony';b.disabled=!sugg.length});
  $('#tCount').classList.toggle('on',S.countIn);$('#tPad').classList.toggle('on',S.pad);$('#tClick').classList.toggle('on',S.click);

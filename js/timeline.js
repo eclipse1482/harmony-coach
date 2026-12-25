@@ -80,7 +80,7 @@ function draw(){
  const M=S.melody&&S.melody.segs||[];
  // targets
  const tk=Object.keys(TGT).filter(k=>S.layers[k]);
- if(tk.length&&S.layers.melody)M.forEach(sg=>{const c=chordAt((sg.s+sg.e)/2);tk.forEach(k=>{const p=diatonic(sg.m,TGT[k].st);if(p<L||p>H)return;const r=c?roleIn(c,p):'x';
+ if(tk.length&&S.layers.melody)M.forEach(sg=>{const c=chordAt((sg.s+sg.e)/2);tk.forEach(k=>{const p=diatonic(sg.m,TGT[k].st)+(tgtShift[k]||0);if(p<L||p>H)return;const r=c?roleIn(c,p):'x';
   if(r)noteBar(sg.s,sg.e,p,{h:0.6,stroke:r==='x'?'#cbd5e1':roleCol(r),fill:(r==='x'?'#cbd5e1':roleCol(r))+'1c',lw:2,label:TGT[k].lbl,lc:r==='x'?'#cbd5e1':roleCol(r)});
   else noteBar(sg.s,sg.e,p,{h:0.6,stroke:'#64748b',dash:[4,3],lw:1.5,label:TGT[k].lbl,lc:'#64748b'})})});
  // suggested
@@ -91,7 +91,7 @@ function draw(){
  // melody
  if(S.layers.melody&&S.melody){
   if(S.layers.raw)traceLine(S.melody.samples,'#f1f5f9',1.5,0.55);
-  M.forEach(sg=>noteBar(sg.s,sg.e,sg.m,{fill:'#f1f5f9e6',label:noteName(sg.m),lc:'#0b1424'}));
+  M.forEach(sg=>noteBar(sg.s,sg.e,sg.m,{fill:'#f1f5f9e6',stroke:sg===sel?'#22d3ee':null,lw:3,label:noteName(sg.m),lc:'#0b1424'}));
  }
  // harmony
  if(S.layers.harm&&S.harmony){
@@ -108,6 +108,8 @@ function draw(){
  }
  // in-progress recording
  if(rec&&rec.samples.length)traceLine(rec.samples,rec.which==='melody'?'#f1f5f9':rec.which==='harmony2'?'#a78bfa':'#fbbf24',3,0.95);
+ // bars outside the practice loop
+ if(T.mode==='train'){g.fillStyle='#05090faa';const a=xOf(T.from),b=xOf(T.to);if(a>AX)g.fillRect(AX,HEAD,a-AX,PH+STRIP);if(b<VW)g.fillRect(Math.max(AX,b),HEAD,VW,PH+STRIP)}
  // interval strip
  const stripSegs=(S.harmony&&S.layers.harm)?S.harmony.segs:(S.layers.sugg?sugg:[]),dim=!(S.harmony&&S.layers.harm);
  stripSegs.forEach(h=>{const mel=overlapSeg(M,h);if(!mel)return;const iv=ivName(h.m-mel.m),x1=xOf(h.s),x2=xOf(h.e);if(x2<AX||x1>VW)return;
