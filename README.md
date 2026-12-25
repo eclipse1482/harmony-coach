@@ -13,6 +13,10 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 3. **Harmony**: set your comfortable range and pick a part above or below the melody. **Hold your line** loops a few bars while the lead gets louder and your guide fades out.
 4. **Review**: record a take and see where you were pulled to the melody. Singing the melody in another octave counts as the melody.
 
+## New version (trial)
+
+`new/index.html` is a redesign to compare with the current app. It has two places: **Songs**, a library with a three-step setup, and **Practice**, which opens straight into the exercise. It shares the code in `js/`; its own screens are in `new/app.js` and `new/app.css`. Songs in each version are kept separately.
+
 ## Code
 
 | File | What it does |
