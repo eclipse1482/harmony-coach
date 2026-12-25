@@ -108,10 +108,15 @@ function renderCoach(){
  el.dataset.state=state;
  setHTML($('#coLabel'),now?'Sing':run?'Coming up':'Start on');
  setHTML($('#coTarget'),n?noteName(n.m):'—');
- setHTML($('#coRole'),n&&n.role&&n.role!=='d'?`${roleLabel(n.role)} of ${esc((chordAt((n.s+n.e)/2)||{name:''}).name)}`:'&nbsp;');
+ // Two separate facts: distance from the melody, and place in the chord.
+ const c=n&&chordAt((n.s+n.e)/2),lead=n&&S.melody?overlapSeg(S.melody.segs,n):null;
+ const inChord=m=>{const r=c&&roleIn(c,m);return r?`${roleLabel(r)} of the ${esc(c.name)} chord`:c?`not in the ${esc(c.name)} chord`:'&nbsp;'};
+ const from=m=>lead?`<span style="color:${IVCOL[ivName(Math.round(m)-lead.m).cls]}">${vsMelody(Math.round(m)-lead.m)}</span>`:'&nbsp;';
+ setHTML($('#coIv'),n?from(n.m):'&nbsp;');setHTML($('#coRole'),n?inChord(n.m):'&nbsp;');
+ const you=lv!=null&&now;setHTML($('#coYouIv'),you?from(lv):'&nbsp;');setHTML($('#coYouRole'),you?inChord(Math.round(lv)):'&nbsp;');
  setHTML($('#coYou'),lv!=null?noteName(lv):'—');
  const after=now&&sugg.find(x=>x.s>=now.e-0.01&&x.m!==now.m&&x.s<T.to-0.05);
- setHTML($('#coNext'),after?`next: ${noteName(after.m)} ${after.m>now.m?'↑':'↓'}`:'&nbsp;');
+ setHTML($('#coNext'),after?`Next: ${noteName(after.m)} ${after.m>now.m?'↑':'↓'}`:'&nbsp;');
  setHTML($('#coSay'),say);
  const at=d=>50+Math.max(-5.7,Math.min(5.7,d))*8.2+'%',dot=$('#aimDot'),mm=$('#aimMel');
  dot.hidden=lv==null||!n;if(!dot.hidden){const d=lv-n.m;dot.style.left=at(Math.abs(fold(d))<=0.6?fold(d):d)}

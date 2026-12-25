@@ -32,7 +32,7 @@ function coaching(a){
  lp.forEach(r=>{const alt=r.c?nearestChordTones(r.c,r.prev.m,1)[0]:null;tips.push({k:'warn',t:`Bar ${r.bar}: you leapt ${noteName(r.prev.m)} → ${noteName(r.h.m)}.${alt!=null&&alt!==r.h.m?` A smoother choice was <b>${noteName(alt)}</b> (${roleLabel(roleIn(r.c,alt))} of ${esc(r.c.name)}), which is closer to your previous note.`:''}`})});
  if(a.cents>22)tips.push({k:'warn',t:`Average tuning is ±${Math.round(a.cents)} cents${Math.abs(a.bias)>8?`, leaning <b>${a.bias>0?'sharp':'flat'}</b>`:''}. Sustain each note on a clear vowel and listen for the "lock" with the chord.`});
  if(a.chordPct>=0.85&&(a.indep==null||a.indep>=0.9))tips.unshift({k:'good',t:'Strong take. You stayed on chord tones and kept your own line.'});
- if(a.smooth!=null&&a.smooth>=0.75)tips.push({k:'good',t:`Smooth voice leading: ${Math.round(a.smooth*100)}% of your moves were common tones or steps.`});
+ if(a.smooth!=null&&a.smooth>=0.75)tips.push({k:'good',t:`Smooth line: ${Math.round(a.smooth*100)}% of the time you kept the same note or moved by a step.`});
  if(a.sugPct!=null&&a.sugPct>=0.6)tips.push({k:'good',t:`You matched the suggested path ${Math.round(a.sugPct*100)}% of the time.`});
  if(a.indep!=null&&a.indep<0.5)tips.unshift({k:'bad',t:`You were on the melody ${Math.round((1-a.indep)*100)}% of the time. Learn the suggested line by itself first (step 1 of Hold your line), then add the lead back quietly.`});
  if(!tips.length)tips.push({k:'',t:'Solid start. Compare your amber line with the dashed cyan suggestion on the timeline.'});

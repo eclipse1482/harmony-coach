@@ -7,7 +7,7 @@ const mod=(n,m)=>((n%m)+m)%m;
 const ROLE_COL={R:'#3b82f6','3':'#ec4899','5':'#10b981','7':'#a78bfa'};
 const roleCol=r=>ROLE_COL[r]||'#94a3b8';
 const roleLabel=r=>({R:'Root','3':'3rd','5':'5th','7':'7th','2':'9th','4':'4th (sus)'})[r]||r;
-const MOT={common:{k:'common',lbl:'common tone',col:'#10b981'},step:{k:'step',lbl:'step',col:'#22d3ee'},skip:{k:'skip',lbl:'skip',col:'#f97316'},leap:{k:'leap',lbl:'leap',col:'#f43f5e'}};
+const MOT={common:{k:'common',lbl:'same note',col:'#10b981'},step:{k:'step',lbl:'step',col:'#22d3ee'},skip:{k:'skip',lbl:'small jump',col:'#f97316'},leap:{k:'leap',lbl:'big jump',col:'#f43f5e'}};
 const IVCOL={sweet:'#10b981',open:'#3b82f6',tense:'#f97316',unison:'#f43f5e'};
 const TGT={t3u:{st:2,lbl:'3↑',name:'3rd above'},t3d:{st:-2,lbl:'3↓',name:'3rd below'},t5u:{st:4,lbl:'5↑',name:'5th above'},t5d:{st:-4,lbl:'5↓',name:'5th below'}};
 
@@ -90,6 +90,10 @@ function ivName(d){
  const cls=(s===3||s===4||s===8||s===9)?'sweet':(s===5||s===7)?'open':'tense';
  return {n:n+(a>12?' (+8ve)':'')+(d>0?' above':' below'),short:n==='tritone'?'tri':n,cls};
 }
+/* Interval number only, ignoring extra octaves: "3rd", "6th", or "same" for the melody note itself. */
+function ivShort(d){return mod(Math.round(d),12)===0?'same':ivName(Math.round(d)).n.split(' ')[0]}
+/* The same in words, for the singer: "6th below the melody". */
+function vsMelody(d){d=Math.round(d);return mod(d,12)===0?(d===0?'the melody note':'melody')+(d===0?'':d<0?', octave down':', octave up'):`${ivShort(d)} ${d>0?'above':'below'} the melody`}
 function motion(d){const a=Math.abs(d);return a===0?MOT.common:a<=2?MOT.step:a<=4?MOT.skip:MOT.leap}
 function median(a){const s=[...a].sort((x,y)=>x-y);return s[s.length>>1]}
 function segment(samples){

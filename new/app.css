@@ -23,6 +23,8 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margi
 .coach[data-state=off]{--c:var(--warn)}
 .coachrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
 .coach .note{font-size:clamp(46px,15vw,76px);line-height:1.05;font-weight:850;color:#67e8f9}
+.coach .iv{font-weight:750;font-size:14px}.coach .iv span{filter:brightness(1.35)}
+.next{text-align:center;color:var(--mu);font-size:13px;min-height:19px}
 .coach .you{color:var(--tx)}.coach .sub{color:var(--mu);font-size:13px;min-height:19px}
 .aim{position:relative;height:34px;background:var(--s3);border-radius:10px;margin:12px 0 3px;overflow:hidden}
 .aim i{position:absolute;top:0;bottom:0}
@@ -53,5 +55,5 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margi
 /* phones held sideways: keep the whole coach card on screen */
 @media (max-height:500px) and (max-width:1020px){
  [data-view=practice].running .viewhead,[data-view=practice].running #trainStage,[data-view=practice].running #trTip,[data-view=practice].running .appbar{display:none}
- .coach{padding:10px}.coach .note{font-size:44px}.gobar .btn{padding:9px}
+ .coach{padding:8px 10px}.aim{margin-top:4px;height:26px}.aim .dot{top:5px}.aimlbl{display:none}.say{margin-top:3px}.coach .note{font-size:44px}.gobar .btn{padding:9px}
 }

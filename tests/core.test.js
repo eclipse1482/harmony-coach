@@ -17,6 +17,12 @@ test('singing the melody in another octave is not a harmony',()=>{
  assert.equal(ivName(-12).cls,'unison');assert.equal(ivName(-24).cls,'unison');assert.equal(ivName(12).cls,'unison');
  assert.equal(ivName(-9).cls,'sweet');assert.equal(ivName(-9).n,'6th below');
 });
+test('distance from the melody is named separately from the place in the chord',()=>{
+ setup({prog:'Am'});const am=S.chords[0]; // C under a lead A: 3rd of the chord, 6th below the melody
+ assert.equal(roleIn(am,60),'3');assert.equal(ivShort(60-69),'6th');assert.equal(vsMelody(60-69),'6th below the melody');
+ assert.equal(vsMelody(60-81),'6th below the melody');assert.equal(ivShort(-12),'same');assert.equal(vsMelody(-12),'melody, octave down');
+ for(let d=-30;d<=30;d++)assert.match(ivShort(d),/^(same|2nd|3rd|4th|tritone|5th|6th|7th)$/);
+});
 test('harmony for a high female lead lands in a low voice range, on chord tones, off the melody',()=>{
  for(const part of ['above','below']){
   setup({part});const lead=line([72,74,72,69]),h=suggestLine(lead);

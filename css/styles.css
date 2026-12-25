@@ -181,7 +181,7 @@ dialog::backdrop{background:#000a}
  .palette{grid-template-columns:repeat(4,1fr)}
  .tbl th,.tbl td{padding-left:3px;padding-right:3px}
 }
-@media (max-width:380px){.level .btn.sm{padding:4px 5px;font-size:11px}.transport{gap:5px;padding-left:6px;padding-right:6px}.transport .btn{padding:9px;font-size:13px}.transport .btn.icon{width:34px}.transport .time{font-size:11px}}
+@media (max-width:380px){.tbl th,.tbl td{padding-left:2px;padding-right:2px}.tbl th{font-size:10px;letter-spacing:0}.tbl .pill{padding:1px 5px}.level .btn.sm{padding:4px 5px;font-size:11px}.transport{gap:5px;padding-left:6px;padding-right:6px}.transport .btn{padding:9px;font-size:13px}.transport .btn.icon{width:34px}.transport .time{font-size:11px}}
 /* phones held sideways */
 @media (max-height:500px) and (max-width:1020px){
  .appbar{position:static}
