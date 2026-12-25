@@ -53,8 +53,10 @@ function loadDemo(){
  toast('Three-part demo loaded: melody, Harmony 1 and Harmony 2. Toggle the voice layers to study each line.','ok');
 }
 function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');t.innerHTML=msg;clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),4200)}
+/* The gate is the quietest level (dB) that counts as singing, so more sensitivity means a lower gate: 0% is -25 dB, 100% is -75 dB. */
+const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
- $$('.gateCtl').forEach(i=>i.value=S.set.gate);$('#gateVal').textContent=S.set.gate+' dB';
+ const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
  $('#agc').checked=S.set.agc;$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
@@ -128,7 +130,7 @@ function init(){
  $('#dev').onchange=e=>{S.set.deviceId=e.target.value;save();if(stream)ensureMic(true)};
  $('#agc').onchange=e=>{S.set.agc=e.target.checked;save();if(stream)ensureMic(true)};
  $('#speaker').onchange=e=>{S.set.speaker=e.target.checked;save();if(stream)ensureMic(true)};
- $$('.gateCtl').forEach(i=>i.oninput=e=>{S.set.gate=+e.target.value;syncSettings();save()});
+ $$('.gateCtl').forEach(i=>i.oninput=e=>{S.set.gate=sensToGate(+e.target.value);syncSettings();save()});
  $('#low').onchange=e=>{S.set.low=Math.min(+e.target.value,S.set.high-8);syncSettings();recompute();save()};
  $('#high').onchange=e=>{S.set.high=Math.max(+e.target.value,S.set.low+8);syncSettings();recompute();save()};
  $('#autoFit').onclick=()=>autoFit(false);

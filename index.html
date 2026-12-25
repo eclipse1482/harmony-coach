@@ -97,7 +97,7 @@
    <li>Sing the lead line clearly. Keep the mic meter above the white marker.</li>
    <li>Recording stops at the end of the chart, or press Stop.</li>
   </ol>
-  <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="-75" max="-25" step="1"><div class="tiny muted">Slide left if quiet notes aren't picked up. Slide right if background noise shows up as notes.</div></div>
+  <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
   <button class="btn rec wide" data-act="recMelody">● Record melody</button>
   </div>
   <div id="srcSong" hidden>
@@ -161,7 +161,7 @@
  <label class="fld"><span>Audio input: phone or PC microphone</span><select id="dev"><option value="">System default input</option></select><div class="tiny muted" style="margin-top:6px">No input is preferred or limited. On a phone, this list uses the phone microphone. On a PC, it uses any built-in, USB, interface, webcam or headset microphone exposed by the browser.</div></label>
  <label class="check"><input type="checkbox" id="agc"> Auto gain (helps when singing quietly)</label>
  <label class="check"><input type="checkbox" id="speaker"> Speaker mode: echo cancellation for playing the melody through a speaker instead of headphones</label>
- <label class="fld"><span>Mic sensitivity <b id="gateVal"></b></span><input type="range" class="gateCtl" min="-75" max="-25" step="1"></label>
+ <label class="fld"><span>Mic sensitivity <b id="gateVal"></b></span><input type="range" class="gateCtl" min="0" max="100" step="2"></label>
  <div class="row2"><label class="fld"><span>Lowest note shown</span><select id="low"></select></label><label class="fld"><span>Highest note shown</span><select id="high"></select></label></div>
  <button type="button" class="btn sm" id="autoFit">Auto-fit range to my singing</button>
  <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">If your pitch line looks late (to the right of where you sang it), move this right. Applies to new recordings. Bluetooth headphones usually need about 150–250 ms.</div></label>

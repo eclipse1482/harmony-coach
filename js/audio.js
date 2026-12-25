@@ -125,7 +125,7 @@ function finishRec(){
  const voiced=r.samples.filter(s=>s.m!=null).length,segs=segment(r.samples);
  if(voiced<8||!segs.length){
   if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}
-  toast("I didn't hear any notes. Sing louder, move closer, or slide Mic sensitivity left.",'warn');return;
+  toast("I didn't hear any notes. Sing louder, move closer, or slide Mic sensitivity right.",'warn');return;
  }
  const take=S[r.which]={samples:r.samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0};setBuffer(r.which,null);
  if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
