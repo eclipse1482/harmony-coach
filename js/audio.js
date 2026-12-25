@@ -96,7 +96,7 @@ function startRecorder(){
  return ac.currentTime;
 }
 async function startTransport(mode,o={}){
- if(T.mode)stop();
+ if(T.mode)stop(true);
  await ensureAudio();
  if(mode!=='play'&&!(await ensureMic()))return;
  if(mode==='rec'&&(o.which==='harmony'||o.which==='harmony2')&&!S.melody){toast('Record a melody first.','warn');return}
@@ -113,12 +113,12 @@ async function startTransport(mode,o={}){
  if(from===0)view.start=clampView(-0.1);
  wake();uiTransport();
 }
-function stop(){
+function stop(restarting){
  scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[];
  const was=T.mode;T.mode=null;$('#countdown').classList.remove('on');
  if(was==='rec'&&rec)finishRec();
  if(was==='train')rec=null;
- playhead=Math.min(playhead,songDur());unwake();uiTransport();
+ playhead=Math.min(playhead,songDur());unwake();if(!restarting)uiTransport();
 }
 function finishRec(){
  const r=rec;rec=null;const mr=mediaRec;mediaRec=null;

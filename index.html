@@ -22,14 +22,15 @@
 <main class="layout">
 <section class="stage">
  <div class="readout" aria-live="off">
-  <div class="cell"><span class="lbl">You're singing</span><div class="big" id="roNote">—</div><div class="tune"><i id="roNeedle"></i></div><span class="tiny muted" id="roCents">&nbsp;</span></div>
+  <div class="cell"><span class="lbl">You sing</span><div class="big" id="roNote">—</div><div class="tune"><i id="roNeedle"></i></div><span class="tiny muted" id="roCents">&nbsp;</span></div>
   <div class="cell"><span class="lbl">Chord now</span><div class="val" id="roChord">—</div><div class="chips" id="roTones"></div></div>
-  <div class="cell"><span class="lbl">Your note in the chord</span><div class="val" id="roRole">—</div><div class="tiny muted" id="roRoleHint">&nbsp;</div></div>
-  <div class="cell"><span class="lbl">Against the melody</span><div class="val" id="roVs">—</div><div class="tiny muted" id="roVsHint">&nbsp;</div></div>
-  <div class="cell"><span class="lbl">Suggested target</span><div class="val" id="roTarget">—</div><div class="tiny muted" id="roTargetHint">&nbsp;</div></div>
+  <div class="cell"><span class="lbl">In the chord</span><div class="val" id="roRole">—</div><div class="tiny muted" id="roRoleHint">&nbsp;</div></div>
+  <div class="cell"><span class="lbl">Vs melody</span><div class="val" id="roVs">—</div><div class="tiny muted" id="roVsHint">&nbsp;</div></div>
+  <div class="cell"><span class="lbl">Your target</span><div class="val" id="roTarget">—</div><div class="tiny muted" id="roTargetHint">&nbsp;</div></div>
   <div class="cell level"><span class="lbl">Mic level</span><div class="meter"><b id="lvl"></b><i id="gateMark"></i></div><span class="tiny muted" id="lvlHint">Mic off</span><button class="btn sm primary" id="micBtn">Enable mic</button></div>
  </div>
 
+ <div class="trlive" id="trLive" hidden></div>
  <div class="canvas-wrap">
   <canvas id="roll" aria-label="Pitch timeline showing chords, chord tones, melody and harmony"></canvas>
   <div class="countdown" id="countdown"><div><span id="cdLabel">Get ready</span><div id="cdNum">1</div></div></div>
@@ -42,6 +43,22 @@
  </div>
 
  <div class="notebar" id="noteBar" hidden><b id="noteName"></b><button class="btn sm" data-act="noteUp">▲ Up</button><button class="btn sm" data-act="noteDown">▼ Down</button><button class="btn sm danger" data-act="noteDel">Delete note</button></div>
+ <div class="controls">
+ <div class="transport">
+  <button class="btn icon" id="tHome" title="Back to start (Home)">⏮</button>
+  <button class="btn" id="tPlay" title="Play / stop (Space)">▶ Play</button>
+  <button class="btn rec" id="tRec" title="Record (R)">● Record melody</button>
+  <div class="time" id="tTime">Bar 1 · 0:00</div>
+ </div>
+  <div class="tools">
+  <div class="toggles">
+   <button class="tog" id="tCount" title="One bar of clicks before recording">Count-in</button>
+   <button class="tog" id="tPad" title="Play the chords softly">Chords</button>
+   <button class="tog" id="tClick" title="Metronome click">Click</button>
+  </div>
+  <div class="zoom"><button class="btn icon" id="zOut" title="Zoom out">−</button><button class="btn sm" id="zFit">Fit</button><button class="btn icon" id="zIn" title="Zoom in">+</button></div>
+  </div>
+ </div>
  <div class="layers" id="layers"></div>
  <div class="legend">
   <span><b>Chord tones</b><i class="sw" style="background:var(--r)"></i>Root<i class="sw" style="background:var(--t3)"></i>3rd<i class="sw" style="background:var(--t5)"></i>5th<i class="sw" style="background:var(--t7)"></i>7th</span>
@@ -49,18 +66,6 @@
   <span><b>Interval strip</b><i class="sw" style="background:#10b981"></i>3rd/6th<i class="sw" style="background:#3b82f6"></i>4th/5th<i class="sw" style="background:#f97316"></i>tense<i class="sw" style="background:#f43f5e"></i>on melody (any octave)</span>
  </div>
 
- <div class="transport">
-  <button class="btn icon" id="tHome" title="Back to start (Home)">⏮</button>
-  <button class="btn" id="tPlay" title="Play / stop (Space)">▶ Play</button>
-  <button class="btn rec" id="tRec" title="Record (R)">● Record melody</button>
-  <div class="toggles">
-   <button class="tog" id="tCount" title="One bar of clicks before recording">Count-in</button>
-   <button class="tog" id="tPad" title="Play the chords softly">Chords</button>
-   <button class="tog" id="tClick" title="Metronome click">Click</button>
-  </div>
-  <div class="zoom"><button class="btn icon" id="zOut" title="Zoom out">−</button><button class="btn sm" id="zFit">Fit</button><button class="btn icon" id="zIn" title="Zoom in">+</button></div>
-  <div class="time" id="tTime">Bar 1 · 0:00</div>
- </div>
 </section>
 
 <aside class="panel">

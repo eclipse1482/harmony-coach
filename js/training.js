@@ -50,6 +50,7 @@ function renderTrain(){
  const pct=x=>Math.round(x*100)+'%',bars=[...new Set(p.pulledAt.map(t=>Math.floor(t/barSec()+1e-3)+1))];
  const msg=!p.enough?'I heard too little singing to score that pass. Sing up, or raise the mic sensitivity.'
   :`<b>${pct(p.on)} on your line</b>, ${pct(p.pulled)} on the melody, ${pct(p.other)} elsewhere.${bars.length?` Pulled to the melody in bar${bars.length>1?'s':''} ${bars.join(', ')}.`:''}${p.on>=PASS_MARK?(p.stage===STAGES.length-1?' You held it with no help.':S.train.stage>p.stage?` Moving up to “${STAGES[S.train.stage].name}”.`:' Ready for the next step.'):''}`;
+ setHTML($('#trLive'),msg);
  setHTML($('#trResult'),`<ul class="tips"><li class="${p.enough&&p.on>=PASS_MARK?'good':'warn'}">${msg}</li></ul><div class="chips">${passes.slice(-8).map((x,i,a)=>`<span class="pill" style="background:${x.enough&&x.on>=PASS_MARK?'#10b98133':'#f9731626'}">${passes.length-a.length+i+1}: ${x.enough?pct(x.on):'—'}</span>`).join('')}</div>`);
 }
 function wireTrain(){

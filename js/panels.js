@@ -3,7 +3,7 @@
 function renderPanels(){renderSong();renderMelSummary();renderSugg();renderTrain();renderSource();renderNoteBar();renderReview();renderSteps();renderMeta();$('#empty').style.display=(!S.melody&&!T.mode)?'':'none';uiTransport()}
 function renderMeta(){$('#songMeta').textContent=`${pcName(S.key)} ${S.mode} · ${S.bpm} bpm · ${songBeats()/S.bpb} bars`}
 function renderSteps(){$$('#steps button').forEach(b=>{const s=b.dataset.step;b.classList.toggle('on',s===S.step);b.classList.toggle('done',s==='song'?S.chords.length>0:s==='melody'?!!S.melody:s==='harmony'?!!S.harmony:false)});$$('.step').forEach(p=>p.classList.toggle('on',p.dataset.panel===S.step))}
-function setStep(s){S.step=s;renderSteps();save();if(window.innerWidth<1020&&s!=='song')$('.panel').scrollIntoView({behavior:'smooth',block:'start'})}
+function setStep(s){S.step=s;renderSteps();save();if(narrow()){backTo=0;scrollTo({top:0})}}
 function seg(id,val){$$(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===String(val)))}
 function renderSong(){
  if(document.activeElement!==$('#prog'))$('#prog').value=S.prog;
@@ -57,7 +57,17 @@ function renderLayers(){
  $('#layers').innerHTML='<span class="ttl">Show</span>'+L.map(([k,n,c])=>`<button class="lchip ${S.layers[k]?'on':''}" data-layer="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
  $('#tgtChips').innerHTML=Object.keys(TGT).map(k=>`<button class="lchip ${S.layers[k]?'on':''}" data-layer="${k}"><i style="background:${k[1]==='3'?'#ec4899':'#10b981'}"></i>${TGT[k].name}</button>`).join('')+`<button class="lchip ${S.layers.sugg?'on':''}" data-layer="sugg"><i style="background:#22d3ee"></i>Suggested path</button>`;
 }
+/* On phones and upright tablets the step panel sits above the timeline. While something plays, show the timeline instead. */
+const narrow=()=>matchMedia('(max-width:1020px)').matches;
+let wasRunning=false,backTo=0;
+function followRun(){
+ const run=!!T.mode;$('#trLive').hidden=T.mode!=='train'||!passes.length;
+ if(run===wasRunning)return;
+ wasRunning=run;document.body.classList.toggle('running',run);
+ if(narrow()){if(run){backTo=scrollY;$('.stage').scrollIntoView({block:'start'})}else scrollTo({top:backTo})}
+}
 function uiTransport(){
+ followRun();
  const recOn=T.mode==='rec',playOn=T.mode&&!recOn;
  const recLbl=(S.step==='harmony'||S.step==='review')&&S.melody?'harmony':'melody';
  const tr=$('#tRec');tr.textContent=recOn?'■ Stop recording':`● Record ${recLbl}`;tr.classList.toggle('live',recOn);

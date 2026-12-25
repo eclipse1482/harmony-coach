@@ -39,8 +39,8 @@ function readout(){
  const mel=S.melody?segAt(S.melody.segs,playhead):null;
  if(lr!=null&&mel){const d=lr-mel.m,iv=ivName(d);
   const onMel=sameNote(d,0);
-  setHTML($('#roVs'),onMel?`<span style="color:#fda4af">On the melody${d===0?'':d<0?' (octave down)':' (octave up)'}</span>`:`<span style="color:${IVCOL[iv.cls]}">${iv.n}</span>`);
-  setHTML($('#roVsHint'),'Melody: '+noteName(mel.m)+(onMel?' · move to your own note':''));
+  setHTML($('#roVs'),onMel?`<span style="color:#fda4af">On melody</span>`:`<span style="color:${IVCOL[iv.cls]}">${iv.n}</span>`);
+  setHTML($('#roVsHint'),(onMel&&d!==0?`An octave ${d<0?'below':'above'} ${noteName(mel.m)}`:'Melody: '+noteName(mel.m))+(onMel?' · move to your own note':''));
  }else{setHTML($('#roVs'),'—');setHTML($('#roVsHint'),S.melody?(mel?'Melody: '+noteName(mel.m):'Melody resting'):'Record a melody first')}
  const sg=segAt(sugg,playhead);
  if(sg){setHTML($('#roTarget'),`<span style="color:#67e8f9">${noteName(sg.m)}</span>${sg.role&&sg.role!=='d'?`<small>${roleLabel(sg.role)}</small>`:''}`);
