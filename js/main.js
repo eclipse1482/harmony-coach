@@ -153,4 +153,4 @@ function init(){
  syncSettings();renderLayers();recompute();resize();restoreBuffers();
  requestAnimationFrame(tick);
 }
-init();
+document.addEventListener('DOMContentLoaded',init); // after every script has loaded

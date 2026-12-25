@@ -1,0 +1,57 @@
+/* Songs and Practice layout. Loaded after ../css/styles.css. */
+h1{font-size:22px;margin:0;overflow-wrap:anywhere}
+.view{display:none;max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
+[data-view=songs] #viewSongs,[data-view=practice] #viewPractice{display:block}
+#work{display:none}
+[data-view=edit] #work{display:grid}
+[data-view=practice].details #work{display:block;max-width:1100px}
+[data-view=practice] .panel,[data-view=practice] .controls .transport,.trlive{display:none!important}
+[data-view=practice].details .view{padding-bottom:12px}
+.viewhead{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}
+.tabs button{padding:8px 20px}
+.panel .steps{margin:0 0 14px}.panel .steps button{flex:1;justify-content:center;padding:7px 6px}
+input[type=text]{width:100%;background:#0a1424;border:1px solid var(--bd);border-radius:9px;padding:9px 10px}
+.songcard{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.songcard .info{flex:1;min-width:0}.songcard h2{font-size:16px;margin:0;overflow-wrap:anywhere}
+.card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}.card h2{margin:0 0 4px;font-size:16px}.card p{margin:0 0 10px}
+summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margin-bottom:12px}
+#fullReview{margin-top:12px}#reviewBody{overflow-x:auto}
+#trTip{margin:8px 0 10px}#trainStage button{flex:1 1 0}
+.coach{--c:var(--bd);background:var(--s1);border:2px solid var(--c);border-radius:18px;padding:16px;transition:border-color .12s,background .12s}
+.coach[data-state=good]{--c:var(--ok);background:#0f2f2a}
+.coach[data-state=melody]{--c:var(--bad);background:#35172a}
+.coach[data-state=off]{--c:var(--warn)}
+.coachrow{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:center}
+.coach .note{font-size:clamp(46px,15vw,76px);line-height:1.05;font-weight:850;color:#67e8f9}
+.coach .you{color:var(--tx)}.coach .sub{color:var(--mu);font-size:13px;min-height:19px}
+.aim{position:relative;height:34px;background:var(--s3);border-radius:10px;margin:12px 0 3px;overflow:hidden}
+.aim i{position:absolute;top:0;bottom:0}
+.aim .zone{left:45%;width:10%;background:#10b98155}
+.aim .mel{width:10%;margin-left:-5%;background:#f43f5e55;display:grid;place-items:center;font-style:normal}.aim .mel span{font-size:10px;font-weight:700;color:#fecdd3}
+.aim .dot{width:16px;height:16px;top:9px;margin-left:-8px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px #fb7185;transition:left .08s}
+.aimlbl{display:flex;justify-content:space-between}
+.say{text-align:center;font-size:18px;font-weight:750;min-height:27px;margin-top:8px}
+.prog{height:5px;background:var(--s3);border-radius:3px;margin-top:10px;overflow:hidden}.prog b{display:block;height:100%;width:0;background:var(--acc)}
+.gobar .btn{width:100%;font-size:18px;padding:14px;margin-bottom:12px}
+[data-view=edit]:not([data-step=melody]) #tRec{display:none}
+.toast{width:max-content}
+@media (max-width:1020px){
+ /* only the melody step needs the timeline on a small screen */
+ [data-view=edit]:not([data-step=melody]) .stage{display:none}
+ [data-view=practice].running .viewhead,[data-view=practice].running #prBody>.btnrow{display:none}
+ [data-view=practice].running .coach{margin-bottom:12px}
+ .gobar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:rgba(17,26,43,.97);border-top:1px solid var(--bd);padding:8px 12px calc(8px + env(safe-area-inset-bottom))}
+ .gobar .btn{display:block;max-width:728px;margin:0 auto}
+ .running .appbar{position:sticky}
+}
+@media (max-width:640px){
+ .view{padding-left:10px;padding-right:10px;padding-top:12px}
+ .appbar{flex-wrap:nowrap}.appbar .tabs{order:0;width:auto;margin:0 auto}.appbar .tabs button{padding:7px 12px;font-size:14px}
+ .brand>div:last-child{display:none}#settingsBtn{margin-left:0}
+ .panel .steps{order:0}#trainStage button{font-size:12px;padding:7px 2px}
+}
+/* phones held sideways: keep the whole coach card on screen */
+@media (max-height:500px) and (max-width:1020px){
+ [data-view=practice].running .viewhead,[data-view=practice].running #trainStage,[data-view=practice].running #trTip,[data-view=practice].running .appbar{display:none}
+ .coach{padding:10px}.coach .note{font-size:44px}.gobar .btn{padding:9px}
+}
