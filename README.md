@@ -9,7 +9,7 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 ## How to practice
 
 1. **Songs**: tap **Add a song**. Pick a song file or sing the melody yourself, check the key, tempo and chords, then choose a part above or below the melody. A vocal-only track gives the best result. With a full band mix, expect to fix some notes: tap a note on the timeline to move or delete it.
-2. **Practice**: press **Start** and sing the note shown. Your notes slide towards a fixed "now" line, higher notes sit higher, and a strip above counts down the beats to the next note. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
+2. **Practice**: press **Start** and sing the note shown. Your notes slide towards a fixed "now" line, higher notes sit higher, and a strip above counts down the beats to the next note. Notes can be shown as letters, scale numbers or do re mi. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
 3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
 The **Learn** page explains intervals, chords and band tips, with examples to play.

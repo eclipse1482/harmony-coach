@@ -46,7 +46,7 @@ function drawLane(){
   if(!seen(n))continue;
   const cur=n===p.now||(p.now&&p.t>=n.s&&p.t<=n.e),warn=soon&&n===p.next;
   const [a,w]=block(n,n.m,bar,cur?(on?'#34d399':'#67e8f9'):warn?'#fbbf24':n.e<p.t?'#22d3ee55':'#22d3eeb0',cur?'#fff':null);
-  const txt=pcName(n.m),tw=x.measureText(txt).width,lx=Math.max(a+4,cur?nowX+12:0);
+  const txt=noteLabel(n.m),tw=x.measureText(txt).width,lx=Math.max(a+4,cur?nowX+12:0);
   if(n.e<p.t)continue;
   if(bar>=13&&a+w-lx>tw+3){x.fillStyle='#08111f';x.fillText(txt,lx,Y(n.m)+0.5)}
   else if(!cur&&a>free){x.fillStyle=warn?'#fbbf24':'#a5f3fc';const above=Y(n.m)-bar/2-7;x.fillText(txt,a,above>TOP+4?above:Y(n.m)+bar/2+8);free=a+tw+4}
