@@ -99,6 +99,7 @@ function init(){
    else if(id==='source'){S.source=v;}
    else if(id==='leadUp'){const up=v==='1';if(up!==S.leadUp){S.leadUp=up;if(S.melody&&!fromSong()){shiftTake(S.melody,up?12:-12);recompute();maybeFit()}}}
    else if(id==='songKind'||id==='songLead'){songOpt[id==='songKind'?'kind':'lead']=v;}
+   else if(id==='noteNames'){S.set.names=v;}
    else if(id==='trainRate'){if(T.mode)stop();S.train.rate=+v;}
    else if(id==='trainStage'){if(T.mode)stop();S.train.stage=+v;}
    recompute();if(fitMode)fitView();save();return;

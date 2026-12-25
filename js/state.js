@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS='harmonyCoach.v2';
 const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,countIn:true,step:'song',
  layers:{tones:true,melody:true,t3u:true,t3d:false,t5u:false,t5d:false,sugg:true,harm:true,harm2:true,vl:true,raw:false},
- set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:''},melody:null,harmony:null,harmony2:null});
+ set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc'},melody:null,harmony:null,harmony2:null});
 function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}
 let S=load();S.chords=[];
 for(const w of ['melody','harmony','harmony2'])if(S[w]&&!S[w].bpm)S[w].bpm=S.bpm; // takes saved by older versions

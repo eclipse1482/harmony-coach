@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=6">
-<link rel="stylesheet" href="css/app.css?v=6">
+<link rel="stylesheet" href="css/styles.css?v=7">
+<link rel="stylesheet" href="css/app.css?v=7">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -35,6 +35,8 @@
    <div class="say" id="coSay"></div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
+  <div class="names"><span class="tiny muted" id="namesLbl">Show notes as</span><div class="seg" id="noteNames" role="group" aria-labelledby="namesLbl"><button data-v="abc">C D E</button><button data-v="num">1 2 3</button><button data-v="sol">Do Re Mi</button></div></div>
+  <p class="tiny muted" id="namesHint" hidden></p>
   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
   <div class="btnrow"><button class="btn sm" id="hearNote">🔈 Hear my first note</button><button class="btn sm" data-act="hearSugg">▶ Hear my line</button></div>
   <div class="gobar"><button class="btn primary" id="goBtn">▶ Start</button></div>
@@ -102,7 +104,7 @@
   <ul><li><b>Agree on parts.</b> If someone already sings above the lead, take the part below.</li><li><b>Stay under the lead.</b> Sing a little softer, so people can still follow the melody.</li><li><b>Match the lead</b> on vowels, when words start, and when they end. That blends as much as the notes do.</li><li><b>Save it for the big moments.</b> A common approach is to leave verses to the lead and add harmony on the chorus.</li></ul></article>
 
  <article class="card" id="lnWords"><h2>Words you'll see in the app</h2>
-  <dl><dt>Root, 3rd, 5th</dt><dd>The three notes of a basic chord. In C they are C, E and G.</dd><dt>7th</dt><dd>A fourth note added to some chords, as in G7 or Am7. It adds color.</dd><dt>Sus</dt><dd>A chord whose 3rd is swapped for the note beside it, as in Dsus4. Avoid the usual 3rd there.</dd><dt>Step</dt><dd>Moving to the next note over.</dd><dt>Small jump, big jump</dt><dd>Skipping over one or more notes. Bigger jumps are harder to land.</dd><dt>Sharp, flat</dt><dd>Singing slightly too high, or slightly too low.</dd><dt>C4, G3</dt><dd>The number is the octave. C4 is middle C, and bigger numbers are higher.</dd><dt>1, 4, 5, 6m</dt><dd>Chords by their place in the key. In G they are G, C, D and Em.</dd></dl></article>
+  <dl><dt>Note numbers and do re mi</dt><dd>Two ways to name a note by its place in the song's scale. The home note is 1, or Do. In the key of C, E is 3 or Mi. In the key of G, B is 3 or Mi. The 3rd of a chord is different: it is counted from the chord's own root. Switch between them on Practice.</dd><dt>Root, 3rd, 5th</dt><dd>The three notes of a basic chord. In C they are C, E and G.</dd><dt>7th</dt><dd>A fourth note added to some chords, as in G7 or Am7. It adds color.</dd><dt>Sus</dt><dd>A chord whose 3rd is swapped for the note beside it, as in Dsus4. Avoid the usual 3rd there.</dd><dt>Step</dt><dd>Moving to the next note over.</dd><dt>Small jump, big jump</dt><dd>Skipping over one or more notes. Bigger jumps are harder to land.</dd><dt>Sharp, flat</dt><dd>Singing slightly too high, or slightly too low.</dd><dt>C4, G3</dt><dd>The number is the octave. C4 is middle C, and bigger numbers are higher.</dd><dt>1, 4, 5, 6m</dt><dd>Chords by their place in the key. In G they are G, C, D and Em.</dd></dl></article>
  <button class="btn primary wide" data-nav="practice">Go to Practice →</button>
 </section>
 
@@ -231,20 +233,20 @@
 </form></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/theory.js?v=6"></script>
-<script src="js/song-analysis.js?v=6"></script>
-<script src="js/state.js?v=6"></script>
-<script src="js/storage.js?v=6"></script>
-<script src="js/audio.js?v=6"></script>
-<script src="js/analysis.js?v=6"></script>
-<script src="js/timeline.js?v=6"></script>
-<script src="js/readout.js?v=6"></script>
-<script src="js/panels.js?v=6"></script>
-<script src="js/training.js?v=6"></script>
-<script src="js/song-import.js?v=6"></script>
-<script src="js/main.js?v=6"></script>
-<script src="js/learn.js?v=6"></script>
-<script src="js/lane.js?v=6"></script>
-<script src="js/app.js?v=6"></script>
+<script src="js/theory.js?v=7"></script>
+<script src="js/song-analysis.js?v=7"></script>
+<script src="js/state.js?v=7"></script>
+<script src="js/storage.js?v=7"></script>
+<script src="js/audio.js?v=7"></script>
+<script src="js/analysis.js?v=7"></script>
+<script src="js/timeline.js?v=7"></script>
+<script src="js/readout.js?v=7"></script>
+<script src="js/panels.js?v=7"></script>
+<script src="js/training.js?v=7"></script>
+<script src="js/song-import.js?v=7"></script>
+<script src="js/main.js?v=7"></script>
+<script src="js/learn.js?v=7"></script>
+<script src="js/lane.js?v=7"></script>
+<script src="js/app.js?v=7"></script>
 </body>
 </html>

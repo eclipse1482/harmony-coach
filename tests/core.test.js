@@ -97,3 +97,10 @@ test('the melody and the voice are drawn where they can be compared with the lin
  assert.equal(voiceSpot(52.3,64,67,60,70),64.3); // your line an octave down lands on your line
  assert.equal(voiceSpot(62,64,67,60,70),62);assert.equal(voiceSpot(41,64,67,58,71),65);
 });
+
+test('notes can be shown as letters, scale numbers or do re mi',()=>{
+ setup({key:7});const show=(names,ms)=>{S.set.names=names;return ms.map(noteName).join(' ')},g=[67,69,71,72,74,76,78,55];
+ assert.equal(show(undefined,g),'G4 A4 B4 C5 D5 E5 F#5 G3');assert.equal(show('num',g),'1 2 3 4 5 6 7 1');assert.equal(show('sol',g),'Do Re Mi Fa Sol La Ti Do');
+ assert.equal(show('num',[73,65]),'#4 b7');assert.equal(letterName(67),'G4');assert.equal(S.chords[0].name,'C');
+ setup({key:9,mode:'minor',prog:'Am'});assert.equal(show('num',[69,71,72,74,76,77,79]),'1 2 3 4 5 6 7');assert.equal(show('sol',[69,72]),'Do Me');
+});

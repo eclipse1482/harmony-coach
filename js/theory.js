@@ -13,7 +13,16 @@ const TGT={t3u:{st:2,lbl:'3↑',name:'3rd above'},t3d:{st:-2,lbl:'3↓',name:'3r
 
 function useFlats(){const k=S.mode==='minor'?mod(S.key+3,12):S.key;return [1,3,5,8,10].includes(k)}
 function pcName(pc){return (useFlats()?FLAT:SHARP)[mod(pc,12)]}
-function noteName(m){m=Math.round(m);return pcName(m)+(Math.floor(m/12)-1)}
+function letterName(m){m=Math.round(m);return pcName(m)+(Math.floor(m/12)-1)}
+/* Notes can be shown as letters, as numbers in the song's scale, or as do re mi. 1 and Do are always the key's home note.
+   Numbers and do re mi leave the octave out. Chords and keys always use letters. */
+const SCALE_NUM={major:['1','#1','2','b3','3','4','#4','5','b6','6','b7','7'],minor:['1','b2','2','3','#3','4','#4','5','6','#6','7','#7']};
+const SOLFEGE=['Do','Ra','Re','Me','Mi','Fa','Fi','Sol','Le','La','Te','Ti'];
+function noteLabel(m){
+ const rel=mod(Math.round(m)-S.key,12),as=S.set.names;
+ return as==='num'?SCALE_NUM[S.mode][rel]:as==='sol'?SOLFEGE[rel]:pcName(Math.round(m));
+}
+function noteName(m){return ['num','sol'].includes(S.set.names)?noteLabel(m):letterName(m)}
 function scalePcs(){return SCALES[S.mode].map(x=>mod(S.key+x,12))}
 function degreeOf(pc){
  const rel=mod(pc-S.key,12),sc=SCALES[S.mode],i=sc.indexOf(rel);

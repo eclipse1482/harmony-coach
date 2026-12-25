@@ -101,7 +101,7 @@ function renderCoach(){
  else if(!now)say='Rest';
  else if(lv==null)say=live.db<S.set.gate?'Sing!':'…';
  else{
-  const at=coachVoice(p,f),dir=`${at>now.m?'Go down':'Go up'} to ${pcName(now.m)}`;
+  const at=coachVoice(p,f),dir=`${at>now.m?'Go down':'Go up'} to ${noteLabel(now.m)}`;
   if(Math.abs(at-now.m)<=ON_NOTE){state='good';say='On your line'}
   else if(mel&&Math.abs(fold(lv-mel.m))<=ON_NOTE){state='melody';say=`That's the melody. ${dir}`}
   else{state='off';say=dir}
@@ -144,6 +144,8 @@ function renderPractice(){
  $('#goBtn').textContent=T.mode?'■ Stop':'▶ Start';$('#goBtn').classList.toggle('rec',!!T.mode);
  $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':S.harmony?'● Record another take':'● Record a take';
  $('#fullReview').hidden=!S.harmony&&!S.harmony2;
+ const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
+ $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
  renderQuickReview();renderCoach();
 }
 function renderQuickReview(){
@@ -161,7 +163,7 @@ readout=function(){baseReadout();if(screenName()==='practice')renderCoach()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${noteName(S.set.myLow)} to ${noteName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();

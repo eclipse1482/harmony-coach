@@ -20,8 +20,8 @@ function renderMelSummary(){
  const el=$('#melSummary');if(!S.melody){el.innerHTML='';return}
  const barLen=60/S.bpm*S.bpb,by={};S.melody.segs.forEach(sg=>{const b=Math.floor(((sg.s+sg.e)/2)/barLen)+1;(by[b]=by[b]||[]).push(sg)});
  const nIn=S.melody.segs.filter(sg=>roleIn(chordAt((sg.s+sg.e)/2),sg.m)).length;
- el.innerHTML=`<div class="summary"><b>${S.melody.segs.length} melody notes</b> · ${nIn} land on chord tones. Superscript = role in the chord; gray = passing note.</div>`+
- Object.keys(by).map(b=>{const c=chordAt((by[b][0].s+by[b][0].e)/2);return `<div class="barrow"><span class="bn">Bar ${b}</span><span class="cn">${c?esc(c.name):''}</span><span>${by[b].map(sg=>{const r=roleIn(chordAt((sg.s+sg.e)/2),sg.m);return `<span class="nchip" ${r?`style="border-color:${roleCol(r)};color:${roleCol(r)}"`:''}>${noteName(sg.m)}${r?`<sup>${r}</sup>`:''}</span>`}).join('')}</span></div>`}).join('')+
+ el.innerHTML=`<div class="summary"><b>${S.melody.segs.length} melody notes</b> · ${nIn} land on chord tones. ${S.set.names==='num'?'Color shows the role in the chord':'Superscript = role in the chord'}; gray = passing note.</div>`+
+ Object.keys(by).map(b=>{const c=chordAt((by[b][0].s+by[b][0].e)/2);return `<div class="barrow"><span class="bn">Bar ${b}</span><span class="cn">${c?esc(c.name):''}</span><span>${by[b].map(sg=>{const r=roleIn(chordAt((sg.s+sg.e)/2),sg.m);return `<span class="nchip" ${r?`style="border-color:${roleCol(r)};color:${roleCol(r)}"`:''}>${noteName(sg.m)}${r&&S.set.names!=='num'?`<sup>${r}</sup>`:''}</span>`}).join('')}</span></div>`}).join('')+
  `<button class="btn primary wide" style="margin-top:12px" data-go="harmony">Next: sing a harmony →</button>`;
 }
 function renderSugg(){
