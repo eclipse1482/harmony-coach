@@ -93,18 +93,18 @@ followRun=function(){
 const fold=d=>mod(d+6,12)-6; // difference in semitones, ignoring octaves
 function firstNote(){const r=trainRange(),a=(r.from-1)*barSec(),b=r.to*barSec();return sugg.find(n=>n.e>a+0.05&&n.s<b)||null}
 function renderCoach(){
- const el=$('#coach'),lv=live.m,run=T.mode,wait=run&&ac.currentTime<T.t0;
- const now=run&&!wait?segAt(sugg,playhead):null,next=run?sugg.find(n=>n.s>playhead+0.01&&n.s<T.to-0.05):null,n=now||(run?next:firstNote());
- const mel=S.melody&&now?overlapSeg(S.melody.segs,now):null;
+ const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,n=now||next;
+ const f=laneFit(p),mel=now&&overlapSeg(f.mel,now);
  let state='idle',say='';
  if(!run)say=lv==null?'':'Press Start when you are ready.';
- else if(wait)say=`Starting in ${Math.max(1,Math.ceil((T.t0-ac.currentTime)/(60/S.bpm/T.rate)-0.05))}`;
+ else if(p.waiting)say='Get ready';
  else if(!now)say='Rest';
  else if(lv==null)say=live.db<S.set.gate?'Sing!':'…';
  else{
-  const d=lv-now.m;
-  if(Math.abs(fold(d))<=0.6){state='good';say='On your line'}
-  else{const dir=d>0?'Go down':'Go up';if(mel&&Math.abs(fold(lv-mel.m))<=0.6){state='melody';say=`That's the melody. ${dir}`}else{state='off';say=dir}}
+  const at=coachVoice(p,f),dir=`${at>now.m?'Go down':'Go up'} to ${pcName(now.m)}`;
+  if(Math.abs(at-now.m)<=ON_NOTE){state='good';say='On your line'}
+  else if(mel&&Math.abs(fold(lv-mel.m))<=ON_NOTE){state='melody';say=`That's the melody. ${dir}`}
+  else{state='off';say=dir}
  }
  el.dataset.state=state;
  setHTML($('#coLabel'),now?'Sing':run?'Coming up':'Start on');
@@ -116,13 +116,22 @@ function renderCoach(){
  setHTML($('#coIv'),n?from(n.m):'&nbsp;');setHTML($('#coRole'),n?inChord(n.m):'&nbsp;');
  const you=lv!=null&&now;setHTML($('#coYouIv'),you?from(lv):'&nbsp;');setHTML($('#coYouRole'),you?inChord(Math.round(lv)):'&nbsp;');
  setHTML($('#coYou'),lv!=null?noteName(lv):'—');
- const after=now&&sugg.find(x=>x.s>=now.e-0.01&&x.m!==now.m&&x.s<T.to-0.05);
- setHTML($('#coNext'),after?`Next: ${noteName(after.m)} ${after.m>now.m?'↑':'↓'}`:'&nbsp;');
+ renderNext(p);
  setHTML($('#coSay'),say);
- const at=d=>50+Math.max(-5.7,Math.min(5.7,d))*8.2+'%',dot=$('#aimDot'),mm=$('#aimMel');
- dot.hidden=lv==null||!n;if(!dot.hidden){const d=lv-n.m;dot.style.left=at(Math.abs(fold(d))<=0.6?fold(d):d)}
- mm.hidden=!mel;if(mel)mm.style.left=at(mel.m+12*Math.round(((lv??now.m)-mel.m)/12)-now.m); // the melody in the octave you are nearest
- $('#coProg').style.width=run?Math.max(0,Math.min(100,(playhead-T.from)/(T.to-T.from)*100))+'%':'0';
+ $('#coProg').style.width=run?Math.max(0,Math.min(100,(playhead-p.from)/(p.to-p.from)*100))+'%':'0';
+}
+/* The warning strip: which note is next, how far away it is, and how many beats are left. */
+function renderNext(p){
+ const el=$('#coNext');let html,soon=false;
+ if(!p.run){
+  const after=p.next&&nextChange(sugg,p.next.s,p.to).next;
+  html=after?`<span>Then <b>${noteName(after.m)}</b> ${after.m>p.next.m?'↑':'↓'} ${moveSize(after.m-p.next.m)}</span>`:'&nbsp;';
+ }else if(!p.next)html='<span>Last note, hold it</span>';
+ else{
+  const beats=Math.max(1,Math.ceil(p.wait/p.spb-0.1)),d=p.now?p.next.m-p.now.m:0;soon=beats===1;
+  html=`<span>${p.waiting?'First':'Next'} <b>${noteName(p.next.m)}</b>${d?` ${d>0?'↑':'↓'} ${moveSize(d)}`:''}</span><span class="cnt">${soon?'next beat':`in ${beats} beats`}<span class="dots" aria-hidden="true">${[4,3,2,1].map(i=>`<i class="${beats>=i?'on':''}"></i>`).join('')}</span></span>`;
+ }
+ el.classList.toggle('soon',soon);setHTML(el,html);
 }
 function renderPractice(){
  const e=entry();if(!e)return;
