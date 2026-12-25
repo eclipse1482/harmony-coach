@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=5">
-<link rel="stylesheet" href="css/app.css?v=5">
+<link rel="stylesheet" href="css/styles.css?v=6">
+<link rel="stylesheet" href="css/app.css?v=6">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -29,10 +29,10 @@
   <p class="tiny muted" id="trTip"></p>
   <div class="coach" id="coach" data-state="idle">
    <div class="coachrow"><div><span class="lbl" id="coLabel">Start on</span><div class="note" id="coTarget">—</div><div class="sub iv" id="coIv">&nbsp;</div><div class="sub" id="coRole">&nbsp;</div></div><div><span class="lbl">You</span><div class="note you" id="coYou">—</div><div class="sub iv" id="coYouIv">&nbsp;</div><div class="sub" id="coYouRole">&nbsp;</div></div></div>
-   <div class="aim" aria-hidden="true"><i class="zone"></i><i class="mel" id="aimMel"><span>melody</span></i><i class="dot" id="aimDot"></i></div>
-   <div class="aimlbl tiny muted" aria-hidden="true"><span>too low</span><span>your line</span><span>too high</span></div>
-   <div class="say" id="coSay"></div>
    <div class="next" id="coNext">&nbsp;</div>
+   <canvas id="lane" role="img" aria-label="Your notes moving towards the now line"></canvas>
+   <div class="key" aria-hidden="true"><span><i class="mine"></i>your line</span><span><i class="lead"></i>melody</span><span><i class="voice"></i>your voice</span></div>
+   <div class="say" id="coSay"></div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
@@ -231,19 +231,20 @@
 </form></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/theory.js?v=5"></script>
-<script src="js/song-analysis.js?v=5"></script>
-<script src="js/state.js?v=5"></script>
-<script src="js/storage.js?v=5"></script>
-<script src="js/audio.js?v=5"></script>
-<script src="js/analysis.js?v=5"></script>
-<script src="js/timeline.js?v=5"></script>
-<script src="js/readout.js?v=5"></script>
-<script src="js/panels.js?v=5"></script>
-<script src="js/training.js?v=5"></script>
-<script src="js/song-import.js?v=5"></script>
-<script src="js/main.js?v=5"></script>
-<script src="js/learn.js?v=5"></script>
-<script src="js/app.js?v=5"></script>
+<script src="js/theory.js?v=6"></script>
+<script src="js/song-analysis.js?v=6"></script>
+<script src="js/state.js?v=6"></script>
+<script src="js/storage.js?v=6"></script>
+<script src="js/audio.js?v=6"></script>
+<script src="js/analysis.js?v=6"></script>
+<script src="js/timeline.js?v=6"></script>
+<script src="js/readout.js?v=6"></script>
+<script src="js/panels.js?v=6"></script>
+<script src="js/training.js?v=6"></script>
+<script src="js/song-import.js?v=6"></script>
+<script src="js/main.js?v=6"></script>
+<script src="js/learn.js?v=6"></script>
+<script src="js/lane.js?v=6"></script>
+<script src="js/app.js?v=6"></script>
 </body>
 </html>

@@ -26,6 +26,30 @@ function scorePass(samples,target,melody,from,to){
  return {enough:possible>0&&sung>=possible*0.4,on:sung?on/sung:0,pulled:sung?pulled/sung:0,other:sung?other/sung:0,pulledAt};
 }
 
+/* ---------- what is coming next ---------- */
+const ON_NOTE=0.6; // semitones either side that still count as the note
+/* The note at time t and the next different note before `to`. A gap too short to be a rest still holds the note before it. */
+function nextChange(line,t,to){
+ const i=line.findIndex(n=>n.e>=t);let now=i>=0&&line[i].s<=t?line[i]:null;
+ const prev=i>0?line[i-1]:null;
+ if(!now&&prev&&line[i].s-prev.e<0.35)now=prev;
+ const next=line.find(n=>n.s>t&&n.s<to-0.05&&(!now||n.m!==now.m))||null;
+ return {now,next};
+}
+/* One octave shift for the whole melody, so its shape is kept: on its real side of your line, then as close as possible. */
+function melodyOctave(line,mel){
+ const pairs=line.map(n=>[n.m,(overlapSeg(mel,n)||{}).m]).filter(p=>p[1]!=null),cost=k=>pairs.reduce((a,[h,m])=>a+Math.abs(m+k-h)+(Math.sign(m+k-h)===Math.sign(m-h)?0:100),0);
+ return [0,-12,12,-24,24,-36,36].reduce((a,k)=>cost(k)<cost(a)?k:a);
+}
+/* Where to draw a sung pitch. Octaves do not matter, so it lands on your line or on the melody when it matches either. */
+function voiceSpot(v,target,mel,lo,hi){
+ const near=(a,b)=>a+12*Math.round((b-a)/12);
+ for(const m of [target,mel])if(m!=null&&Math.abs(near(v,m)-m)<=ON_NOTE)return near(v,m);
+ while(v>hi)v-=12;while(v<lo)v+=12;
+ return v;
+}
+const moveSize=d=>{d=Math.abs(d);return d<=2?'step':d<=4?'small jump':d<=12?'big jump':'huge jump'};
+
 let passes=[];
 const barSec=()=>60/S.bpm*S.bpb,totalBars=()=>Math.round(songBeats()/S.bpb);
 function trainRange(){const n=totalBars(),from=Math.min(S.train.from,n),to=S.train.to?Math.max(from,Math.min(S.train.to,n)):n;return {from,to}}

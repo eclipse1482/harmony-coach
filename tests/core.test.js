@@ -83,3 +83,17 @@ test('every sound example on the Learn page matches what the page says',()=>{
  for(const x of lnExample('hold'))assert.ok(x.chord.some(m=>sameNote(m,x.harm))&&x.chord.some(m=>sameNote(m,x.lead)));
  for(const [steps,name] of [[2,'3rd'],[3,'4th'],[4,'5th'],[5,'6th'],[7,'same']])for(const dir of [1,-1]){setLn(steps,dir);assert.ok(gap('ivBoth').every(d=>ivShort(d)===name&&Math.sign(d)===dir),name+dir);assert.ok(lnHarm().every(inC))}
 });
+
+test('the next note is announced early, and short gaps do not count as rests',()=>{
+ const l=[{s:1,e:1.9,m:60},{s:2,e:2.9,m:60},{s:3,e:3.9,m:62},{s:6,e:7,m:62},{s:7.1,e:8,m:59}],at=(t,to=8)=>{const c=nextChange(l,t,to);return [c.now&&c.now.m,c.next&&c.next.s]};
+ assert.deepEqual(at(0),[null,1]);assert.deepEqual(at(1.5),[60,3]);assert.deepEqual(at(1.95),[60,3]);
+ assert.deepEqual(at(3.95),[null,6]);assert.deepEqual(at(3.5),[62,7.1]);assert.deepEqual(at(3.5,6),[62,null]);assert.deepEqual(at(7.5),[59,null]);assert.deepEqual(at(9),[null,null]);
+});
+test('the melody and the voice are drawn where they can be compared with the line',()=>{
+ const mel=line([72,74,72]);
+ assert.equal(melodyOctave(line([57,59,57]),mel),-12); // stays above, a 3rd away
+ assert.equal(melodyOctave(line([76,77,76]),mel),0);
+ assert.equal(voiceSpot(55,64,67,60,70),67); // the melody an octave down lands on the melody
+ assert.equal(voiceSpot(52.3,64,67,60,70),64.3); // your line an octave down lands on your line
+ assert.equal(voiceSpot(62,64,67,60,70),62);assert.equal(voiceSpot(41,64,67,58,71),65);
+});
