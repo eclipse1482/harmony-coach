@@ -12,6 +12,8 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 2. **Practice**: press **Start** and sing the note shown. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
 3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
+The **Learn** page explains intervals, chords and band tips, with examples to play.
+
 Set your vocal range in Settings so the harmony fits your voice.
 
 ## Code
@@ -30,6 +32,7 @@ Set your vocal range in Settings so the harmony fits your voice.
 | `js/training.js` | Hold your line |
 | `js/song-import.js` | Song file screen |
 | `js/main.js` | Buttons, keyboard and startup |
+| `js/learn.js` | Sound examples for the Learn page |
 | `js/app.js` | Song library, add-a-song steps and the Practice screen |
 
 The scripts are plain `<script>` files that share one scope, loaded in the order listed in `index.html`. ES modules would stop the app from opening by double-click.
