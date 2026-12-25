@@ -1,4 +1,4 @@
-/* Songs and Practice layout. Loaded after ../css/styles.css. */
+/* Songs and Practice layout. Loaded after styles.css. */
 h1{font-size:22px;margin:0;overflow-wrap:anywhere}
 .view{display:none;max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
 [data-view=songs] #viewSongs,[data-view=practice] #viewPractice{display:block}
