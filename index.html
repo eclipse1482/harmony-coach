@@ -6,13 +6,13 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=4">
-<link rel="stylesheet" href="css/app.css?v=4">
+<link rel="stylesheet" href="css/styles.css?v=5">
+<link rel="stylesheet" href="css/app.css?v=5">
 </head>
 <body data-view="songs">
 <header class="appbar">
  <div class="brand"><div class="logo">♪</div><div>Harmony Coach<small id="songMeta"></small></div></div>
- <nav class="steps tabs" id="tabs" aria-label="Main"><button data-nav="songs">Songs</button><button data-nav="practice">Practice</button></nav>
+ <nav class="steps tabs" id="tabs" aria-label="Main"><button data-nav="songs">Songs</button><button data-nav="practice">Practice</button><button data-nav="learn">Learn</button></nav>
  <button class="iconbtn" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
 </header>
 
@@ -35,6 +35,7 @@
    <div class="next" id="coNext">&nbsp;</div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
+  <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
   <div class="btnrow"><button class="btn sm" id="hearNote">🔈 Hear my first note</button><button class="btn sm" data-act="hearSugg">▶ Hear my line</button></div>
   <div class="gobar"><button class="btn primary" id="goBtn">▶ Start</button></div>
   <div id="trResult" role="status"></div>
@@ -51,6 +52,58 @@
   </section>
   <button class="btn wide" id="detailsBtn" aria-expanded="false">Show details</button>
  </div>
+</section>
+
+<section class="view learn" id="viewLearn">
+ <div class="viewhead"><h1>Harmony basics</h1></div>
+ <p>Harmony is singing a <b>different note</b> from the lead, with the same words and rhythm, so the two notes sound good together. Tap the ▶ buttons to hear each idea.</p>
+ <nav class="toc" aria-label="On this page"><a href="#learn" data-jump="lnOctave">Octaves</a><a href="#learn" data-jump="lnIv">3rds, 5ths and 6ths</a><a href="#learn" data-jump="lnNames">Two kinds of “3rd”</a><a href="#learn" data-jump="lnFit">What fits a chord</a><a href="#learn" data-jump="lnFemale">With a female lead</a><a href="#learn" data-jump="lnBand">In the band</a><a href="#learn" data-jump="lnWords">Words</a></nav>
+
+ <article class="card" id="lnOctave"><h2>An octave is not a harmony</h2>
+  <p>Notes repeat: after G comes A again. Two notes with the same name, one higher and one lower, are an <b>octave</b> apart. When you follow a female lead “down low”, you are singing the same melody an octave below. It thickens the sound, but it is still the melody.</p>
+  <div class="btnrow"><button class="btn sm" data-ex="lead">▶ Lead alone</button><button class="btn sm" data-ex="octave">▶ With an octave below</button><button class="btn sm" data-ex="sixth">▶ With a real harmony</button></div></article>
+
+ <article class="card" id="lnIv"><h2>3rds, 4ths, 5ths and 6ths</h2>
+  <p>These names are the <b>distance between two notes</b>. Count the letters and include both ends: C to E is C-D-E, so it is a 3rd. C to G is a 5th.</p>
+  <div class="fld"><span>Harmony</span><div class="seg" id="lnSize"><button data-v="2" class="on">3rd</button><button data-v="3">4th</button><button data-v="4">5th</button><button data-v="5">6th</button><button data-v="7">Octave</button></div></div>
+  <div class="fld"><span>Where</span><div class="seg" id="lnDir"><button data-v="1" class="on">Above the lead</button><button data-v="-1">Below the lead</button></div></div>
+  <p class="lnnotes" id="lnNotes"></p><p class="muted" id="lnAbout"></p>
+  <div class="btnrow"><button class="btn sm" data-ex="ivLead">▶ Lead</button><button class="btn sm" data-ex="ivHarm">▶ Harmony</button><button class="btn sm primary" data-ex="ivBoth">▶ Together</button></div>
+  <p class="tiny muted">Try singing the harmony while you play only the lead.</p></article>
+
+ <article class="card" id="lnNames"><h2>Two kinds of “3rd”</h2>
+  <p>The same words are used for two different things, and they often don't match:</p>
+  <ul><li><b>From the melody</b>: how far you are from the lead. This is the harmony people hear.</li><li><b>In the chord</b>: which part of the chord you are singing. A basic chord has three notes: the <b>root</b> (which names it), the <b>3rd</b> and the <b>5th</b>.</li></ul>
+  <p>Example: the chord is Am (A, C, E), the lead sings A and you sing the C below it. You are a <b>6th below the melody</b>, on the <b>3rd of the chord</b>. Practice shows both.</p>
+  <div class="btnrow"><button class="btn sm" data-ex="am">▶ Hear that example</button></div></article>
+
+ <article class="card" id="lnFit"><h2>What fits the melody and the chord</h2>
+  <p>On long notes and strong beats, sing a note that is <b>in the chord</b> and is <b>not the melody note</b>. Usually that means the nearest chord note above or below the lead.</p>
+  <div class="tblwrap"><table class="tbl"><tr><th>Chord</th><th>Notes</th><th>If the lead sings</th><th>You can sing</th></tr>
+   <tr><td><b>C</b></td><td>C E G</td><td>E</td><td>G or C</td></tr><tr><td><b>G</b></td><td>G B D</td><td>D</td><td>B or G</td></tr><tr><td><b>Am</b></td><td>A C E</td><td>C</td><td>E or A</td></tr><tr><td><b>F</b></td><td>F A C</td><td>A</td><td>C or F</td></tr></table></div>
+  <h3>Why not always a 3rd?</h3>
+  <p>Following the lead in 3rds works much of the time, but sometimes the 3rd is not in the chord. Over a C chord, when the lead sings G, a 3rd above is B, which rubs against the C. Move to the C instead. It is a 4th above, and it settles.</p>
+  <div class="btnrow"><button class="btn sm" data-ex="rub">▶ G with B: rubs</button><button class="btn sm" data-ex="settle">▶ G with C: settles</button></div>
+  <h3>Move as little as you can</h3>
+  <p>When the chord changes, first check if you can <b>keep the same note</b>. If not, go to the <b>next note over</b>. The note C fits Am, F and C, so you can hold it through all three.</p>
+  <div class="btnrow"><button class="btn sm" data-ex="hold">▶ Hold C through Am, F, C</button></div>
+  <h3>Short notes can break the rule</h3>
+  <p>Quick notes between two chord notes can clash for a moment and still sound right. The ear cares most about the notes you hold.</p></article>
+
+ <article class="card" id="lnFemale"><h2>With a female lead and a lower voice</h2>
+  <p>A 3rd above the lead may be too high for you. Sing <b>the same note name an octave lower</b>. If the lead sings C and the harmony is E above it, the lower E is a <b>6th below</b> the lead. It is still a sweet harmony, just lower.</p>
+  <div class="btnrow"><button class="btn sm" data-ex="up3">▶ 3rd above</button><button class="btn sm" data-ex="down6">▶ Same note, octave lower</button></div>
+  <p>The app does this for you. Set your range in Settings and it moves your line to where you can sing it.</p></article>
+
+ <article class="card" id="lnPull"><h2>When you get pulled to the melody</h2>
+  <ol><li>Learn your line alone until it feels like its own tune.</li><li>Know your <b>first note</b> before the phrase starts. Most slips happen there or when the chord changes.</li><li>Add the lead quietly, then louder. This is what the four steps in Practice do.</li><li>Practice the two bars where you slip, slowly, not the whole song.</li><li>If you get lost live, drop out for a moment and come back in on the next phrase.</li></ol></article>
+
+ <article class="card" id="lnBand"><h2>In the worship band</h2>
+  <ul><li><b>Agree on parts.</b> If someone already sings above the lead, take the part below.</li><li><b>Stay under the lead.</b> Sing a little softer, so people can still follow the melody.</li><li><b>Match the lead</b> on vowels, when words start, and when they end. That blends as much as the notes do.</li><li><b>Save it for the big moments.</b> A common approach is to leave verses to the lead and add harmony on the chorus.</li></ul></article>
+
+ <article class="card" id="lnWords"><h2>Words you'll see in the app</h2>
+  <dl><dt>Root, 3rd, 5th</dt><dd>The three notes of a basic chord. In C they are C, E and G.</dd><dt>7th</dt><dd>A fourth note added to some chords, as in G7 or Am7. It adds color.</dd><dt>Sus</dt><dd>A chord whose 3rd is swapped for the note beside it, as in Dsus4. Avoid the usual 3rd there.</dd><dt>Step</dt><dd>Moving to the next note over.</dd><dt>Small jump, big jump</dt><dd>Skipping over one or more notes. Bigger jumps are harder to land.</dd><dt>Sharp, flat</dt><dd>Singing slightly too high, or slightly too low.</dd><dt>C4, G3</dt><dd>The number is the octave. C4 is middle C, and bigger numbers are higher.</dd><dt>1, 4, 5, 6m</dt><dd>Chords by their place in the key. In G they are G, C, D and Em.</dd></dl></article>
+ <button class="btn primary wide" data-nav="practice">Go to Practice →</button>
 </section>
 
 <main class="layout" id="work">
@@ -178,18 +231,19 @@
 </form></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/theory.js?v=4"></script>
-<script src="js/song-analysis.js?v=4"></script>
-<script src="js/state.js?v=4"></script>
-<script src="js/storage.js?v=4"></script>
-<script src="js/audio.js?v=4"></script>
-<script src="js/analysis.js?v=4"></script>
-<script src="js/timeline.js?v=4"></script>
-<script src="js/readout.js?v=4"></script>
-<script src="js/panels.js?v=4"></script>
-<script src="js/training.js?v=4"></script>
-<script src="js/song-import.js?v=4"></script>
-<script src="js/main.js?v=4"></script>
-<script src="js/app.js?v=4"></script>
+<script src="js/theory.js?v=5"></script>
+<script src="js/song-analysis.js?v=5"></script>
+<script src="js/state.js?v=5"></script>
+<script src="js/storage.js?v=5"></script>
+<script src="js/audio.js?v=5"></script>
+<script src="js/analysis.js?v=5"></script>
+<script src="js/timeline.js?v=5"></script>
+<script src="js/readout.js?v=5"></script>
+<script src="js/panels.js?v=5"></script>
+<script src="js/training.js?v=5"></script>
+<script src="js/song-import.js?v=5"></script>
+<script src="js/main.js?v=5"></script>
+<script src="js/learn.js?v=5"></script>
+<script src="js/app.js?v=5"></script>
 </body>
 </html>

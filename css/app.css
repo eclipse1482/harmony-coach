@@ -1,7 +1,7 @@
 /* Songs and Practice layout. Loaded after styles.css. */
 h1{font-size:22px;margin:0;overflow-wrap:anywhere}
 .view{display:none;max-width:760px;margin:0 auto;padding:16px 16px calc(100px + env(safe-area-inset-bottom))}
-[data-view=songs] #viewSongs,[data-view=practice] #viewPractice{display:block}
+[data-view=songs] #viewSongs,[data-view=practice] #viewPractice,[data-view=learn] #viewLearn{display:block}
 #work{display:none}
 [data-view=edit] #work{display:grid}
 [data-view=practice].details #work{display:block;max-width:1100px}
@@ -11,6 +11,12 @@ h1{font-size:22px;margin:0;overflow-wrap:anywhere}
 .tabs button{padding:8px 20px}
 .panel .steps{margin:0 0 14px}.panel .steps button{flex:1;justify-content:center;padding:7px 6px}
 input[type=text]{width:100%;background:#0a1424;border:1px solid var(--bd);border-radius:9px;padding:9px 10px}
+.linkbtn{background:none;border:0;color:#67e8f9;text-decoration:underline;padding:10px 0;cursor:pointer;font-size:13px}
+.learn{font-size:15px;line-height:1.55}.learn .card{scroll-margin-top:80px}.learn .card h2{font-size:18px;margin-bottom:8px}.learn .card h3{font-size:15px;margin:18px 0 4px}
+.learn ul,.learn ol{margin:0 0 10px;padding-left:22px}.learn li{margin:6px 0}.learn dt{font-weight:750}.learn dd{margin:0 0 10px;color:#b6c6de}
+.toc{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.toc a{color:var(--tx);text-decoration:none;background:var(--s3);border:1px solid var(--bd);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:650}
+.lnnotes{font-size:19px;letter-spacing:.12em}.lnnotes .lbl{display:inline-block;width:86px;letter-spacing:.06em}.tblwrap{overflow-x:auto}.learn .tbl{font-size:14px}
+[data-view=practice].running .linkbtn{display:none}
 .songcard{display:flex;align-items:center;gap:10px;background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:10px}
 .songcard .info{flex:1;min-width:0}.songcard h2{font-size:16px;margin:0;overflow-wrap:anywhere}
 .card{background:var(--s1);border:1px solid var(--bd);border-radius:14px;padding:14px;margin:12px 0}.card h2{margin:0 0 4px;font-size:16px}.card p{margin:0 0 10px}
@@ -53,6 +59,7 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margi
  .panel .steps{order:0}#trainStage button{font-size:12px;padding:7px 2px}
 }
 /* phones held sideways: keep the whole coach card on screen */
+@media (max-width:640px){.appbar .tabs button{padding:7px 9px}}
 @media (max-height:500px) and (max-width:1020px){
  [data-view=practice].running .viewhead,[data-view=practice].running #trainStage,[data-view=practice].running #trTip,[data-view=practice].running .appbar{display:none}
  .coach{padding:8px 10px}.aim{margin-top:4px;height:26px}.aim .dot{top:5px}.aimlbl{display:none}.say{margin-top:3px}.coach .note{font-size:44px}.gobar .btn{padding:9px}

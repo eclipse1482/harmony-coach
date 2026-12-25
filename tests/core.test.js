@@ -72,3 +72,14 @@ test('finds the lead melody, alone and in a band mix, plus tempo, key and chords
   }
  }
 });
+
+test('every sound example on the Learn page matches what the page says',()=>{
+ globalThis.document={addEventListener(){}};
+ vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/learn.js'),'utf8').replace("'use strict';",'')+';globalThis.setLn=(s,d)=>{lnSize=s;lnDir=d};',{filename:'learn.js'});
+ const gap=id=>lnExample(id).filter(x=>x.lead!=null&&x.harm!=null).map(x=>x.harm-x.lead),inC=m=>SCALES.major.includes(mod(m,12));
+ assert.ok(gap('octave').every(d=>d===-12));assert.ok(gap('sixth').every(d=>ivShort(d)==='6th'));
+ assert.equal(vsMelody(gap('am')[0]),'6th below the melody');assert.equal(ivShort(gap('rub')[0]),'3rd');assert.equal(ivShort(gap('settle')[0]),'4th');
+ assert.equal(vsMelody(gap('up3')[0]),'3rd above the melody');assert.equal(vsMelody(gap('down6')[0]),'6th below the melody');
+ for(const x of lnExample('hold'))assert.ok(x.chord.some(m=>sameNote(m,x.harm))&&x.chord.some(m=>sameNote(m,x.lead)));
+ for(const [steps,name] of [[2,'3rd'],[3,'4th'],[4,'5th'],[5,'6th'],[7,'same']])for(const dir of [1,-1]){setLn(steps,dir);assert.ok(gap('ivBoth').every(d=>ivShort(d)===name&&Math.sign(d)===dir),name+dir);assert.ok(lnHarm().every(inC))}
+});

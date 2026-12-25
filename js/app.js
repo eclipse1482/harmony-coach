@@ -68,9 +68,10 @@ function renderSongs(){
 const screenName=()=>document.body.dataset.view;
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){
- let v=location.hash.slice(1);if(!['songs','practice','edit'].includes(v))v='songs';
- if(v!=='songs'&&!entry())v='songs';
+ let v=location.hash.slice(1);if(!['songs','practice','edit','learn'].includes(v))v='songs';
+ if(['practice','edit'].includes(v)&&!entry())v='songs';
  if(T.mode&&v!==screenName())stop();
+ lnStop();
  document.body.dataset.view=v;
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v||(v==='edit'&&b.dataset.nav==='songs')));
  if(v==='songs')renderSongs();
@@ -197,7 +198,7 @@ async function start(){
 
  document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.nav){if(b.dataset.nav!=='songs'&&!entry())toast('Pick a song first.');go(b.dataset.nav)}
+  if(b.dataset.nav){if(['practice','edit'].includes(b.dataset.nav)&&!entry())toast('Pick a song first.');go(b.dataset.nav)}
   else if(b.dataset.song){if(b.dataset.song===lib.current||await openSongById(b.dataset.song))go(b.dataset.to)}
   else if(b.dataset.del)deleteSong(b.dataset.del);
   else if(b.id==='tryDemo')addDemo();
@@ -209,6 +210,7 @@ async function start(){
  $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
  $('#hearNote').onclick=async()=>{const n=firstNote();if(!n||T.mode)return;await ensureAudio();tone(n.m,ac.currentTime+0.05,1.6,0.2,'triangle')};
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
+ $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();
  $('#exportBtn').onclick=()=>{const e=entry();if(!e){toast('Pick a song first.');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({title:e.title,...songState()})],{type:'application/json'}));a.download=(e.title||'song').replace(/[^\w -]/g,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const {title,...o}=JSON.parse(await f.text());if(typeof o.prog!=='string')throw new Error('not a song');GLOBAL.forEach(k=>delete o[k]);await newSong(String(title||'Imported song').slice(0,80),o);$('#dlg').close();go('practice')}catch(err){console.warn(err);toast('That file is not a song from this app.','warn')}};
