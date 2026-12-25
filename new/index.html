@@ -27,10 +27,11 @@
   <div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 Alone</button></div>
   <p class="tiny muted" id="trTip"></p>
   <div class="coach" id="coach" data-state="idle">
-   <div class="coachrow"><div><span class="lbl" id="coLabel">Start on</span><div class="note" id="coTarget">—</div><div class="sub" id="coRole">&nbsp;</div></div><div><span class="lbl">You</span><div class="note you" id="coYou">—</div><div class="sub" id="coNext">&nbsp;</div></div></div>
+   <div class="coachrow"><div><span class="lbl" id="coLabel">Start on</span><div class="note" id="coTarget">—</div><div class="sub iv" id="coIv">&nbsp;</div><div class="sub" id="coRole">&nbsp;</div></div><div><span class="lbl">You</span><div class="note you" id="coYou">—</div><div class="sub iv" id="coYouIv">&nbsp;</div><div class="sub" id="coYouRole">&nbsp;</div></div></div>
    <div class="aim" aria-hidden="true"><i class="zone"></i><i class="mel" id="aimMel"><span>melody</span></i><i class="dot" id="aimDot"></i></div>
    <div class="aimlbl tiny muted" aria-hidden="true"><span>too low</span><span>your line</span><span>too high</span></div>
    <div class="say" id="coSay"></div>
+   <div class="next" id="coNext">&nbsp;</div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
   <div class="btnrow"><button class="btn sm" id="hearNote">🔈 Hear my first note</button><button class="btn sm" data-act="hearSugg">▶ Hear my line</button></div>
@@ -90,7 +91,7 @@
  <div class="chips" id="tgtChips" hidden></div>
  <div class="legend">
   <span><b>Chord tones</b><i class="sw" style="background:var(--r)"></i>Root<i class="sw" style="background:var(--t3)"></i>3rd<i class="sw" style="background:var(--t5)"></i>5th<i class="sw" style="background:var(--t7)"></i>7th</span>
-  <span><b>Voice leading</b><i class="sw" style="background:#10b981"></i>common tone<i class="sw" style="background:#22d3ee"></i>step<i class="sw" style="background:#f97316"></i>skip<i class="sw" style="background:#f43f5e"></i>leap</span>
+  <span><b>Moves</b><i class="sw" style="background:#10b981"></i>same note<i class="sw" style="background:#22d3ee"></i>step<i class="sw" style="background:#f97316"></i>small jump<i class="sw" style="background:#f43f5e"></i>big jump</span>
   <span><b>Interval strip</b><i class="sw" style="background:#10b981"></i>3rd/6th<i class="sw" style="background:#3b82f6"></i>4th/5th<i class="sw" style="background:#f97316"></i>tense<i class="sw" style="background:#f43f5e"></i>on melody (any octave)</span>
  </div>
 
