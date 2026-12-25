@@ -1,7 +1,7 @@
 'use strict';
-/* New version: Songs and Practice instead of four tabs.
-   Music logic, audio, the timeline and song import come from ../js. This file adds the song library, the practice
-   screen and the add-a-song steps, and replaces the few shared functions that assume one song and four tabs. */
+/* The app's screens: the song library, the add-a-song steps and Practice.
+   Music logic, audio, the timeline and song import come from the other files. This one loads last and replaces the
+   few shared functions that were written for one song and four tabs. */
 
 /* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song) ---------- */
 const GLOBAL=['set','layers','pad','click','countIn'];
@@ -181,7 +181,7 @@ findMelody=async function(){
 
 /* ---------- start ---------- */
 async function start(){
- const old=load(); // the current version's song, if this browser has one
+ const old=load(); // the song from the earlier four-tab app, if this browser has one
  let saved=null;try{saved=await get('lib')}catch(e){console.warn(e);toast('This browser is blocking storage, so songs will not be kept.','warn')}
  if(saved)lib=saved;
  if(!lib.global){const d=DEF();lib.global=Object.fromEntries(GLOBAL.map(k=>[k,old[k]??d[k]]));lib.global.layers={...d.layers,t3u:false,vl:false}}
@@ -189,7 +189,7 @@ async function start(){
   const audio={};for(const w of TAKES)try{audio[w]=await get(w)}catch(e){}
   const st={...old};GLOBAL.forEach(k=>delete st[k]);delete st.chords;
   for(const w of TAKES)if(st[w]&&!st[w].bpm)st[w].bpm=st.bpm;
-  await newSong('Song from the current version',{...st,step:'song'});
+  await newSong('Song from the earlier version',{...st,step:'song'});
   for(const w of TAKES)if(audio[w]&&S[w])await put(audioKey(w),audio[w]);
   await restoreBuffers();
  }else if(lib.current&&entry())await openSongById(lib.current);
@@ -212,7 +212,7 @@ async function start(){
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();
  $('#exportBtn').onclick=()=>{const e=entry();if(!e){toast('Pick a song first.');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({title:e.title,...songState()})],{type:'application/json'}));a.download=(e.title||'song').replace(/[^\w -]/g,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
  $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const {title,...o}=JSON.parse(await f.text());if(typeof o.prog!=='string')throw new Error('not a song');GLOBAL.forEach(k=>delete o[k]);await newSong(String(title||'Imported song').slice(0,80),o);$('#dlg').close();go('practice')}catch(err){console.warn(err);toast('That file is not a song from this app.','warn')}};
- $('#resetBtn').onclick=async()=>{if(!confirm('Delete every song and recording in the new version?'))return;if(T.mode)stop();await flush();for(const s of lib.songs)for(const k of ['song:'+s.id,...TAKES.map(w=>`${s.id}:${w}`)])await withStore('readwrite',st=>st.delete(k));lib.songs=[];lib.current=null;useSong({});await writeNow();$('#dlg').close();go('songs');renderSongs()};
+ $('#resetBtn').onclick=async()=>{if(!confirm('Delete every song and recording?'))return;if(T.mode)stop();await flush();for(const s of lib.songs)for(const k of ['song:'+s.id,...TAKES.map(w=>`${s.id}:${w}`)])await withStore('readwrite',st=>st.delete(k));lib.songs=[];lib.current=null;useSong({});await writeNow();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
  show();document.body.dataset.ready='1';
 }

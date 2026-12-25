@@ -8,14 +8,11 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 
 ## How to practice
 
-1. **Song**: set the key, tempo and chord chart.
-2. **Melody**: sing it, or choose **Use a song file** to pull it out of a recording. A vocal-only track gives the best result. With a full band mix, expect to fix some notes: tap a note on the timeline to move or delete it.
-3. **Harmony**: set your comfortable range and pick a part above or below the melody. **Hold your line** loops a few bars while the lead gets louder and your guide fades out.
-4. **Review**: record a take and see where you were pulled to the melody. Singing the melody in another octave counts as the melody.
+1. **Songs**: tap **Add a song**. Pick a song file or sing the melody yourself, check the key, tempo and chords, then choose a part above or below the melody. A vocal-only track gives the best result. With a full band mix, expect to fix some notes: tap a note on the timeline to move or delete it.
+2. **Practice**: press **Start** and sing the note shown. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
+3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
-## New version (trial)
-
-`new/index.html` is a redesign to compare with the current app. It has two places: **Songs**, a library with a three-step setup, and **Practice**, which opens straight into the exercise. It shares the code in `js/`; its own screens are in `new/app.js` and `new/app.css`. Songs in each version are kept separately.
+Set your vocal range in Settings so the harmony fits your voice.
 
 ## Code
 
@@ -33,7 +30,10 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 | `js/training.js` | Hold your line |
 | `js/song-import.js` | Song file screen |
 | `js/main.js` | Buttons, keyboard and startup |
+| `js/app.js` | Song library, add-a-song steps and the Practice screen |
 
 The scripts are plain `<script>` files that share one scope, loaded in the order listed in `index.html`. ES modules would stop the app from opening by double-click.
+
+After changing any file, raise the `?v=` number in `index.html` so browsers load the new files together.
 
 Run the tests with `node --test` (Node 20 or later).
