@@ -4,7 +4,7 @@ const STAGES=[
  {name:'Learn it',lead:0,line:1,tip:'Only your harmony line plays. Sing along until it feels like a tune of its own.'},
  {name:'Quiet lead',lead:0.3,line:0.7,tip:'The lead joins in quietly. Keep listening to your own line.'},
  {name:'Full lead',lead:1,line:0.3,tip:'The lead is at full volume and your line is now only a hint.'},
- {name:'On your own',lead:1,line:0,tip:'No help. Hold your line against the lead, as you would on stage.'}];
+ {name:'No guide',lead:1,line:0,tip:'The lead plays, but your line does not. Hold your line against the lead, as you would on stage.'}];
 const PASS_MARK=0.8;
 
 /* Compares sung samples with the target line. Any octave of the right note counts. */
