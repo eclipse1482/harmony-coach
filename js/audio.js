@@ -127,11 +127,11 @@ function finishRec(){
   if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}
   toast("I didn't hear any notes. Sing louder, move closer, or slide Mic sensitivity right.",'warn');return;
  }
- const take=S[r.which]={samples:r.samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0};setBuffer(r.which,null);
+ const take=S[r.which]={samples:r.samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key};setBuffer(r.which,null);
  if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
  if(mr&&mr.state!=='inactive'){
   const which=r.which;
-  mr.onstop=async()=>{try{const blob=new Blob(mr._ch,{type:mr.mimeType||'audio/webm'});const ab=await blob.arrayBuffer();const buf=await decodeAudio(ab);if(S[which]===take)setBuffer(which,buf)}catch(e){console.warn('decode failed',e)}};
+  mr.onstop=async()=>{try{const blob=new Blob(mr._ch,{type:mr.mimeType||'audio/webm'});const ab=await blob.arrayBuffer(),keep=ab.slice(0);const buf=await decodeAudio(ab);if(S[which]===take)setBuffer(which,buf,keep);else if(everyTake(S).includes(take)){const id=newId();take.audio=id;await put(fileKey(id),{bytes:keep});save()}}catch(e){console.warn('decode failed',e)}};
   try{mr.stop()}catch(e){}
  }
  recompute();maybeFit();save();

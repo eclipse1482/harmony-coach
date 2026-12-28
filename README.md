@@ -1,6 +1,6 @@
 # Harmony Coach
 
-A practice app for learning to sing harmony against a lead vocal. It runs entirely in the browser: recordings and song files stay on your device. Chord charts do too, unless you run the home server below.
+A practice app for learning to sing harmony against a lead vocal. It runs entirely in the browser: recordings and song files stay on your device. Chord charts do too. With the home server below, they are shared between your own devices.
 
 ## Run it
 
@@ -10,6 +10,7 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 
 1. **Songs**: tap **Add a song**. Pick a song file or sing the melody yourself, check the key, tempo and chords, then choose a part above or below the melody. A vocal-only track gives the best result. With a full band mix, expect to fix some notes: tap a note on the timeline to move or delete it.
 2. **Practice**: press **Start** and sing the note shown. Your notes slide towards a fixed "now" line, higher notes sit higher, and a strip above counts down the beats to the next note. Notes can be shown as letters, scale numbers or do re mi. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
+   **Key**, below the card, moves the whole song. Every recording keeps the key it was made in, and each key can have its own melody and takes. In a key without a recording you hear the notes moved over as guide tones.
 3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
 The **Learn** page explains intervals, chords and band tips, with examples to play.
@@ -24,16 +25,18 @@ A PDF needs real text in it, because a scan is only a picture. Compare the previ
 
 ## Home server
 
-`python3 server/server.py <address> <port> <data folder>` serves the app from your own computer and shares the chord charts between your devices. It needs Python 3.9 or newer and Git, and nothing else. Songs and recordings still stay in each browser.
+`python3 server/server.py <address> <port> <data folder>` serves the app from your own computer and shares chord charts, songs and recordings between your devices. It needs Python 3.9 or newer and Git, and nothing else.
 
-- **Your data never goes to GitHub.** The charts, password and sign-in log are in the data folder. This repository is public, so the server refuses a data folder inside it. The server only pulls from GitHub, once a minute, and never pushes.
-- **Password:** open the app at the computer's own home address, go to Charts and choose one. Each device types it once. `forget-password <data folder>` removes it and signs out every device.
-- **Away from home:** put a reverse proxy with https in front of it. Signing in from outside works only over https. The proxy has to send `X-Forwarded-For`. The microphone also needs https.
+- **Your data never goes to GitHub.** Songs, recordings, charts, the password and the sign-in log are in the data folder. This repository is public, so the server refuses a data folder inside it. The server only pulls from GitHub, once a minute, and never pushes.
+- **Password:** open the app at the computer's own home address, and choose one on the Songs screen. Each device types it once. `forget-password <data folder>` removes it and signs out every device.
+- **Away from home:** put a reverse proxy with https in front of it. It must allow uploads of 100 MB. Signing in from outside works only over https. The proxy has to send `X-Forwarded-For`. The microphone also needs https.
 - **Wrong passwords:** after 5 from one address it has to wait 15 minutes, and after 15 in a day an internet address is blocked for 30 days. `unban <data folder>` lifts that. `sign-ins.log` lists every sign-in.
-- **Backups:** one copy a day in `backups/` in the data folder, 14 kept. To go back to one, stop the server, delete `charts.sqlite` with its `-wal` and `-shm` files, and put the copy in its place.
+- **Backups:** one copy a day in `backups/` in the data folder, 14 kept. To go back to one, stop the server, delete `harmony.sqlite` with its `-wal` and `-shm` files, and put the copy in its place. The copies hold everything except the recordings, which are in `files/` and are kept for 15 days after they are deleted.
+- **Limits:** 20 GB of recordings, 100 MB for one file. The numbers are at the top of `server.py`.
+- **Moving from another address:** a browser keeps songs per address. In Settings, use **Save everything to a file** at the old address and **Load from a file** at the new one.
 - It doesn't restart itself, so restart it after `server.py` changes.
 
-Each device keeps its own copy of the charts, sends changes when it can, and the newest change to a chart wins.
+Each device keeps its own full copy, sends changes when it can, and the newest change to a song or chart wins.
 
 ## Code
 
@@ -42,7 +45,8 @@ Each device keeps its own copy of the charts, sends changes when it can, and the
 | `js/theory.js` | Chords, scales, note detection from pitch, suggested harmony line |
 | `js/song-analysis.js` | Finds melody, tempo, key and chords in audio |
 | `js/state.js` | Saved settings and takes, tempo and key changes |
-| `js/storage.js` | Keeps audio across reloads |
+| `js/storage.js` | Keeps recordings in the browser |
+| `js/keys.js` | Recordings in several keys |
 | `js/audio.js` | Microphone, live pitch, playback and recording |
 | `js/analysis.js` | Scores a recorded harmony and writes coaching tips |
 | `js/timeline.js` | Draws the timeline |
@@ -53,7 +57,8 @@ Each device keeps its own copy of the charts, sends changes when it can, and the
 | `js/main.js` | Buttons, keyboard and startup |
 | `js/learn.js` | Sound examples for the Learn page |
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
-| `js/charts.js` | Charts screens and sharing them with the home server |
+| `js/charts.js` | Charts screens |
+| `js/share.js` | Shares everything with the home server, and saves it to one file |
 | `server/server.py` | The home server |
 | `vendor/pdfjs` | PDF.js 3.11.174, the last version that works without modules. Keep `isEvalSupported: false` |
 | `js/app.js` | Song library, add-a-song steps and the Practice screen |

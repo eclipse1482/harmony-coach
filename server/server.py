@@ -1,14 +1,14 @@
-"""The home server for Harmony Coach. It serves the app, keeps the chord charts of every device
-in one database, and gets the new version when GitHub's main branch changes.
+"""The home server for Harmony Coach. It serves the app, keeps the chord charts, songs and
+recordings of every device in one place, and gets the new version when GitHub's main branch changes.
 
 Usage: python3 server/server.py <address> <port> <data folder>
        python3 server/server.py forget-password <data folder>
        python3 server/server.py unban <data folder>
 
-It needs only Python itself. The data folder holds the charts and the password, so it must be
+It needs only Python itself. The data folder holds your data and the password, so it must be
 outside this repository, which is public. Anyone who can reach the server can open the app, but
-the charts need the password, typed once on each device. The password is chosen in the app, at
-the server's own home address. Forgetting it also signs every device out, and deletes no charts.
+your data needs the password, typed once on each device. The password is chosen in the app, at
+the server's own home address. Forgetting it also signs every device out, and deletes no data.
 """
 import datetime, functools, hashlib, hmac, http.server, ipaddress, json, math, os, re, secrets, sqlite3, subprocess, sys, threading, time
 from pathlib import Path
@@ -19,22 +19,27 @@ SERVED = {"", "index.html", "harmony-coach.html", "css", "js", "new", "vendor"}
 CHECK_SECONDS = 60
 KEEP_BACKUPS = 14
 MAX_SYNC = 4 * 1024 * 1024
-# So nobody who signs in can fill the disk. Each daily backup is a full copy of the charts.
-MOST_CHARTS = 3000
+# So nobody who signs in can fill the disk. Each daily backup is a full copy of everything but the files.
+MOST = {"charts": 3000, "songs": 1000}
 MOST_TEXT = 50 * 1024 * 1024
 LONGEST_CHART = 100_000
+LONGEST_SONG = 200_000  # without its notes and audio, which are files
+MOST_FILES = 20 * 1024 * 1024 * 1024  # recordings, song files and notes
+MOST_IN_FILE = 100 * 1024 * 1024
+KEEP_UNUSED_DAYS = 15  # longer than the daily backups go back, so they never miss a file
 RECORD_COST = 200  # about what a record takes besides its text, so deleted ones count too
 MOST_RECORDS = 20_000  # deleted ones too
 AT_ONCE = 4  # big requests held in memory
 SHORTEST_PASSWORD = 8
 COOKIE = "harmony-coach"
-SIGNED_IN_DAYS = 180  # since the device last used the charts
+SIGNED_IN_DAYS = 180  # since the device last used the shared data
 # Wrong passwords. Only signing in is ever stopped, so devices that are signed in keep working.
 TRIES, TRIES_SECONDS = 5, 900  # from one address
 TRIES_IN_ALL, TRIES_IN_ALL_SECONDS = 20, 3600  # from everywhere outside, and separately from home
 TRIES_BEFORE_BAN, BAN_DAYS = 15, 30  # within a day
 
-ID = re.compile(r"[0-9a-f]{32}")
+ID = re.compile(r"[0-9a-z]{6,40}")
+FILE = re.compile(r"[0-9a-f]{26,32}")
 KEY = re.compile(r"[A-G][#b]?m?")
 
 
@@ -48,11 +53,21 @@ def is_chart(d):
             and set(d) == {"title", "text", "key", "to"})
 
 
+def is_song(d):
+    """The app reads the rest of a song. Here it only has to be small and name its files."""
+    return (isinstance(d, dict) and set(d) == {"title", "state", "info", "files"} and text(d["title"], 200)
+            and isinstance(d["state"], dict) and isinstance(d["info"], dict) and isinstance(d["files"], list) and len(d["files"]) <= 500
+            and all(isinstance(f, str) and FILE.fullmatch(f) for f in d["files"]) and len(json.dumps(d)) <= LONGEST_SONG)
+
+
+KINDS = {"charts": is_chart, "songs": is_song}
+
+
 def is_change(c):
     at = c.get("changedAt") if isinstance(c, dict) else None
     return (isinstance(at, (int, float)) and not isinstance(at, bool) and math.isfinite(at) and at >= 0
             and isinstance(c.get("id"), str) and ID.fullmatch(c["id"]) is not None
-            and (c.get("deleted") is True or is_chart(c.get("data"))))
+            and c.get("kind") in list(KINDS) and (c.get("deleted") is True or KINDS[c["kind"]](c.get("data"))))
 
 
 def scramble(password, salt):
@@ -86,7 +101,7 @@ class Door:
     def __init__(self, folder):
         self.lock = threading.Lock()
         self.log_file = Path(folder) / "sign-ins.log"
-        # A file of its own, so backups of the charts hold nothing to sign in with.
+        # A file of its own, so backups hold nothing to sign in with.
         self.db = sqlite3.connect(Path(folder) / "sign-in.sqlite", check_same_thread=False)
         with self.db:
             self.db.execute("CREATE TABLE IF NOT EXISTS password (salt BLOB NOT NULL, hash BLOB NOT NULL)")
@@ -172,20 +187,26 @@ class Door:
         return hashlib.sha256(token.encode()).hexdigest()
 
 
-class Charts:
-    """Every chart has the time it was changed, and the newest change wins. Each change also gets the
-    next number (seq), so a device can ask for everything after the last number it saw."""
+class Store:
+    """Every chart and song has the time it was changed, and the newest change wins. Each change also gets the
+    next number (seq), so a device can ask for everything after the last number it saw. Recordings, song files
+    and notes are files. A file never changes once it is there: a new recording is a new file."""
 
     def __init__(self, folder):
         self.folder = Path(folder)
         self.folder.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.files = self.folder / "files"
+        self.files.mkdir(exist_ok=True, mode=0o700)
+        for part in self.files.glob("*.part"):
+            part.unlink()
+        self.used = sum(f.stat().st_size for f in self.files.iterdir())
         self.lock = threading.Lock()
         self.busy = threading.BoundedSemaphore(AT_ONCE)
-        self.db = sqlite3.connect(self.folder / "charts.sqlite", check_same_thread=False)
+        self.db = sqlite3.connect(self.folder / "harmony.sqlite", check_same_thread=False)
         self.db.execute("PRAGMA journal_mode=WAL")
         self.db.execute("PRAGMA synchronous=FULL")
         with self.db:
-            self.db.execute("CREATE TABLE IF NOT EXISTS charts (id TEXT PRIMARY KEY, changed_at INTEGER NOT NULL, data TEXT, seq INTEGER NOT NULL UNIQUE)")
+            self.db.execute("CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, changed_at INTEGER NOT NULL, data TEXT, seq INTEGER NOT NULL UNIQUE, PRIMARY KEY (kind, id))")
             self.db.execute("CREATE TABLE IF NOT EXISTS library (id TEXT NOT NULL)")
             if not self.db.execute("SELECT id FROM library").fetchone():
                 self.db.execute("INSERT INTO library VALUES (?)", (secrets.token_hex(16),))
@@ -198,60 +219,123 @@ class Charts:
         refused, saved, lost = [], set(), set()
         now = int(time.time() * 1000)
         with self.lock, self.db:
-            size, records, charts = self.db.execute("SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + ?), 0), COUNT(*), COUNT(data) FROM charts", (RECORD_COST,)).fetchone()
+            size, count = self.db.execute("SELECT COALESCE(SUM(COALESCE(LENGTH(data), 0) + ?), 0), COUNT(*) FROM records", (RECORD_COST,)).fetchone()
+            live = {kind: self.db.execute("SELECT COUNT(data) FROM records WHERE kind=?", (kind,)).fetchone()[0] for kind in KINDS}
             for change in changes:
                 if not is_change(change):
-                    refused.append({"id": change.get("id") if isinstance(change, dict) else None})
+                    refused.append({"kind": change.get("kind"), "id": change.get("id")} if isinstance(change, dict) else {})
                     continue
-                id = change["id"]
-                packed = None if change.get("deleted") else json.dumps(change["data"])
+                kind, id = key = change["kind"], change["id"]
+                data = None if change.get("deleted") else change["data"]
+                if data and not all((self.files / name).exists() for name in data.get("files", [])):
+                    refused.append({"kind": kind, "id": id})
+                    continue
+                packed = None if data is None else json.dumps(data)
                 # A device whose clock runs ahead must not win forever.
                 changed_at = min(int(change["changedAt"]), now)
-                old = self.db.execute("SELECT changed_at, data FROM charts WHERE id=?", (id,)).fetchone()
+                old = self.db.execute("SELECT changed_at, data FROM records WHERE kind=? AND id=?", key).fetchone()
                 if old and old[0] > changed_at:
-                    lost.add(id)
+                    lost.add(key)
                     continue
                 bigger = len(packed or "") - len(old[1] or "") if old else len(packed or "") + RECORD_COST
                 one_more = packed is not None and not (old and old[1])
-                # Deleting a chart always works.
-                if (bigger > 0 and size + bigger > MOST_TEXT) or (one_more and charts >= MOST_CHARTS) or (not old and records >= MOST_RECORDS):
-                    refused.append({"id": id, "full": True})
+                # Deleting always works.
+                if (bigger > 0 and size + bigger > MOST_TEXT) or (one_more and live[kind] >= MOST[kind]) or (not old and count >= MOST_RECORDS):
+                    refused.append({"kind": kind, "id": id, "full": True})
                     continue
-                self.db.execute("INSERT OR REPLACE INTO charts VALUES (?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM charts))", (id, changed_at, packed))
+                self.db.execute("INSERT OR REPLACE INTO records VALUES (?, ?, ?, ?, (SELECT COALESCE(MAX(seq), 0) + 1 FROM records))", (kind, id, changed_at, packed))
                 size += bigger
-                records += not old
-                charts += (packed is not None) - bool(old and old[1])
-                saved.add(id)
-                lost.discard(id)
-            seq = self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM charts").fetchone()[0]
-            rows = self.db.execute("SELECT id, changed_at, data FROM charts WHERE seq > ? ORDER BY seq", (since,)).fetchall()
-            have = {row[0] for row in rows}
-            for id in lost - have:
-                rows += self.db.execute("SELECT id, changed_at, data FROM charts WHERE id=?", (id,)).fetchall()
-        records = [{"id": id, "changedAt": at, "data": json.loads(data) if data else None} for id, at, data in rows if id not in saved]
+                count += not old
+                live[kind] += (packed is not None) - bool(old and old[1])
+                saved.add(key)
+                lost.discard(key)
+            seq = self.db.execute("SELECT COALESCE(MAX(seq), 0) FROM records").fetchone()[0]
+            rows = self.db.execute("SELECT kind, id, changed_at, data FROM records WHERE seq > ? ORDER BY seq", (since,)).fetchall()
+            have = {row[:2] for row in rows}
+            for key in lost - have:
+                rows += self.db.execute("SELECT kind, id, changed_at, data FROM records WHERE kind=? AND id=?", key).fetchall()
+        records = [{"kind": kind, "id": id, "changedAt": at, "data": json.loads(data) if data else None} for kind, id, at, data in rows if (kind, id) not in saved]
         return {"library": self.library, "seq": seq, "records": records, "refused": refused}
 
+    def missing(self, names):
+        """Which files the server doesn't have. The others stay for a while, even if nothing uses them yet."""
+        gone = []
+        with self.lock:
+            for name in names:
+                try:
+                    os.utime(self.files / name)
+                except FileNotFoundError:
+                    gone.append(name)
+        return gone
+
+    def save_file(self, name, length, source):
+        """Reads the file in pieces. Returns what went wrong, or None."""
+        with self.lock:
+            if (self.files / name).exists():
+                length_there = 0
+            elif self.used + length > MOST_FILES:
+                return "full"
+            else:
+                length_there = length
+                self.used += length  # reserved, so uploads at the same time can't go over it together
+        part, done = self.files / f"{name}.{secrets.token_hex(4)}.part", False
+        try:
+            left = length
+            with open(part, "wb") as file:
+                while left:
+                    piece = source.read(min(left, 1 << 20))
+                    if not piece:
+                        return "cut off"
+                    file.write(piece)
+                    left -= len(piece)
+                file.flush()
+                os.fsync(file.fileno())
+            with self.lock:
+                if length_there and not (self.files / name).exists():
+                    part.rename(self.files / name)
+                    done = True
+            return None
+        finally:
+            part.unlink(missing_ok=True)
+            if not done:
+                with self.lock:
+                    self.used -= length_there
+
+    def tidy(self):
+        """Delete files that nothing has used for a while."""
+        with self.lock:
+            used = {name for data, in self.db.execute("SELECT data FROM records WHERE kind='songs' AND data IS NOT NULL") for name in json.loads(data)["files"]}
+            for file in self.files.iterdir():
+                if file.suffix == ".part":
+                    continue
+                if file.name in used:
+                    os.utime(file)
+                elif time.time() - file.stat().st_mtime > KEEP_UNUSED_DAYS * 86400:
+                    self.used -= file.stat().st_size
+                    file.unlink()
+
     def back_up(self):
-        """One copy a day. The README says how to go back to one."""
+        """One copy a day of everything but the files. The README says how to go back to one."""
         folder = self.folder / "backups"
         folder.mkdir(exist_ok=True, mode=0o700)
-        copy = folder / f"charts-{datetime.date.today()}.sqlite"
+        copy = folder / f"harmony-{datetime.date.today()}.sqlite"
         if copy.exists():
             return
+        self.tidy()
         part = copy.with_suffix(".part")
         part.unlink(missing_ok=True)
         # Its own connection, so a long copy never holds up a device.
-        source, target = sqlite3.connect(self.folder / "charts.sqlite"), sqlite3.connect(part)
+        source, target = sqlite3.connect(self.folder / "harmony.sqlite"), sqlite3.connect(part)
         try:
             source.backup(target)
-            # A new id tells every device to send its charts again, in case it has some the copy lacks.
+            # A new id tells every device to send its data again, in case it has something the copy lacks.
             with target:
                 target.execute("UPDATE library SET id=?", (secrets.token_hex(16),))
         finally:
             source.close()
             target.close()
         part.rename(copy)
-        for old in sorted(folder.glob("charts-*.sqlite"))[:-KEEP_BACKUPS]:
+        for old in sorted(folder.glob("harmony-*.sqlite"))[:-KEEP_BACKUPS]:
             old.unlink()
 
 
@@ -270,10 +354,10 @@ def update_forever():
         time.sleep(CHECK_SECONDS)
 
 
-def back_up_forever(charts):
+def back_up_forever(store):
     while True:
         try:
-            charts.back_up()
+            store.back_up()
         except Exception as e:
             print("backup failed:", e, flush=True)
         time.sleep(3600)
@@ -291,8 +375,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                       ".js": "text/javascript", ".woff2": "font/woff2"}
     timeout = 60
 
-    def __init__(self, *args, charts, door, **kwargs):
-        self.charts, self.door = charts, door
+    def __init__(self, *args, store, door, **kwargs):
+        self.store, self.door = store, door
         super().__init__(*args, **kwargs)
 
     def is_direct(self):
@@ -327,7 +411,7 @@ class Handler(http.server.SimpleHTTPRequestHandler):
 
     def body(self, most):
         """The request's body, or None after answering that it can't be used."""
-        # Another website can't send this header, so it can't change the charts.
+        # Another website can't send this header, so it can't change anything.
         if self.headers.get("X-Harmony-Coach") != "1":
             self.send_error(403)
             return None
@@ -376,10 +460,45 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         api = self.api()
         if api == "health":
             self.reply({"ok": True})
+        elif api and api.startswith("files/"):
+            self.send_file(api[6:])
         elif api is None and self.is_part_of_the_app():
             super().do_GET()
         else:
             self.send_error(404)
+
+    def send_file(self, name):
+        if not self.signed_in():
+            return
+        try:
+            file = open(self.store.files / name, "rb") if FILE.fullmatch(name) else None
+        except FileNotFoundError:
+            file = None
+        if not file:
+            return self.send_error(404)
+        with file:
+            self.send_response(200)
+            self.send_header("Content-Type", "application/octet-stream")
+            self.send_header("Content-Length", str(os.fstat(file.fileno()).st_size))
+            self.end_headers()
+            self.copyfile(file, self.wfile)
+
+    def do_PUT(self):
+        name = (self.api() or "").removeprefix("files/")
+        length = self.headers.get("Content-Length", "")
+        self.close_connection = True  # what is left of a refused file must not be read as a new request
+        if not (self.api() or "").startswith("files/") or not FILE.fullmatch(name):
+            self.send_error(404)
+        elif self.headers.get("X-Harmony-Coach") != "1":
+            self.send_error(403)
+        elif self.signed_in():
+            if not length.isdigit():
+                self.send_error(411)
+            elif int(length) > MOST_IN_FILE:
+                self.send_error(413)
+            else:
+                problem = self.store.save_file(name, int(length), self.rfile)
+                self.reply({"problem": problem} if problem else {}, {"full": 507, "cut off": 400}.get(problem, 200))
 
     def do_HEAD(self):
         if self.api() is None and self.is_part_of_the_app():
@@ -391,22 +510,35 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         api = self.api()
         if api == "sync":
             self.sync()
+        elif api == "missing-files":
+            self.missing_files()
         elif api in ("sign-in", "choose-password"):
             self.sign_in(api == "choose-password")
         else:
             self.send_error(404)
 
+    def missing_files(self):
+        if not self.signed_in():
+            return
+        ask = self.ask(MAX_SYNC)
+        if ask is None:
+            return
+        names = ask.get("names")
+        if not isinstance(names, list) or not all(isinstance(n, str) and FILE.fullmatch(n) for n in names):
+            return self.send_error(400)
+        self.reply({"missing": self.store.missing(names)})
+
     def sync(self):
         if not self.signed_in():
             return
-        with self.charts.busy:
+        with self.store.busy:
             ask = self.ask(MAX_SYNC)
             if ask is None:
                 return
             since, changes = ask.get("since", 0), ask.get("changes", [])
             if not isinstance(since, int) or isinstance(since, bool) or not 0 <= since < 2**63 or not isinstance(changes, list):
                 return self.send_error(400)
-            answer = self.charts.sync(ask.get("library"), since, changes)
+            answer = self.store.sync(ask.get("library"), since, changes)
         self.reply(answer, headers=self.remember(self.token()))
 
     def sign_in(self, choosing):
@@ -445,15 +577,15 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         pass  # only errors are worth keeping
 
 
-def make_server(address, port, charts, door, site=REPO):
-    return http.server.ThreadingHTTPServer((address, port), functools.partial(Handler, directory=str(site), charts=charts, door=door))
+def make_server(address, port, store, door, site=REPO):
+    return http.server.ThreadingHTTPServer((address, port), functools.partial(Handler, directory=str(site), store=store, door=door))
 
 
 if __name__ == "__main__":
     os.umask(0o077)
     folder = Path(sys.argv[-1]).resolve()
     if folder == REPO or REPO in folder.parents:
-        sys.exit("Keep the data folder outside this repository, so the charts never end up on GitHub.")
+        sys.exit("Keep the data folder outside this repository, so your data never end up on GitHub.")
     if sys.argv[1] == "forget-password":
         Door(folder).forget()
         print("The password is gone. Open the app at the server's home address to choose a new one.")
@@ -462,9 +594,9 @@ if __name__ == "__main__":
         Door(folder).unban()
         print("Every address can try the password again.")
         sys.exit()
-    charts = Charts(folder)
-    server = make_server(sys.argv[1], int(sys.argv[2]), charts, Door(folder))
+    store = Store(folder)
+    server = make_server(sys.argv[1], int(sys.argv[2]), store, Door(folder))
     threading.Thread(target=update_forever, daemon=True).start()
-    threading.Thread(target=back_up_forever, args=(charts,), daemon=True).start()
+    threading.Thread(target=back_up_forever, args=(store,), daemon=True).start()
     print(f"listening on http://{sys.argv[1]}:{sys.argv[2]}", flush=True)
     server.serve_forever()

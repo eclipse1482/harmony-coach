@@ -3,7 +3,7 @@ import http.client, json, sqlite3, tempfile, threading, unittest
 from pathlib import Path
 from unittest import mock
 import server
-from server import Charts, Door, Visitor, make_server
+from server import Door, Store, Visitor, make_server
 
 ONE, TWO = "a" * 32, "b" * 32
 PASSWORD = "octopus ink 8"
@@ -11,7 +11,7 @@ OUTSIDE = {"Host": "charts.example.com", "X-Forwarded-For": "203.0.113.9", "Orig
 
 
 def chart(id=ONE, at=1000, **more):
-    return {"id": id, "changedAt": at, "data": {"title": "Test", "text": "G\nla", "key": "G", "to": "Bb", **more}}
+    return {"kind": "charts", "id": id, "changedAt": at, "data": {"title": "Test", "text": "G\nla", "key": "G", "to": "Bb", **more}}
 
 
 class ServerTest(unittest.TestCase):
@@ -23,8 +23,8 @@ class ServerTest(unittest.TestCase):
         for path in ("index.html", "js/app.js", "server/server.py", ".git/config", "js/.hidden"):
             (site / path).parent.mkdir(parents=True, exist_ok=True)
             (site / path).write_text("the app" if path == "index.html" else path)
-        self.charts, self.door = Charts(self.folder / "data"), Door(self.folder / "data")
-        self.server = make_server("127.0.0.1", 0, self.charts, self.door, site)
+        self.store, self.door = Store(self.folder / "data"), Door(self.folder / "data")
+        self.server = make_server("127.0.0.1", 0, self.store, self.door, site)
         threading.Thread(target=self.server.serve_forever, daemon=True).start()
         self.addCleanup(self.server.server_close)
         self.addCleanup(self.server.shutdown)
@@ -48,7 +48,7 @@ class ServerTest(unittest.TestCase):
         self.cookie = self.set_cookie.split(";")[0]
 
     def sync(self, *changes, since=0, library=None):
-        status, reply = self.call("POST", "/api/sync", {"library": library or self.charts.library, "since": since, "changes": changes})
+        status, reply = self.call("POST", "/api/sync", {"library": library or self.store.library, "since": since, "changes": changes})
         self.assertEqual(status, 200)
         return reply
 
@@ -149,7 +149,7 @@ class ServerTest(unittest.TestCase):
         self.assertEqual((first["records"], first["refused"]), ([], []))
         self.assertEqual(self.sync(since=first["seq"])["records"], [])
         self.assertEqual(self.sync(since=first["seq"], library="another")["records"], [chart()])
-        second = self.sync({"id": ONE, "changedAt": 2000, "deleted": True}, chart(TWO))
+        second = self.sync({"kind": "charts", "id": ONE, "changedAt": 2000, "deleted": True}, chart(TWO))
         self.assertEqual([r["data"] is None for r in self.sync(since=first["seq"])["records"]], [True, False])
         self.assertEqual(second["seq"], 3)
 
@@ -162,27 +162,72 @@ class ServerTest(unittest.TestCase):
 
     def test_odd_charts_are_refused_and_the_rest_saved(self):
         self.sign_in()
-        odd = [chart("x"), chart(key="<b>"), chart(text=5), chart(more=1), chart(text="x" * 100_001), chart(at="1"), chart(at=-1), "odd", {"id": ONE, "changedAt": 1}]
+        odd = [chart("x!"), chart(key="<b>"), chart(text=5), chart(more=1), chart(text="x" * 100_001), chart(at="1"), chart(at=-1), "odd", {"kind": "charts", "id": ONE, "changedAt": 1}]
         self.assertEqual(len(self.sync(*odd, chart(TWO))["refused"]), len(odd))
         self.assertEqual([r["id"] for r in self.sync()["records"]], [TWO])
 
     def test_there_is_a_limit(self):
         self.sign_in()
-        with mock.patch.object(server, "MOST_CHARTS", 1):
-            self.assertEqual(self.sync(chart(), chart(TWO))["refused"], [{"id": TWO, "full": True}])
-            self.assertEqual(self.sync({"id": ONE, "changedAt": 2000, "deleted": True}, chart(TWO))["refused"], [])
+        with mock.patch.object(server, "MOST", {"charts": 1, "songs": 1}):
+            self.assertEqual(self.sync(chart(), chart(TWO))["refused"], [{"kind": "charts", "id": TWO, "full": True}])
+            self.assertEqual(self.sync({"kind": "charts", "id": ONE, "changedAt": 2000, "deleted": True}, chart(TWO))["refused"], [])
         with mock.patch.object(server, "MOST_TEXT", 300):
-            self.assertEqual(self.sync(chart(TWO, 3000, text="x" * 500))["refused"], [{"id": TWO, "full": True}])
+            self.assertEqual(self.sync(chart(TWO, 3000, text="x" * 500))["refused"], [{"kind": "charts", "id": TWO, "full": True}])
+
+    def song(self, *files, at=1000, id="song01"):
+        return {"kind": "songs", "id": id, "changedAt": at, "data": {"title": "Song", "state": {"key": 7}, "info": {}, "files": list(files)}}
+
+    def test_a_song_comes_with_its_files(self):
+        self.sign_in()
+        sound = bytes(range(256)) * 9000
+        self.assertEqual(self.sync(self.song(ONE))["refused"], [{"kind": "songs", "id": "song01"}])
+        self.assertEqual(self.call("POST", "/api/missing-files", {"names": [ONE, TWO]})[1], {"missing": [ONE, TWO]})
+        for _ in range(2):  # sent again after a lost reply
+            self.assertEqual(self.call("PUT", f"/api/files/{ONE}", sound), (200, {}))
+        self.assertEqual(self.store.used, len(sound))
+        self.assertEqual(self.call("POST", "/api/missing-files", {"names": [ONE, TWO]})[1], {"missing": [TWO]})
+        self.assertEqual(self.sync(self.song(ONE))["refused"], [])
+        self.assertEqual(self.call("GET", f"/api/files/{ONE}"), (200, sound))
+        self.assertEqual(self.sync()["records"], [self.song(ONE)])
+
+    def test_files_are_guarded(self):
+        self.sign_in()
+        self.assertEqual(self.call("PUT", f"/api/files/{ONE}", b"x", {"X-Harmony-Coach": None})[0], 403)
+        for name in ("..%2fharmony.sqlite", "../harmony.sqlite", "", "x"):
+            self.assertEqual(self.call("PUT", f"/api/files/{name}", b"x")[0], 404)
+            self.assertEqual(self.call("GET", f"/api/files/{name}")[0], 404)
+        with mock.patch.object(server, "MOST_IN_FILE", 3):
+            self.assertEqual(self.call("PUT", f"/api/files/{ONE}", b"1234")[0], 413)
+        with mock.patch.object(server, "MOST_FILES", 3):
+            self.assertEqual(self.call("PUT", f"/api/files/{ONE}", b"1234")[0], 507)
+        self.assertEqual((self.store.used, list(self.store.files.iterdir())), (0, []))
+        self.cookie = None
+        self.assertEqual(self.call("PUT", f"/api/files/{ONE}", b"x")[0], 401)
+        self.assertEqual(self.call("GET", f"/api/files/{ONE}")[0], 401)
+        self.assertEqual(self.call("POST", "/api/missing-files", {"names": []})[0], 401)
+
+    def test_unused_files_go_after_a_while(self):
+        self.sign_in()
+        for name in (ONE, TWO):
+            self.call("PUT", f"/api/files/{name}", b"1234")
+        self.sync(self.song(ONE))
+        self.store.tidy()
+        self.assertEqual(self.store.used, 8)
+        later = server.time.time() + 16 * 86400
+        with mock.patch.object(server.time, "time", return_value=later):
+            self.store.tidy()
+        self.assertEqual([f.name for f in self.store.files.iterdir()], [ONE])
+        self.assertEqual(self.store.used, 4)
 
     def test_backup(self):
         self.sign_in()
         self.sync(chart())
-        self.charts.back_up()
-        self.charts.back_up()
+        self.store.back_up()
+        self.store.back_up()
         [copy] = (self.folder / "data" / "backups").iterdir()
         db = sqlite3.connect(copy)
-        self.assertEqual(db.execute("SELECT COUNT(*) FROM charts").fetchone()[0], 1)
-        self.assertNotEqual(db.execute("SELECT id FROM library").fetchone()[0], self.charts.library)
+        self.assertEqual(db.execute("SELECT COUNT(*) FROM records").fetchone()[0], 1)
+        self.assertNotEqual(db.execute("SELECT id FROM library").fetchone()[0], self.store.library)
         db.close()
 
 

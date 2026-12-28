@@ -1,21 +1,18 @@
 'use strict';
 /* The Charts screens: the list, one chart with its key buttons, and adding or editing one.
-   Charts are in the same IndexedDB as the songs, as "chart:<id>". When the app is opened from the home server
-   (server/server.py), they are also sent there and other devices' charts come back. */
-const CHART_SIZE='harmonyCoach.chartSize',CH_HEAD={'X-Harmony-Coach':'1'};
+   Charts are in the same IndexedDB as the songs, as "chart:<id>". share.js sends them to the home server. */
+const CHART_SIZE='harmonyCoach.chartSize';
 let charts=new Map(); // id -> {id,changedAt,dirty,data:{title,text,key,to}}, data is null for a deleted chart that still has to be sent
-let chartMeta={},chOpen=null,chDraft=null,chReady=null;
-let sharing='away'; // 'away', 'signed out', 'no password' or 'shared'
-let syncing=null,syncAgain=false,syncTimer=null,chFull=false,chAwake=null;
+let chOpen=null,chDraft=null,chReady=null;
+let chAwake=null;
 
 const chartKey=id=>'chart:'+id;
 const chartById=id=>{const c=charts.get(id);return c&&c.data?c:null};
 const chartList=()=>[...charts.values()].filter(c=>c.data).sort((a,b)=>a.data.title.localeCompare(b.data.title,undefined,{sensitivity:'base',numeric:true}));
-const newId=()=>[...crypto.getRandomValues(new Uint8Array(16))].map(x=>x.toString(16).padStart(2,'0')).join('');
 async function loadCharts(){
  try{
   const all=await withStore('readonly',st=>st.getAll(IDBKeyRange.bound('chart:','chart:\uffff')));
-  charts=new Map(all.map(c=>[c.id,c]));chartMeta=await get('chartMeta')||{};
+  charts=new Map(all.map(c=>[c.id,c]));
  }catch(e){console.warn(e)}
 }
 /* Saves a change made on this device. The time always moves forward, so a wrong clock can't lose an edit. */
@@ -23,87 +20,20 @@ async function putChart(id,data){
  const old=charts.get(id),c={id,changedAt:Math.max(Date.now(),old?old.changedAt+1:0),dirty:true,data};
  charts.set(id,c);
  try{await put(chartKey(id),c)}catch(e){console.warn(e);toast('This browser could not save your chart.','warn');return false}
- clearTimeout(syncTimer);syncTimer=setTimeout(syncCharts,600);
+ syncSoon();
  return true;
 }
 
-/* ---------- sharing with the home server ---------- */
-const canShare=()=>/^https?:$/.test(location.protocol)&&!/\.github\.io$/.test(location.hostname);
-class Away extends Error{constructor(why){super(why);this.why=why}}
-async function chartCall(path,body){
- let r;
- try{r=await fetch('api/'+path,{method:'POST',headers:{...CH_HEAD,'Content-Type':'application/json'},body:JSON.stringify(body),signal:AbortSignal.timeout(20000)})}catch(e){throw new Away('away')}
- return {status:r.status,data:await r.json().catch(()=>null)};
-}
-async function syncOnce(){
- const refused=new Set();
- for(;;){
-  const batch=[];let size=0;
-  for(const c of charts.values())if(c.dirty&&!refused.has(c.id)&&batch.length<100&&size<1e6){batch.push(c);size+=c.data?c.data.text.length:0}
-  const {status,data}=await chartCall('sync',{library:chartMeta.library||null,since:chartMeta.since||0,changes:batch.map(c=>c.data?{id:c.id,changedAt:c.changedAt,data:c.data}:{id:c.id,changedAt:c.changedAt,deleted:true})});
-  if(status===401)throw new Away(data&&data.choose?'no password':'signed out');
-  if(status!==200||!data||!data.library)throw new Away('away');
-  data.refused.forEach(r=>refused.add(r.id));
-  const got=new Set(data.records.map(r=>r.id)),jobs=[];
-  for(const r of data.records){
-   const mine=charts.get(r.id),sent=batch.find(c=>c.id===r.id);
-   if(mine&&mine.dirty&&mine!==sent)continue; // changed here while this was on its way, so it goes next time
-   if(r.data){const c={id:r.id,changedAt:r.changedAt,dirty:false,data:r.data};charts.set(r.id,c);jobs.push(put(chartKey(r.id),c))}
-   else{charts.delete(r.id);jobs.push(withStore('readwrite',st=>st.delete(chartKey(r.id))))}
-  }
-  for(const c of batch){
-   if(refused.has(c.id)||got.has(c.id)||charts.get(c.id)!==c)continue;
-   if(c.data){const n={...c,dirty:false};charts.set(c.id,n);jobs.push(put(chartKey(c.id),n))}
-   else{charts.delete(c.id);jobs.push(withStore('readwrite',st=>st.delete(chartKey(c.id))))}
-  }
-  // The server went back to an older copy: send everything it did not mention.
-  if(chartMeta.library&&chartMeta.library!==data.library){
-   const done=new Set([...got,...batch.map(c=>c.id)]);
-   for(const c of charts.values())if(!done.has(c.id)&&!c.dirty){const n={...c,dirty:true};charts.set(c.id,n);jobs.push(put(chartKey(c.id),n))}
-  }
-  await Promise.all(jobs);
-  chartMeta={library:data.library,since:data.seq};await put('chartMeta',chartMeta);
-  if(got.size)chartsChanged(got);
-  if(![...charts.values()].some(c=>c.dirty&&!refused.has(c.id)))break;
- }
- chFull=refused.size>0;
-}
-function syncCharts(){
- if(!canShare())return Promise.resolve();
- if(syncing){syncAgain=true;return syncing}
- const was=sharing+chFull;
- syncing=(async()=>{
-  do{syncAgain=false;try{await syncOnce();sharing='shared'}catch(e){sharing=e.why||'away';if(!e.why)console.warn(e);break}}while(syncAgain);
- })().finally(()=>{syncing=null;if(was!==sharing+chFull)renderShare()});
- return syncing;
-}
 function chartsChanged(ids){
  if(screenName()!=='charts')return;
  const mode=$('#viewCharts').dataset.mode;
  if(mode==='list')renderChartList();
- else if(mode==='show'&&ids.has(chOpen)){if(chartById(chOpen))renderChart();else{toast('This chart was deleted on another device.');go('charts')}}
+ else if(mode==='show'&&ids.has('charts/'+chOpen)){if(chartById(chOpen))renderChart();else{toast('This chart was deleted on another device.');go('charts')}}
 }
-function renderShare(){
- const el=$('#chShare');
- if(!canShare()){el.innerHTML='<p class="tiny muted">These charts are saved on this device only.</p>';return}
- if(sharing==='shared'){el.innerHTML=chFull?'<p class="err">Some charts could not be saved on your PC. They are still on this device.</p>':'<p class="tiny muted">✓ Saved on your PC and shared with your devices.</p>';return}
- if(sharing==='away'){el.innerHTML='<p class="tiny muted">Your PC can’t be reached right now. Changes are kept on this device and sent later.</p>';return}
- const first=sharing==='no password',old=$('#chSign');
- if(old&&old.dataset.first===String(first))return; // someone may be typing
- el.innerHTML=`<form class="card" id="chSign" data-first="${first}"><h2>${first?'Choose a password':'Sign in to share charts'}</h2><p class="muted tiny">${first?'You type it once on each device that should have your charts. Use at least 8 characters.':'Your charts are saved on your PC. Type the password once on this device to get them here.'}</p>
- <div class="chrow"><input type="password" id="chPass" aria-label="Password" autocomplete="${first?'new-password':'current-password'}" required ${first?'minlength="8"':''} maxlength="200"><button class="btn primary">${first?'Save':'Sign in'}</button></div><div class="err" id="chSignErr" role="alert"></div></form>`;
- $('#chSign').onsubmit=async e=>{
-  e.preventDefault();let why='away';
-  try{const r=await chartCall(first?'choose-password':'sign-in',{password:$('#chPass').value});why=r.status===200?null:r.data&&r.data.problem||'away'}catch(err){}
-  if(why){$('#chSignErr').textContent={wrong:'That password is not right.',wait:'Too many tries. Wait 15 minutes.',busy:'Too many tries. Wait an hour, or sign in at home.',banned:'This connection is blocked after too many wrong passwords.',secure:'Open the app at its https address to sign in away from home.',short:'Use at least 8 characters.',chosen:'A password was already chosen on another device. Type that one.',home:'Choose the password at home, at the PC’s own address.'}[why]||'Your PC can’t be reached right now.';if(why==='chosen'){await syncCharts();renderShare()}return}
-  $('#chSign').remove();await syncCharts();renderShare();renderChartList();
- };
-}
-
 /* ---------- list ---------- */
 function renderChartList(){
  const q=$('#chFind').value.trim().toLowerCase(),all=chartList(),list=all.filter(c=>c.data.title.toLowerCase().includes(q));
- $('#chFind').hidden=all.length<8&&!q;$('#chSave').hidden=!all.length;
+ $('#chFind').hidden=all.length<8&&!q;
  $('#chItems').innerHTML=list.map(({id,data:d})=>`<div class="songcard"><button class="info chopen" data-chart="${id}"><h2>${esc(d.title||'Untitled chart')}</h2><span class="tiny muted">Key of ${esc(d.to)}${d.to!==d.key?` · written in ${esc(d.key)}`:''}</span></button><button class="btn sm danger" data-chdel="${id}" aria-label="Delete ${esc(d.title||'chart')}">✕</button></div>`).join('')
   ||`<div class="emptybox">${q?'No chart with that name.':'Add a chord chart by pasting it or picking a PDF. You can then change its key in one tap.'}</div>`;
 }
@@ -236,7 +166,7 @@ async function showCharts(hash){
  keepAwake(mode==='show');
  if(mode==='show')renderChart();else if(mode==='edit')editChart(id);else{$('#chFind').value='';renderChartList();renderShare()}
  document.body.style.setProperty('--barh',$('.appbar').offsetHeight+'px');
- scrollTo(0,0);syncCharts();
+ scrollTo(0,0);
 }
 function leaveCharts(){keepAwake(false)}
 function wireCharts(){
@@ -266,20 +196,5 @@ function wireCharts(){
  $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importChart(f)};
  $('#chDone').onclick=saveChart;
  $('#chCancel').onclick=()=>{const {id,isNew,changed}=chDraft;if(changed&&!confirm('Leave without saving your changes?'))return;chDraft=null;location.replace(isNew?'#charts':'#chart/'+id)};
- $('#chSave').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({harmonyCoachCharts:chartList().map(c=>({id:c.id,...c.data}))},null,1)],{type:'application/json'}));a.download='chord-charts.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
- $('#chLoad').onchange=async e=>{
-  const f=e.target.files[0];e.target.value='';if(!f)return;
-  try{
-   const list=JSON.parse(await f.text()).harmonyCoachCharts,isKey=k=>/^[A-G][#b]?m?$/.test(k);let n=0;
-   for(const c of list){
-    if(!/^[0-9a-f]{32}$/.test(c.id)||typeof c.title!=='string'||typeof c.text!=='string'||!isKey(c.key)||!isKey(c.to)||chartById(c.id))continue;
-    if(await putChart(c.id,{title:c.title.slice(0,200),text:c.text.slice(0,100000),key:c.key,to:c.to}))n++;
-   }
-   renderChartList();toast(n?`${n} chart${n===1?'':'s'} added.`:'You already have every chart in that file.','ok');
-  }catch(err){console.warn(err);toast('That file has no saved charts in it.','warn')}
- };
- document.addEventListener('visibilitychange',()=>{if(!document.hidden){syncCharts();if(screenName()==='charts'&&chOpen)keepAwake(true)}});
- addEventListener('online',syncCharts);
- setInterval(()=>{if(!document.hidden&&screenName()==='charts')syncCharts()},30000);
- chReady.then(syncCharts);
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&screenName()==='charts'&&chOpen)keepAwake(true)});
 }
