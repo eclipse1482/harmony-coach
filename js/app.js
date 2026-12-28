@@ -68,13 +68,14 @@ function renderSongs(){
 const screenName=()=>document.body.dataset.view;
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){
- let v=location.hash.slice(1);if(!['songs','practice','edit','learn'].includes(v))v='songs';
+ const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash;if(!['songs','practice','edit','learn','charts'].includes(v))v='songs';
  if(['practice','edit'].includes(v)&&!entry())v='songs';
  if(T.mode&&v!==screenName())stop();
  lnStop();
  document.body.dataset.view=v;
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v||(v==='edit'&&b.dataset.nav==='songs')));
  if(v==='songs')renderSongs();
+ if(v==='charts')showCharts(hash);else leaveCharts();
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
  renderPanels();scrollTo(0,0);
 }
@@ -227,6 +228,6 @@ async function start(){
  $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const {title,...o}=JSON.parse(await f.text());if(typeof o.prog!=='string')throw new Error('not a song');GLOBAL.forEach(k=>delete o[k]);await newSong(String(title||'Imported song').slice(0,80),o);$('#dlg').close();go('practice')}catch(err){console.warn(err);toast('That file is not a song from this app.','warn')}};
  $('#resetBtn').onclick=async()=>{if(!confirm('Delete every song and recording?'))return;if(T.mode)stop();await flush();for(const s of lib.songs)for(const k of ['song:'+s.id,...TAKES.map(w=>`${s.id}:${w}`)])await withStore('readwrite',st=>st.delete(k));lib.songs=[];lib.current=null;useSong({});await writeNow();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- show();document.body.dataset.ready='1';
+ wireCharts();show();document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);
