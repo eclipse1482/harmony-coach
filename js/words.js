@@ -113,23 +113,30 @@ function renderWords(){
  if(key===words.key)return;
  words.key=key;words.now=null;
  let spot=0;
- box.innerHTML=parseChart(d.text).map(l=>lineHTML(l,d.key,to)).join('');
+ box.innerHTML=chartHTML(d.text,d.key,to,followsChart()?chartBars(d.text).bars:null,false);
  box.querySelectorAll('.chart-chord').forEach(b=>b.dataset.spot=spot++);
  const {seq,links}=songLinks();
  words.links=(links||[]).map(i=>i==null?null:seq[i].spot);
  $('#wordsHint').hidden=words.links.length>0;
  box.scrollTop=0;followWords(true);
 }
+/* Lights the blocks of the chord being played, one more with every bar. */
+function lightBars(k,t){
+ const blocks=document.querySelectorAll('#wordsBox b.now .blocks i');if(!blocks.length||k<0)return;
+ while(k>0&&words.links[k-1]===words.links[k])k--;
+ const lit=T.mode?Math.floor((t+0.02)/barSec()-S.chords[k].start/S.bpb)+1:0;
+ blocks.forEach((b,i)=>b.classList.toggle('lit',i<lit));
+}
 /* Marks the chord being played and keeps its line in view. */
 function followWords(jump){
  if(!words.key||!words.links||!words.links.length)return;
  const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()||screenName()==='edit'?0:(trainRange().from-1)*barSec(),i=S.chords.indexOf(chordAt(t+0.02));
  let k=i;while(k>=0&&words.links[k]==null)k--;
- const spot=k<0?null:words.links[k];if(spot===words.now&&!jump)return;
+ const spot=k<0?null:words.links[k];lightBars(k,t);if(spot===words.now&&!jump)return;
  words.now=spot;
  const box=$('#wordsBox');box.querySelectorAll('.now').forEach(e=>e.classList.remove('now'));
  const b=spot==null?null:box.querySelector(`[data-spot="${spot}"]`);if(!b)return;
- b.classList.add('now');const line=b.closest('.chl');line.classList.add('now');
+ b.classList.add('now');lightBars(k,t);const line=b.closest('.chl');line.classList.add('now');
  const y=b.getBoundingClientRect().top-box.getBoundingClientRect().top+box.scrollTop-6;
  if(jump||Math.abs(y-box.scrollTop)>4)box.scrollTo({top:Math.max(0,y),behavior:jump?'auto':'smooth'});
 }

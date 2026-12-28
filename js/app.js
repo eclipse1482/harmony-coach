@@ -104,7 +104,8 @@ function show(){
  if(v==='songs'){renderSongs();renderShare()}
  if(v==='charts')showCharts(hash);else leaveCharts();
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
- renderPanels();scrollTo(0,0);
+ if(['practice','edit'].includes(v)&&!T.mode)recompute();else renderPanels(); // the chart may have changed
+ scrollTo(0,0);
 }
 setStep=function(s){
  if(screenName()==='edit'){S.step=s==='review'?'harmony':s;renderSteps();followWords(true);save();scrollTo(0,0)}

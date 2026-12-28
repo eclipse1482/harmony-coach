@@ -38,15 +38,16 @@ function renderChartList(){
 }
 
 /* ---------- one chart ---------- */
-/* bar gives the number of bars for each printed chord, when they are shown. */
+/* bar gives the number of bars for each printed chord, when they are shown: {k,bars,tap}. With tap they can be changed. */
 function lineHTML(l,from,to,bar){
  if(l.type==='section')return `<h3>${esc(l.text)}</h3>`;
  if(l.type==='gap')return '<div class="chgap"></div>';
  const chord=c=>{
   const name=esc(moveChord(c,from,to)),n=bar&&bar(c);
-  return n?`<b class="chart-chord" data-bar="${n.k}" role="button" tabindex="0" aria-label="${name}, ${sayBarCount(n.bars)}"><span>${name}</span><small>${sayBars(n.bars)}</small></b>`:`<b class="chart-chord"><span>${name}</span></b>`;
+  return n?`<b class="chart-chord"${n.tap?` data-bar="${n.k}" role="button" tabindex="0"`:''} aria-label="${name}, ${sayBarCount(n.bars)}"><span>${name}</span>${barBlocks(n.bars)}</b>`:`<b class="chart-chord"><span>${name}</span></b>`;
  };
  if(l.type==='chords')return `<div class="chl only">${l.parts.map(p=>chord(p.chord)+p.text.replace(/ /g,'\u00a0').replace(/\u00a0$/,' ')).join('')}</div>`;
+ const wide=c=>{const n=bar&&bar(c,true);return Math.max(c.length,n?1.7*Math.ceil(n.bars>8?2:n.bars):0)}; // in letters, with the blocks
  const has=l.parts.some(p=>p.chord);
  if(!has)return `<div class="chl">${esc(l.parts[0].text)}</div>`;
  // Words stay whole when a line wraps, even with a chord in the middle of one.
@@ -55,7 +56,7 @@ function lineHTML(l,from,to,bar){
   const bits=p.text.match(/\S+\s*|\s+/g)||[''];
   bits.forEach((b,i)=>{
    // A chord may reach over the next words when no other chord is in the way.
-   const over=i===0&&p.chord&&bits.length>1&&p.text.length>p.chord.length+(bar?3:1);
+   const over=i===0&&p.chord&&bits.length>1&&p.text.length>wide(p.chord)+1;
    word+=`<span class="chc${over?' over':''}">${i===0&&p.chord?chord(p.chord):'<b></b>'}<span>${esc(b).replace(/ /g,'\u00a0')||'\u00a0'}</span></span>`;
    if(/\s$/.test(b))close();
   });
@@ -63,8 +64,8 @@ function lineHTML(l,from,to,bar){
  close();
  return `<div class="chl">${html}</div>`;
 }
-function chartHTML(text,from,to,bars){
- let k=0;const bar=bars&&(c=>c.split(/[-–|]+/).some(chordIn)?{k,bars:bars[k++]}:null);
+function chartHTML(text,from,to,bars,tap=true){
+ let k=0;const bar=bars&&((c,peek)=>c.split(/[-–|]+/).some(chordIn)?{k,bars:bars[peek?k:k++],tap}:null);
  return parseChart(text).map(l=>lineHTML(l,from,to,bar)).join('');
 }
 function keyOptions(sel){

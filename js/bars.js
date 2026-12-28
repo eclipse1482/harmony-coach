@@ -69,6 +69,12 @@ function repeatsOf(k,spots){
 const longer=b=>b<1?1:Math.floor(b)+1,shorter=b=>b>1?Math.max(1,Math.ceil(b)-1):Math.min(b,0.5);
 const sayBars=b=>b===0.5?'½':String(+b.toFixed(2)).replace(/^0/,''),sayBarCount=b=>`${sayBars(b)} ${b>1?'bars':'bar'}`;
 
+/* A block for every bar, the last one partly filled when it is not a whole bar. Long ones get a number instead. */
+function barBlocks(bars){
+ if(bars>8)return `<small class="blocks"><i></i>×${sayBars(bars)}</small>`;
+ return `<small class="blocks">${Array.from({length:Math.ceil(bars-0.01)},(_,i)=>bars-i>0.99?'<i></i>':`<i style="--part:${Math.round((bars-i)*100)}%"></i>`).join('')}</small>`;
+}
+
 /* ---------- changing them, on a chart and in the preview while editing ---------- */
 const BARS_SHOWN='harmonyCoach.showBars';
 let barSel=null,barAll=true;
@@ -96,7 +102,7 @@ function renderBars(){
  const strip=$(edit?'#chEdBars':'#chBarsInfo');strip.hidden=!on;
  if(on){
   const total=info.bars.reduce((a,b)=>a+b,0),sung=parseChart(info.text).some(l=>l.type==='words'&&l.parts.some(p=>p.chord));
-  setHTML(strip,`<p><b>${sayBarCount(+total.toFixed(1))} in all.</b> ${info.set?'Tap a chord to change how many bars it lasts.':'The small numbers are a guess at how many bars each chord lasts. Tap a chord to change it.'}</p>`
+  setHTML(strip,`<p><b>${sayBarCount(+total.toFixed(1))} in all.</b> ${info.set?'Each block under a chord is one bar. Tap a chord to change it.':'Each block under a chord is one bar. They are a guess, so tap a chord to change it.'}</p>`
    +(sung&&!info.set?`<div class="linebars"><span>A line of words lasts</span><div class="seg">${[1,2,4].map(n=>`<button data-line="${n}" class="${n===info.line?'on':''}" aria-pressed="${n===info.line}">${n} bar${n>1?'s':''}</button>`).join('')}</div></div>`:'')
    +(info.set?'<button class="linkbtn" data-line="0">Start over with a guess</button>':''));
  }

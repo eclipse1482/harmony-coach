@@ -31,7 +31,7 @@ Set your vocal range in Settings so the harmony fits your voice.
 
 **Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. The text is always stored in the key it was written in, so changing keys never alters it.
 
-**Bars:** the small number beside a chord is how many bars it lasts. A chart doesn't say, so the numbers start as a guess: say how many bars a line of words lasts, then tap a chord to change it, also in the repeats of that section. Chords you didn't touch keep their bars when you edit the chart or import it again. The numbers are saved in the chart's text, as a last line such as `{bars: 2 2 1 .5}`.
+**Bars:** every block under a chord is one bar, and a half-filled block is half a bar. They light up as the bars pass while you sing. A chart doesn't say how long its chords last, so the bars start as a guess: say how many bars a line of words lasts, then tap a chord to change it, also in the repeats of that section. Chords you didn't touch keep their bars when you edit the chart or import it again. They are saved in the chart's text, as a last line such as `{bars: 2 2 1 .5}`.
 
 **Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart, or one of its sections. The song takes its words, chords and bars from the chart and follows later changes. Practice and the recording screen show the chart in the song's key and mark the chord being played. Songs from before charts keep their own chords, and step 1 can make a chart from them.
 
