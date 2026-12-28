@@ -107,7 +107,7 @@ function show(){
  renderPanels();scrollTo(0,0);
 }
 setStep=function(s){
- if(screenName()==='edit'){S.step=s==='review'?'harmony':s;renderSteps();save();scrollTo(0,0)}
+ if(screenName()==='edit'){S.step=s==='review'?'harmony':s;renderSteps();followWords(true);save();scrollTo(0,0)}
  else if(S.harmony){toast('Take saved. Your review is ready.','ok');$('#takeBtn').scrollIntoView({block:'start'});save()}
 };
 followRun=function(){
@@ -197,11 +197,11 @@ uiTransport=function(){
  $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear my line');
  renderPractice();
 };
-readout=function(){baseReadout();if(screenName()==='practice'){renderCoach();followWords()}};
+readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCoach();if(v==='practice'||v==='edit')followWords()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();if(screenName()==='edit')renderWords();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();

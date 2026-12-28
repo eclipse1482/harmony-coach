@@ -152,9 +152,11 @@ function readChart(text){
    signAt(x0,x1,y,h) looks at the picture of the page and says if there is a "#" or "b" at that spot. */
 function pageToText(items,pageWidth,widthTo=(s,i)=>i/s.length,signAt=()=>null){
  items=items.filter(i=>i.str.trim()&&i.h>0).map(i=>({...i,str:pdfSigns(i.str)}));
- addSigns(items,widthTo,signAt);
- const cols=splitColumns(groupLines(items),pageWidth);
- return cols.map(c=>columnToText(groupLines(c),widthTo)).filter(Boolean).join('\n\n');
+ // Each column by itself, because words beside a chord line would hide that it is one.
+ return splitColumns(groupLines(items),pageWidth).map(c=>{
+  addSigns(c,widthTo,signAt);
+  return columnToText(groupLines(c),widthTo);
+ }).filter(Boolean).join('\n\n');
 }
 /* Sharps and flats from music fonts, and from symbol fonts that add F000 to every letter. */
 const pdfSigns=s=>plainSigns(s.replace(/[\uf021-\uf07e]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xf000)).replace(/[\ue262\ue10e\uff03\ufe5f]/g,'#').replace(/[\ue260\ue10d]/g,'b'));
@@ -173,6 +175,7 @@ function addSigns(items,widthTo,signAt){
   cells.forEach((a,k)=>{
    const p=cells[k-1],n=cells[k+1],starts=a.at===0||/[\s(\/|–-]/.test(text[a.at-1]);
    if(!/[A-G]/.test(a.c)||!starts||(n&&/[#b]/.test(n.c)&&n.x-a.e<0.3*l.h))return;
+   if(items.some(o=>o!==a.it&&o.x<a.e+0.3*l.h&&o.x+o.w>a.e+0.1*l.h&&Math.abs(o.y-a.it.y)<0.7*l.h))return; // text that is known, such as a raised "add4"
    const room=(n?n.x:Infinity)-a.e;if(room<0.18*l.h)return;
    const rest=n&&room<l.h&&/^\s/.test(text.slice(a.at+1))?text.slice(n.at).split(' ')[0]:'',cut=SUFFIX_RE.test(rest)||(rest[0]==='/'&&room<0.9*l.h);
    // Without a picture, a chord cut in two still shows that a sign is missing. The usual ones are F# C# G# D# A#, and Bb Eb.
@@ -209,11 +212,13 @@ function splitColumns(lines,width){
  });
  const all=[runs.flatMap(r=>r.items)];if(runs.length<16)return all;
  const top=Math.max(...runs.map(r=>r.y)),height=top-Math.min(...runs.map(r=>r.y));
+ // Small print at the foot of the page, with clear space above it, belongs to neither column.
+ const ys=runs.map(r=>r.y).sort((a,b)=>a-b),gap=ys.findIndex((y,i)=>i&&y-ys[i-1]>42&&y-ys[0]<height*0.15),small=gap>0?ys[gap-1]:-Infinity;
  let best=null;
  for(let x=width*0.35;x<=width*0.65;x+=width*0.01){
   const cross=runs.filter(r=>r.s<x&&r.e>x),head=cross.filter(r=>top-r.y<height*0.2),foot=cross.filter(r=>top-r.y>height*0.93);
   if(head.length+foot.length<cross.length)continue;
-  const above=head.length?Math.min(...head.map(r=>r.y)):Infinity,below=foot.length?Math.max(...foot.map(r=>r.y)):-Infinity;
+  const above=head.length?Math.min(...head.map(r=>r.y)):Infinity,below=Math.max(small,...foot.map(r=>r.y));
   const body=runs.filter(r=>r.y<above&&r.y>below),L=body.filter(r=>r.e<=x),R=body.filter(r=>r.s>=x);
   // In a real column many lines start at the same place.
   const starts=R.map(a=>R.filter(b=>Math.abs(b.s-a.s)<3)).sort((a,b)=>b.length-a.length)[0]||[],edge=starts.length;
@@ -226,6 +231,10 @@ function splitColumns(lines,width){
  }
  return best?best.parts.filter(p=>p.length).map(p=>p.flatMap(r=>r.items)):all;
 }
+const PAGE_RE=/(?:^|\s+)page:?\s*\d+(?:\s*(?:of|\/)\s*\d+)?$/i;
+/* Some charts print a short label in a circle before each section ("V1 VERSE 1"), and the order of the song as a row of them. */
+const BADGE_RE=/^([A-Z][a-z]?\d{0,2})\s+(\S.*)$/;
+const isSongMap=s=>{const w=s.split(/\s+/);return w.length>4&&w.every(x=>/^[A-Z][a-z]?\d{0,2}$/.test(x))&&!isChordLine(s)};
 function columnToText(lines,widthTo){
  // One string per line, and where each letter starts on the page.
  const rows=lines.map(l=>{
@@ -236,8 +245,10 @@ function columnToText(lines,widthTo){
    str+=it.str;end=it.x+it.w;
   }
   const lead=str.length-str.trimStart().length;
-  return {y:l.y,h:l.h,str:str.trim(),xs:xs.slice(lead,lead+str.trim().length),end};
- }).filter(r=>r.str&&!/^page\s+\d+(\s*(of|\/)\s*\d+)?$/i.test(r.str));
+  const all=str.trimEnd(),line=all.trim().replace(PAGE_RE,''),badge=line.match(BADGE_RE),skip=lead+(badge&&sectionName(badge[2])?line.length-badge[2].length:0);
+  str=line.slice(skip-lead);
+  return {y:l.y,h:l.h,str,xs:xs.slice(skip,skip+str.length),end};
+ }).filter((r,i,a)=>r.str&&!isSongMap(r.str)&&!(/^\d(\s+\d)*$/.test(r.str)&&a[i+1]&&isSongMap(a[i+1].str)));
  const out=[];
  rows.forEach((r,i)=>{
   if(r.used)return;
@@ -260,5 +271,5 @@ function columnToText(lines,widthTo){
   // Chords printed too close together to sit above the words in plain text go between the letters instead.
   else out.push(placeChords(next.str,words).map(p=>(p.chord?`[${p.chord}]`:'')+p.text).join(''));
  });
- return out.join('\n').trim();
+ return out.join('\n').replace(/^\n+/,'').trimEnd();
 }
