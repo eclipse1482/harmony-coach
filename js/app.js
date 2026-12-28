@@ -212,7 +212,7 @@ nextPass=function(){
 renderSource=function(){
  baseSource();
  const file=S.source==='song';
- $('#findBox').hidden=!file;$('#barsFld').hidden=!file||!song||songOpt.kind!=='mix';
+ $('#findBox').hidden=!file;$('#barsFld').hidden=!file||!song||songOpt.kind!=='mix'||!!songChart();
  $('#findText').textContent=song?`Searches ${song.name} for the lead vocal, starting at bar 1.`:fromSong()?'The melody is already found. To search again, choose the file in step 1.':'Choose a song file in step 1 first.';
  $('#findBtn').disabled=!song||songBusy;
 };

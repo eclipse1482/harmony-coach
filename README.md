@@ -31,7 +31,9 @@ Set your vocal range in Settings so the harmony fits your voice.
 
 **Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. The text is always stored in the key it was written in, so changing keys never alters it.
 
-**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart. Practice, and the screen where you record the melody, then show its words and chords in the song's key, and marks the chord being played. A chart has no timing, so the app guesses how many bars each chord lasts from the lines of words. In step 1, say how many bars a line lasts, then tap a chord to change its length, also in the repeats of that section. Lengths you corrected stay when you use the chart's chords again.
+**Bars:** the small number beside a chord is how many bars it lasts. A chart doesn't say, so the numbers start as a guess: say how many bars a line of words lasts, then tap a chord to change it, also in the repeats of that section. Chords you didn't touch keep their bars when you edit the chart or import it again. The numbers are saved in the chart's text, as a last line such as `{bars: 2 2 1 .5}`.
+
+**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart, or one of its sections. The song takes its words, chords and bars from the chart and follows later changes. Practice and the recording screen show the chart in the song's key and mark the chord being played. Songs from before charts keep their own chords, and step 1 can make a chart from them.
 
 A PDF needs real text in it, because a scan is only a picture. Compare the preview with the original before saving.
 
@@ -72,7 +74,8 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
 | `js/charts.js` | Charts screens |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
-| `js/lengths.js` | How many bars each chord lasts |
+| `js/lengths.js` | Guesses how many bars each chord lasts |
+| `js/bars.js` | The bars in a chart: reading, saving and changing them |
 | `js/sing.js` | The recording screen |
 | `js/screen.js` | Keeps the screen on while it is needed |
 | `js/share.js` | Shares everything with the home server, and saves it to one file |

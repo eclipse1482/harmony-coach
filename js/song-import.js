@@ -53,7 +53,7 @@ function guessChart(){
   const an=await analyzeBacking(...await resampled(songOpt.start,dur),prog);
   const degs=guessChords(an,{key:S.key,mode:S.mode,bpm:S.bpm,bpb:S.bpb,start:0,bars});
   setProg(degs.map(d=>parseChord(String(d+1)).name).join(' | '));
-  songStatus(`Guessed ${degs.length} bars. Check them against your chart in step 1; wrong chords give wrong harmony notes.`);
+  songStatus(`Guessed ${degs.length} bars. Check them in step 1; wrong chords give wrong harmony notes.`);
  });
 }
 function findMelody(){
