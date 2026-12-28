@@ -17,8 +17,6 @@ function addMeter(st){
  if(st.bpb&&!st.den){st.den=st.bpb===6?8:4;st.pulse=st.bpb===6?'small':'big'}
  return st;
 }
-/* Short bars get two bars of count-in, so there is time to breathe. */
-const countInBars=barSeconds=>S.bpb/beatGroup()<4&&barSeconds<2.2?2:1;
 /* Time signature and tempo, when a chart names them near its top: {meter,bpm}. */
 function readMeter(text){
  const out={meter:null,bpm:null};

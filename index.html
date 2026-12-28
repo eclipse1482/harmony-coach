@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=14">
-<link rel="stylesheet" href="css/app.css?v=14">
+<link rel="stylesheet" href="css/styles.css?v=15">
+<link rel="stylesheet" href="css/app.css?v=15">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -46,7 +46,7 @@
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
   <div class="btnrow"><button class="btn sm" id="hearNote">🔈 Hear my first note</button><button class="btn sm" data-act="hearSugg">▶ Hear my line</button></div>
-  <div class="gobar"><button class="btn primary" id="goBtn">▶ Start</button><button class="btn" id="goCount">Count me in</button></div>
+  <div class="gobar"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button class="btn primary" id="goBtn">▶ Start</button></div>
   <div id="trResult" role="status"></div>
   <details class="card" id="optBox"><summary><span id="optSum"></span></summary>
   <div class="row2"><label class="fld"><span>From</span><select id="trFrom"></select></label><label class="fld"><span>To</span><select id="trTo"></select></label></div>
@@ -236,7 +236,7 @@
   <div id="srcSing">
   <ol class="how">
    <li>Press <b>Record melody</b>. A screen with your lyrics opens, and nothing starts yet.</li>
-   <li>Press the big <b>Start</b> button on beat 1 of your song, or choose <b>Count me in</b>.</li>
+   <li>Press the big <b>Start</b> button on beat 1 of your song. Above it you can choose to hear one bar of clicks first.</li>
    <li>Sing the lead line clearly. It stops at the end of the chart, or when you press Stop.</li>
   </ol>
   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
@@ -271,7 +271,7 @@
   </div>
   <div class="onlyharm"><div class="next" id="singThen"></div><div id="laneSing"></div></div>
   <div class="singopts"><div class="toggles"><span class="tiny muted">Play</span><button class="tog onlyharm" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div><label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too</label></div>
-  <div class="singgo"><button id="singGo">Start<small>Press on beat 1</small></button><button class="btn" id="singCount">Count me in</button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
+  <div class="singgo"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button id="singGo">Start<small id="singHint"></small></button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
  </div>
 </dialog>
 
@@ -291,28 +291,29 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=14"></script>
-<script src="js/theory.js?v=14"></script>
-<script src="js/song-analysis.js?v=14"></script>
-<script src="js/state.js?v=14"></script>
-<script src="js/storage.js?v=14"></script>
-<script src="js/keys.js?v=14"></script>
-<script src="js/audio.js?v=14"></script>
-<script src="js/analysis.js?v=14"></script>
-<script src="js/timeline.js?v=14"></script>
-<script src="js/readout.js?v=14"></script>
-<script src="js/panels.js?v=14"></script>
-<script src="js/training.js?v=14"></script>
-<script src="js/song-import.js?v=14"></script>
-<script src="js/main.js?v=14"></script>
-<script src="js/learn.js?v=14"></script>
-<script src="js/lane.js?v=14"></script>
-<script src="js/chart-text.js?v=14"></script>
-<script src="js/charts.js?v=14"></script>
-<script src="js/words.js?v=14"></script>
-<script src="js/lengths.js?v=14"></script>
-<script src="js/sing.js?v=14"></script>
-<script src="js/share.js?v=14"></script>
-<script src="js/app.js?v=14"></script>
+<script src="js/meter.js?v=15"></script>
+<script src="js/theory.js?v=15"></script>
+<script src="js/song-analysis.js?v=15"></script>
+<script src="js/state.js?v=15"></script>
+<script src="js/storage.js?v=15"></script>
+<script src="js/keys.js?v=15"></script>
+<script src="js/audio.js?v=15"></script>
+<script src="js/analysis.js?v=15"></script>
+<script src="js/timeline.js?v=15"></script>
+<script src="js/readout.js?v=15"></script>
+<script src="js/panels.js?v=15"></script>
+<script src="js/training.js?v=15"></script>
+<script src="js/song-import.js?v=15"></script>
+<script src="js/main.js?v=15"></script>
+<script src="js/learn.js?v=15"></script>
+<script src="js/lane.js?v=15"></script>
+<script src="js/chart-text.js?v=15"></script>
+<script src="js/charts.js?v=15"></script>
+<script src="js/words.js?v=15"></script>
+<script src="js/lengths.js?v=15"></script>
+<script src="js/sing.js?v=15"></script>
+<script src="js/screen.js?v=15"></script>
+<script src="js/share.js?v=15"></script>
+<script src="js/app.js?v=15"></script>
 </body>
 </html>

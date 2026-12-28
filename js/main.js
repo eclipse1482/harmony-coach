@@ -58,8 +58,15 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
+ $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
+}
+
+/* Start at the press, or after one bar of clicks. */
+const countFirst=()=>S.set.startOn==='bar';
+function syncStart(){
+ $$('.startOn button').forEach(b=>{const on=(b.dataset.v==='bar')===countFirst();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('#singHint').textContent=countFirst()?'One bar of clicks first':'Press on beat 1';
 }
 
 /* ---------- fixing melody notes ---------- */
@@ -92,6 +99,7 @@ function init(){
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
   if(b.dataset.ch){appendChord(b.dataset.ch);return}
   if(b.dataset.pre){const t=b.dataset.pre.split(' ').map(n=>parseChord(n).name).join(' | ');setProg(t);return}
+  if(b.closest('.startOn')){S.set.startOn=b.dataset.v;syncStart();save();return}
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
    const id=b.parentElement.id,v=b.dataset.v;
    if(id==='mode'){S.mode=v;}

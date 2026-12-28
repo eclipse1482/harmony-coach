@@ -12,7 +12,7 @@ async function openSing(which){
  $('#sing').showModal();
  if(which!=='melody')$('#laneSing').append($('#lane'));
  $('#sing').dataset.kind=which==='melody'?'melody':'harmony';
- renderWords();renderSing();wake();$('#singGo').focus({preventScroll:true});
+ renderWords();renderSing();$('#singGo').focus({preventScroll:true});
 }
 /* The part from before the start isn't kept for long: a new recording begins every minute. */
 function arm(){
@@ -23,19 +23,20 @@ function disarm(keep){clearInterval(sing.timer);sing.timer=null;if(!T.mode&&!kee
 function dropRecorder(){const mr=mediaRec;mediaRec=null;if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}}
 /* When something was pressed, on the audio clock. */
 const pressedAt=e=>ac.currentTime-Math.min(0.25,Math.max(0,(performance.now()-e.timeStamp)/1000));
-function startSing(e,count){
+function startSing(e){
+ const count=countFirst();
  if(T.mode||!singOpen())return;
  clearInterval(sing.timer);
- startTransport('rec',{which:sing.which,armed:sing.at,at:count?null:pressedAt(e),count,melody:sing.which!=='melody',harmony:sing.which==='harmony2'&&!!S.harmony});
+ startTransport('rec',{which:sing.which,armed:sing.at,at:pressedAt(e),count,melody:sing.which!=='melody',harmony:sing.which==='harmony2'&&!!S.harmony});
 }
 /* Throws this try away and waits for the next start. */
 function singAgain(){
- rec=null;dropRecorder();stop();playhead=0;arm();wake();renderSing();followWords(true);
+ rec=null;dropRecorder();stop();playhead=0;arm();renderSing();followWords(true);
 }
 /* keep: the recording was just stopped and still has to be read. */
 function closeSing(keep){
  disarm(keep);if(!singOpen())return;
- $('#sing').close();$('.coach .key').before($('#lane'));unwake();
+ $('#sing').close();$('.coach .key').before($('#lane'));
  if(screenName()==='edit'||screenName()==='practice')renderWords();
 }
 /* How far the voice is from the nearest note, evened out so the needle doesn't shake. */
@@ -73,11 +74,10 @@ function renderSing(){
 }
 function wireSing(){
  const press=(b,fn)=>{b.onpointerdown=e=>{if(e.button)return;e.preventDefault();fn(e)};b.onclick=e=>{if(e.detail===0)fn(e)}};
- press($('#singGo'),e=>startSing(e,false));
- $('#singCount').onclick=e=>startSing(e,true);
+ press($('#singGo'),startSing);
  $('#singStop').onclick=()=>stop();$('#singAgain').onclick=singAgain;
  $('#singClose').onclick=()=>{if(T.mode==='rec')stop();else closeSing()};
  $('#sing').addEventListener('cancel',e=>{e.preventDefault();$('#singClose').click()});
  $('#sing').addEventListener('close',()=>{if(sing.timer&&!T.mode)closeSing()});
- $('#sing').addEventListener('keydown',e=>{if(e.code==='Space'&&!T.mode&&!e.repeat){e.preventDefault();startSing(e,false)}});
+ $('#sing').addEventListener('keydown',e=>{if(e.code==='Space'&&!T.mode&&!e.repeat){e.preventDefault();startSing(e)}});
 }
