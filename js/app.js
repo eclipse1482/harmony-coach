@@ -279,6 +279,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

@@ -15,8 +15,7 @@ function renderSong(){
  const P=S.mode==='major'?['1 5 6m 4','1 4 6m 5','6m 4 1 5','4 1 5 6m','1 6m 4 5','1 1 4 4']:['1 6 3 7','1 4 5 1','1 7 6 7','6 7 1 1'];
  $('#presets').innerHTML=P.map(p=>`<button class="pchip" data-pre="${p}">${p.split(' ').join(' – ')}</button>`).join('');
  $('#progErr').textContent=progErrs.length?'Not recognized: '+progErrs.join(', '):'';
- const spb=S.bpb,bars={};S.chords.forEach(c=>{const b=Math.floor(c.start/spb);(bars[b]=bars[b]||[]).push(c)});
- $('#progPreview').innerHTML=Object.keys(bars).map(b=>`<div class="barbox"><div class="bn">BAR ${+b+1}</div><div class="cs">${bars[b].map(c=>`${esc(c.name)}<small>${esc(c.num)}</small>`).join(' ')}</div></div>`).join('')||'<span class="muted tiny">No chords yet. Tap a chord above.</span>';
+ renderLengths();
 }
 function renderMelSummary(){
  const el=$('#melSummary');if(!S.melody){el.innerHTML='';return}

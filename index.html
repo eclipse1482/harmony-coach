@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=12">
-<link rel="stylesheet" href="css/app.css?v=12">
+<link rel="stylesheet" href="css/styles.css?v=13">
+<link rel="stylesheet" href="css/app.css?v=13">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -225,7 +225,9 @@
    <div class="tiny muted" style="margin-top:5px">Use <code>|</code> between bars. Two chords in a bar: <code>Em D</code>. Hold the previous chord: <code>-</code>, so <code>G - D</code> gives G two thirds of the bar. Nashville numbers work: <code>1 | 5 | 6m | 4</code>. 7ths, sus and slash chords are recognized.</div>
    <div class="err" id="progErr"></div></div>
   <div class="btnrow"><button class="btn sm" id="pUndo">Undo last bar</button><button class="btn sm" id="pRepeat">Repeat ×2</button><button class="btn sm danger" id="pClear">Clear</button></div>
-  <div class="bars" id="progPreview"></div>
+  <div class="fld" id="lineFld" hidden><span>A line of words lasts</span><div class="seg" id="lineBars"><button data-v="1">1 bar</button><button data-v="2">2 bars</button><button data-v="4">4 bars</button></div><p class="tiny muted" id="lenHint">Your chart doesn't say how long each chord lasts, so the bars below are a guess.</p></div>
+  <div class="tiny muted">Tap a chord to change how many bars it lasts.</div>
+  <div id="progPreview"></div>
   <button class="btn primary wide" data-go="melody">Next: the melody →</button>
  </section>
  <section class="step" data-panel="melody">
@@ -274,26 +276,27 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=12"></script>
-<script src="js/theory.js?v=12"></script>
-<script src="js/song-analysis.js?v=12"></script>
-<script src="js/state.js?v=12"></script>
-<script src="js/storage.js?v=12"></script>
-<script src="js/keys.js?v=12"></script>
-<script src="js/audio.js?v=12"></script>
-<script src="js/analysis.js?v=12"></script>
-<script src="js/timeline.js?v=12"></script>
-<script src="js/readout.js?v=12"></script>
-<script src="js/panels.js?v=12"></script>
-<script src="js/training.js?v=12"></script>
-<script src="js/song-import.js?v=12"></script>
-<script src="js/main.js?v=12"></script>
-<script src="js/learn.js?v=12"></script>
-<script src="js/lane.js?v=12"></script>
-<script src="js/chart-text.js?v=12"></script>
-<script src="js/charts.js?v=12"></script>
-<script src="js/words.js?v=12"></script>
-<script src="js/share.js?v=12"></script>
-<script src="js/app.js?v=12"></script>
+<script src="js/meter.js?v=13"></script>
+<script src="js/theory.js?v=13"></script>
+<script src="js/song-analysis.js?v=13"></script>
+<script src="js/state.js?v=13"></script>
+<script src="js/storage.js?v=13"></script>
+<script src="js/keys.js?v=13"></script>
+<script src="js/audio.js?v=13"></script>
+<script src="js/analysis.js?v=13"></script>
+<script src="js/timeline.js?v=13"></script>
+<script src="js/readout.js?v=13"></script>
+<script src="js/panels.js?v=13"></script>
+<script src="js/training.js?v=13"></script>
+<script src="js/song-import.js?v=13"></script>
+<script src="js/main.js?v=13"></script>
+<script src="js/learn.js?v=13"></script>
+<script src="js/lane.js?v=13"></script>
+<script src="js/chart-text.js?v=13"></script>
+<script src="js/charts.js?v=13"></script>
+<script src="js/words.js?v=13"></script>
+<script src="js/lengths.js?v=13"></script>
+<script src="js/share.js?v=13"></script>
+<script src="js/app.js?v=13"></script>
 </body>
 </html>

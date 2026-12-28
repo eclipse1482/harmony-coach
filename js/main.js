@@ -25,6 +25,7 @@ function play(){if(T.mode){stop();return}startTransport('play',{melody:S.layers.
 function setProg(t){S.prog=t.replace(/\s*\|\s*/g,' | ').replace(/^\s*\|\s*|\s*\|\s*$/g,'').trim();recompute();if(fitMode)fitView();save()}
 function toBars(t){t=normalizeText(t).trim();return t.includes('|')?t:t.split(/[\s,]+/).filter(Boolean).join(' | ')}
 function appendChord(name){
+ S.barsSet=true;
  let t=toBars(S.prog);
  if(!t){setProg(name);return}
  if($('#halfBar').checked){const bars=t.split('|'),last=bars[bars.length-1].trim();if(last.split(/\s+/).length===1){bars[bars.length-1]=' '+last+' '+name;setProg(bars.join('|'));$('#halfBar').checked=false;return}}
@@ -94,6 +95,7 @@ function init(){
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
    const id=b.parentElement.id,v=b.dataset.v;
    if(id==='mode'){S.mode=v;}
+   else if(id==='lineBars'){setLineBars(+v);return}
    else if(id==='pulse'){S.pulse=v;}
    else if(id==='part'){S.part=v;}
    else if(id==='guide'){S.guide=v;setBuses();}
@@ -118,9 +120,9 @@ function init(){
   taps.push(t);if(taps.length>9)taps.shift();
   if(taps.length>=4)setBpm(Math.round(60000*(taps.length-1)/(t-taps[0])));
  };
- let pt;$('#prog').oninput=e=>{clearTimeout(pt);pt=setTimeout(()=>{S.prog=e.target.value;recompute();if(fitMode)fitView();save()},250)};
+ let pt;$('#prog').oninput=e=>{clearTimeout(pt);pt=setTimeout(()=>{S.prog=e.target.value;S.barsSet=true;recompute();if(fitMode)fitView();save()},250)};
  $('#prog').onblur=e=>setProg(e.target.value);
- $('#pUndo').onclick=()=>{const b=toBars(S.prog).split('|');b.pop();setProg(b.join('|'))};
+ $('#pUndo').onclick=()=>{const b=toBars(S.prog).split('|');b.pop();S.barsSet=true;setProg(b.join('|'))};
  $('#pRepeat').onclick=()=>{const t=toBars(S.prog);if(t)setProg(t+' | '+t)};
  $('#pClear').onclick=()=>setProg('');
  $('#delMel').onclick=()=>{if(S.melody&&confirm('Delete the melody take?')){S.melody=null;sel=null;setBuffer('melody',null);recompute();save()}};
