@@ -106,11 +106,6 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .btnrow{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .btnrow.col{flex-direction:column}
 .btnrow.end{justify-content:flex-end}
-.bars{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 16px}
-.barbox{background:var(--s2);border:1px solid var(--bd);border-radius:9px;padding:5px 8px;min-width:58px}
-.barbox .bn{font-size:10px;color:var(--mu);font-weight:700}
-.barbox .cs{font-weight:800;font-size:13px}
-.barbox .cs small{color:var(--mu);font-weight:700;margin-left:2px;font-size:10.5px}
 .err{color:#fda4af;font-size:12.5px;margin-top:6px}
 ol.how{margin:0 0 14px;padding-left:20px;color:#c8d5e8}ol.how li{margin:4px 0}
 .summary{margin:14px 0 8px;font-size:13.5px}

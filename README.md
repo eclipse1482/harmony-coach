@@ -17,6 +17,8 @@ The **Learn** page explains intervals, chords and band tips, with examples to pl
 
 **Time:** each song has a time signature and a tempo, in step 1. In 6/8, 9/8 and 12/8 the tempo counts the big beats, or every eighth note if that is what your chart gives. **Tap** sets the tempo from at least four taps.
 
+**Play while I sing**, beside Record melody and on Practice, turns the chords, the click, the melody and your harmony line on or off, also while a song runs.
+
 **Playing guitar while you sing:** turn on **I'm playing guitar too** before you record. The notes are then worked out from the recording after you stop, which takes a moment. Keep the mic closer to your mouth than to the guitar: where only the guitar plays, extra notes can appear. The live note display still hears both.
 
 Set your vocal range in Settings so the harmony fits your voice.
@@ -25,7 +27,7 @@ Set your vocal range in Settings so the harmony fits your voice.
 
 **Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. The text is always stored in the key it was written in, so changing keys never alters it.
 
-**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart. Practice, and the screen where you record the melody, then show its words and chords in the song's key, and marks the chord being played. A chart has no timing, so the song's own chord line says how long each chord lasts.
+**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart. Practice, and the screen where you record the melody, then show its words and chords in the song's key, and marks the chord being played. A chart has no timing, so the app guesses how many bars each chord lasts from the lines of words. In step 1, say how many bars a line lasts, then tap a chord to change its length, also in the repeats of that section. Lengths you corrected stay when you use the chart's chords again.
 
 A PDF needs real text in it, because a scan is only a picture. Compare the preview with the original before saving.
 
@@ -66,6 +68,7 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
 | `js/charts.js` | Charts screens |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
+| `js/lengths.js` | How many bars each chord lasts |
 | `js/share.js` | Shares everything with the home server, and saves it to one file |
 | `server/server.py` | The home server |
 | `vendor/pdfjs` | PDF.js 3.11.174, the last version that works without modules. Keep `isEvalSupported: false` |

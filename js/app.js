@@ -4,7 +4,7 @@
    few shared functions that were written for one song and four tabs. */
 
 /* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song, "file:<name>" is one recording) ---------- */
-const GLOBAL=['set','layers','pad','click','countIn'];
+const GLOBAL=['set','layers','pad','click','line','countIn'];
 let lib={current:null,global:null,songs:[]},saveTimer=null;
 const entry=()=>lib.songs.find(s=>s.id===lib.current)||null;
 const put=(key,val)=>withStore('readwrite',st=>st.put(val,key));
@@ -279,6 +279,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

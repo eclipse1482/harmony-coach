@@ -2,19 +2,20 @@
 /* A song can be linked to a chord chart: S.chart is the chart's id, and S.chartAt the number of its chord where the song starts.
    Practice then shows the chart's words and chords in the song's key, and follows along. A chart has no timing of its own,
    so its chords are matched, in order, with the chords of the song, which do. */
-const words={key:null,links:null,now:null};
+const words={key:null,links:null,now:null,match:null};
 const songChart=()=>S.chart?chartById(S.chart):null;
 /* The key to show the chart in, so that it sounds in the song's key. A chart in Em fits a song in G major. */
 function chartKeyFor(chartKey){
  const minor=isMinorKey(chartKey),shift=minor===(S.mode==='minor')?0:minor?-3:3;
  return KEY_NAMES[minor?'minor':'major'][mod(S.key+shift,12)]+(minor?'m':'');
 }
-/* Every chord of the chart in order: {name, spot: which printed chord it is, section}. "G-D-Em" is three chords in one spot. */
+/* Every chord of the chart in order: {name, spot: which printed chord it is, section,
+   part: the number of the section, line: the number of the line}. "G-D-Em" is three chords in one spot. */
 function chartSequence(text,from,to){
- const out=[];let spot=-1,section='';
- for(const l of parseChart(text)){
-  if(l.type==='section'){section=l.text;continue}
-  for(const p of l.parts||[]){if(!p.chord)continue;spot++;for(const c of p.chord.split(/[-–|]+/)){const name=chordIn(c);if(name)out.push({name:chordIn(moveChord(name,from,to)),spot,section})}}
+ const out=[];let spot=-1,section='',part=0;
+ for(const [line,l] of parseChart(text).entries()){
+  if(l.type==='section'){section=l.text;part++;continue}
+  for(const p of l.parts||[]){if(!p.chord)continue;spot++;for(const c of p.chord.split(/[-–|]+/)){const name=chordIn(c);if(name)out.push({name:chordIn(moveChord(name,from,to)),spot,section,part,line})}}
  }
  return out;
 }
@@ -44,19 +45,30 @@ function matchChords(song,chart,at=0){
  }
  return hit>=n*0.6?out:null;
 }
-/* The chart's chords as the song's chord line, one bar for each. */
-const chartProg=(seq,s)=>seq.slice(s.from,s.to).map(c=>c.name).join(' | ');
-/* Fills the song in from a part of its chart. */
-function applyChart(part){
+/* The chart in the song's key, and which of its chords each song chord is. */
+function songLinks(){
+ const c=songChart();if(!c)return {links:null,seq:[]};
+ const to=chartKeyFor(c.data.key),key=[c.id,c.changedAt,to,S.prog,S.bpb,S.chartAt].join('/');
+ if(!words.match||words.match.key!==key){const seq=chartSequence(c.data.text,c.data.key,to);words.match={key,seq,links:matchChords(S.chords,seq,S.chartAt||0)}}
+ return words.match;
+}
+/* Fills the song in from a part of its chart. Lengths that were corrected before are kept, unless a new lineBars is picked. */
+function applyChart(part,lineBars){
  const c=songChart();if(!c)return;
  const {text,to}=c.data;
- if(!S.melody&&!recordedKeys(S).length){S.mode=isMinorKey(to)?'minor':'major';S.key=pcOf(keyRoot(to));
+ // A song that already has this chart's chords keeps its key, time and tempo.
+ if(!S.melody&&!recordedKeys(S).length&&!songLinks().links){S.mode=isMinorKey(to)?'minor':'major';S.key=pcOf(keyRoot(to));
   const t=readMeter(text);if(t.meter)setMeter(t.meter);
   if(t.bpm){if(tempoUnit()===3&&t.bpm>=110)S.pulse='small';setBpm(t.bpm)} // a fast 6/8 tempo counts every eighth note
  }
  const seq=chartSequence(text,c.data.key,chartKeyFor(c.data.key)),sections=chartSections(seq);
  const s=part==='all'?{from:0,to:seq.length}:sections[+part];if(!s||!seq.length)return;
- S.chartAt=s.from;setProg(chartProg(seq,s));
+ const old=!lineBars&&S.barsSet!==false&&S.chords.length?matchChords(S.chords,seq):null,was=songList();
+ S.lineBars=lineBars||S.lineBars||guessLineBars(text,barSec());
+ const beats=guessBeats(text,seq,S.lineBars,S.bpb);let kept=0;
+ (old||[]).forEach((j,i)=>{if(j!=null&&(S.barsSet||was[i].beats!==S.bpb)){beats[j]=was[i].beats;kept++}});
+ S.barsSet=kept>0;S.chartAt=s.from;lenSel=null;setProg(barsText(seq.slice(s.from,s.to).map((c,i)=>({name:c.name,beats:beats[s.from+i]})),S.bpb));
+ return kept;
 }
 
 /* A song without a chart gets the one with the same name, unless the singer picked "None" (then S.chart is ''). */
@@ -80,8 +92,8 @@ function renderWords(){
  let spot=0;
  box.innerHTML=parseChart(d.text).map(l=>lineHTML(l,d.key,to)).join('');
  box.querySelectorAll('.chart-chord').forEach(b=>b.dataset.spot=spot++);
- const seq=chartSequence(d.text,d.key,to);
- words.links=(matchChords(S.chords,seq,S.chartAt||0)||[]).map(i=>i==null?null:seq[i].spot);
+ const {seq,links}=songLinks();
+ words.links=(links||[]).map(i=>i==null?null:seq[i].spot);
  $('#wordsHint').hidden=words.links.length>0;
  box.scrollTop=0;followWords(true);
 }
@@ -104,7 +116,8 @@ function renderChartLink(){
  const sel=$('#sgChart'),list=chartList(),c=songChart();
  $('#chartLink').hidden=!list.length&&!c;
  setHTML(sel,'<option value="">None</option>'+list.map(x=>`<option value="${x.id}">${esc(x.data.title)}</option>`).join(''));
- sel.value=c?c.id:'';$('#sgPartBox').hidden=!c;if(!c)return;
+ sel.value=c?c.id:'';$('#sgPartBox').hidden=$('#lineFld').hidden=!c;if(!c)return;
+ seg('lineBars',S.lineBars);$('#lenHint').hidden=!!S.barsSet;
  const seq=chartSequence(c.data.text,c.data.key,c.data.key);
  setHTML($('#sgPart'),'<option value="all">The whole chart</option>'+chartSections(seq).map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join(''));
 }
@@ -115,7 +128,7 @@ async function practiceChart(id){
  if(e){if(e.id===lib.current||await openSongById(e.id))go(e.ready?'practice':'edit');return}
  await newSong(c.data.title.slice(0,80),{source:'sing',step:'song',chart:id});
  applyChart('all');await writeNow();go('edit');
- toast('Song started from your chart, with one bar for each chord. Fix the bars and tempo, then add the melody.');
+ toast('Song started from your chart, but it doesn\'t say how long each chord lasts. Check the bars in step 1, then add the melody.');
 }
 function linkChart(id){
  S.chart=id;S.chartAt=0;const s=entry(),c=songChart();
@@ -123,11 +136,17 @@ function linkChart(id){
  if(c&&!S.melody&&(!S.prog.trim()||S.prog===DEF().prog))applyChart('all');
  recompute();save();
 }
+/* A new number of bars for each line of words starts the lengths over. */
+function setLineBars(n){
+ if(S.barsSet!==false&&S.chords.length&&!confirm('Work out all chord lengths again? This replaces the lengths in this song.'))return;
+ const at=songLinks().seq.findIndex((c,i)=>i===S.chartAt),secs=chartSections(songLinks().seq),i=secs.findIndex(s=>s.from===at&&S.chords.length<=s.to-s.from);
+ applyChart(i<0?'all':String(i),n);
+}
 function wireWords(){
  $('#sgChart').onchange=e=>linkChart(e.target.value);
  $('#sgUse').onclick=()=>{
-  if(S.prog.trim()&&!confirm('Replace the chords of this song with the ones from the chart?'))return;
-  applyChart($('#sgPart').value);toast('Chords filled in, one bar for each. Join chords that share a bar.','ok');
+  if(S.prog.trim()&&!confirm('Replace the chords of this song with the ones from the chart? Lengths you corrected are kept.'))return;
+  toast(applyChart($('#sgPart').value)?'Chords filled in, with the lengths you corrected.':'Chords filled in. How many bars each one lasts is a guess, so check them below.','ok');
  };
  $('#wordsPick').onchange=e=>linkChart(e.target.value);
  $('#chPractice').onclick=()=>practiceChart(chOpen);

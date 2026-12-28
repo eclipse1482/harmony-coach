@@ -61,6 +61,11 @@ function parseChord(tok){
  return {root,tones,name,num,minor};
 }
 function normalizeText(text){return String(text).replace(/([A-Za-z0-9#])-(?=[A-Ga-g1-7#b])/g,'$1 ')}
+/* Beats for each of n chords in one bar. In 9/8, chords change on the big beats. */
+function barSlots(n,bpb){
+ const g=beatGroup(),each=Math.floor(bpb/g/n)*g||Math.max(1,Math.floor(bpb/n));
+ return Array.from({length:n},(_,i)=>i===n-1?Math.max(1,bpb-each*(n-1)):each);
+}
 function parseProg(text){
  text=normalizeText(text);const chords=[],errs=[],bpb=S.bpb;
  let bars=text.includes('|')?text.split('|'):text.trim().split(/[\s,]+/);
@@ -68,13 +73,13 @@ function parseProg(text){
  let beat=0;
  for(const bar of bars){
   const toks=bar.split(/[\s,]+/).filter(Boolean);if(!toks.length)continue;
-  const n=toks.length,g=beatGroup(),each=Math.floor(bpb/g/n)*g||Math.max(1,Math.floor(bpb/n)); // in 9/8, chords change on the big beats
+  const slots=barSlots(toks.length,bpb);
   toks.forEach((tk,i)=>{
-   const len=i===n-1?Math.max(1,bpb-each*(n-1)):each;
+   const len=slots[i];
    if(/^[-%.\/]$/.test(tk)){if(chords.length)chords[chords.length-1].beats+=len;beat+=len;return;}
    const c=parseChord(tk);
    if(!c){errs.push(tk);beat+=len;return;}
-   c.start=beat;c.beats=len;chords.push(c);beat+=len;
+   c.raw=tk;c.start=beat;c.beats=len;chords.push(c);beat+=len;
   });
  }
  return {chords,errs,totalBeats:beat};
