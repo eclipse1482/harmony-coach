@@ -25,7 +25,7 @@ Set your vocal range in Settings so the harmony fits your voice.
 
 **Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. The text is always stored in the key it was written in, so changing keys never alters it.
 
-**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart. Practice then shows its words and chords in the song's key, and marks the chord being played. A chart has no timing, so the song's own chord line says how long each chord lasts.
+**Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart. Practice, and the screen where you record the melody, then show its words and chords in the song's key, and marks the chord being played. A chart has no timing, so the song's own chord line says how long each chord lasts.
 
 A PDF needs real text in it, because a scan is only a picture. Compare the preview with the original before saving.
 
