@@ -65,3 +65,20 @@ test('sharps that the PDF text leaves out are put back',()=>{
  assert.match(pageToText([at('F\ue262m',50,700),at('Words',50,686)],600).split('\n')[0],/^F#m$/);
  assert.equal(pageToText([at('A m going',50,700)],600,undefined,()=>'#'),'A m going');
 });
+
+/* A made-up page in the style of printed worship charts: two columns, a raised sign that is only a picture, labels before sections. */
+test('chords in one column are read right whatever stands beside them',()=>{
+ const items=[],put=(str,x,y,h=12)=>items.push({str,x,y,w:str.length*h*0.5,h}),signs=[];
+ const fsm=(x,y)=>{put('F',x,y);signs.push([x+6,y]);put('m',x+11,y)};
+ put('My Song',60,780,20);put('Page: 1/2',480,780,9);
+ 'I V1 C1 V2 C2 E'.split(' ').forEach((s,i)=>put(s,60+i*30,760,9));
+ for(const [x,name,dy] of [[60,'VERSE 1',0],[330,'CHORUS 2',-3]]){
+  put(name[0]+name.slice(-1),x,730+dy,9);put(name,x+25,730+dy);
+  for(let i=0;i<4;i++){const y=700+dy-i*60-(x>99?14:0);fsm(x,y);put('some made up words here',x,y-14);put('E',x,y-30);put('add4',x+6,y-27,9);put('and a few more words',x,y-44)}
+ }
+ put('Printed by nobody',100,412,8);
+ // The picture shows ink wherever something is printed, also at the raised "add4".
+ const text=pageToText(items,612,undefined,(x0,x1,y)=>signs.some(([x,sy])=>Math.abs(x-x0)<2&&Math.abs(sy-y)<2)?'#':items.some(i=>i.str==='add4'&&Math.abs(i.x-x0)<2&&Math.abs(i.y-y)<5)?'b':null);
+ const part=n=>[n,...Array(4).fill('F#m\nsome made up words here\nEadd4\nand a few more words')].join('\n');
+ assert.equal(text.replace(/\n+/g,'\n'),['My Song',part('VERSE 1'),part('CHORUS 2'),'Printed by nobody'].join('\n'));
+});

@@ -160,7 +160,9 @@ async function pdfText(file){
    pages.push(pageToText(items,view.width,widthTo,await signFinder(page)));
   }
  }finally{task.destroy()}
- return pages.filter(Boolean).join('\n\n');
+ // The title printed again on top of every page is left out.
+ const first=l=>l.split('\n')[0].trim(),title=first(pages[0]||'');
+ return pages.map((p,i)=>i&&title.length>3&&first(p)===title?p.slice(p.indexOf(title)+title.length).replace(/^\s*\n/,''):p).filter(Boolean).join('\n\n');
 }
 async function importChart(file){
  const say=(t,bad)=>{$('#chStatus').textContent=t;$('#chStatus').className=bad?'err':'tiny muted'},draft=chDraft;
