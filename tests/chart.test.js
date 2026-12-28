@@ -1,6 +1,6 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
-for(const f of ['theory','chart-text'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['meter','theory','chart-text'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
 const show=l=>l.parts.map(p=>(p.chord?`[${p.chord}]`:'')+p.text).join('');
 const move=(s,a,b)=>s.split(' ').map(c=>moveChord(c,a,b)).join(' ');
 
@@ -55,4 +55,13 @@ test('two columns on a PDF page are read one after the other',()=>{
  items.push(at('Key - G',420,740));
  const t=pageToText(items,600).split('\n').filter(Boolean);
  assert.equal(t[0],'Song title in the middle of a page that is wide');assert.deepEqual([t[1],t[2],t[12]],['Key - G','left line 0','right line 0']);
+});
+test('sharps that the PDF text leaves out are put back',()=>{
+ // "F" gap "m7": the sign was drawn as a shape. The picture says it is a sharp.
+ const items=()=>[at('F',50,700),at('m7',64,700),at('E',110,700),at('B',150,700),at('Some words to sing here',50,686)];
+ assert.match(pageToText(items(),600,undefined,(x)=>x<60?'#':x>150?'b':null).split('\n')[0],/^F#m7 +E +Bb$/);
+ assert.match(pageToText(items(),600).split('\n')[0],/^F#m7 +E +B$/); // no picture: only the chord that was cut in two
+ assert.match(pageToText([at('F',50,700),at('#',56,707,8),at('m',62,700),at('Words',50,686)],600).split('\n')[0],/^F#m$/);
+ assert.match(pageToText([at('F\ue262m',50,700),at('Words',50,686)],600).split('\n')[0],/^F#m$/);
+ assert.equal(pageToText([at('A m going',50,700)],600,undefined,()=>'#'),'A m going');
 });

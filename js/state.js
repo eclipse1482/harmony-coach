@@ -2,10 +2,10 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='harmonyCoach.v2';
-const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,countIn:true,step:'song',
+const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,den:4,pulse:'big',prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',chart:null,chartAt:0,train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,countIn:true,step:'song',
  layers:{tones:true,melody:true,t3u:true,t3d:false,t5u:false,t5d:false,sugg:true,harm:true,harm2:true,vl:true,raw:false},
- set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc'},melody:null,harmony:null,harmony2:null,keys:{}});
-function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}
+ set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc',guitar:false},melody:null,harmony:null,harmony2:null,keys:{}});
+function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){addMeter(o);const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}
 let S=load();S.chords=[];
 for(const w of ['melody','harmony','harmony2'])if(S[w]&&!S[w].bpm)S[w].bpm=S.bpm; // takes saved by older versions
 function save(){
@@ -33,11 +33,22 @@ function recompute(){
 /* A melody taken from a song file is tied to that recording, so tempo and key edits only correct the chart around it.
    A melody you sang moves with the song. */
 const fromSong=()=>!!(S.melody&&S.melody.src==='song');
+/* v is the tempo as shown, see meter.js. */
 function setBpm(v){
- v=Math.max(40,Math.min(200,+v||72));if(v===S.bpm)return;
+ const [lo,hi]=tempoLimits();v=Math.max(lo,Math.min(hi,+v||72));if(v===tempo()){renderSong();return}
+ v*=tempoUnit();
  if(T.mode)stop();
  const tied=fromSong();for(const t of everyTake(S)){if(tied)t.bpm=v;else retimeTake(t,S.bpm/v)}
  S.bpm=v;recompute();if(fitMode)fitView();save();
+}
+/* A new time signature keeps the tempo on screen. Recordings stay as they were sung, and the bars are drawn anew around them. */
+function setMeter(name){
+ if(name===meterName()||!METERS.includes(name))return;
+ if(T.mode)stop();
+ const shown=tempo(),old=S.bpm;[S.bpb,S.den]=name.split('/').map(Number);S.pulse='big';
+ const [lo,hi]=tempoLimits();S.bpm=Math.max(lo,Math.min(hi,shown))*tempoUnit();
+ for(const t of everyTake(S))t.bpm=t.bpm===old?S.bpm:t.bpm*S.bpm/old;
+ recompute();if(fitMode)fitView();save();
 }
 /* From Practice or the setup steps. A melody from a song file is in the key of that file, so in the setup steps
    (fix) the key and chords are being corrected around it. Anywhere else the whole song moves. */

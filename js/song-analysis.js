@@ -47,12 +47,21 @@ async function eachFrame(L,R,onFrame,onProgress){
  return frames;
 }
 
+/* With a guitar playing along, something always sounds. A voice puts all its strength into one note and a guitar spreads
+   it over six strings, so where the followed note is much weaker than usual, nobody is singing.
+   The limit is low on purpose: a guitar note too many can be deleted on the timeline, a lost quiet note can't be added. */
+function sungFrames(spec,path,bins){
+ const e=spec.map((c,i)=>{let v=0;for(const x of bins[path[i]]){const k=Math.round(x);const m=Math.max(c[k-1]||0,c[k],c[k+1]||0);v+=m*m}return Math.sqrt(v)});
+ const W=8,mid=e.map((_,i)=>median(e.slice(Math.max(0,i-W),i+W+1))),ref=[...mid].sort((a,b)=>a-b)[Math.floor(mid.length*0.85)]||1;
+ return mid.map(x=>x>0.35*ref);
+}
+
 /* Follows the strongest harmonic voice through time. Returns the same {t,m} samples a mic recording produces. */
 async function extractMelody(L,R,opt={},onProgress){
- const [lo,hi]=LEAD_RANGE[opt.lead]||LEAD_RANGE.any,PER=5,nb=(hi-lo)*PER+1,HARM=10,H=SA_WIN/2;
+ const [lo,hi]=opt.range||LEAD_RANGE[opt.lead]||LEAD_RANGE.any,PER=5,nb=(hi-lo)*PER+1,HARM=10,H=SA_WIN/2;
  const bins=[];
  for(let b=0;b<nb;b++){const f0=440*Math.pow(2,(lo+b/PER-69)/12)*SA_WIN/SA_RATE;bins.push(Array.from({length:HARM},(_,h)=>f0*(h+1)).filter(x=>x<H-2))}
- const sal=[],level=[],env=new Float32Array(H),wh=new Float32Array(H);
+ const sal=[],level=[],spec=opt.guitar?[]:null,env=new Float32Array(H),wh=new Float32Array(H);
  await eachFrame(L,R,(f,full,center)=>{
   let e=0;
   // Flatten the spectrum a little so a loud bass or kick doesn't mask the voice.
@@ -66,7 +75,7 @@ async function extractMelody(L,R,opt={},onProgress){
    s[b]=v;
   }
   for(let k=8;k<H;k++)e+=center[k]*center[k];
-  sal.push(s);level.push(Math.sqrt(e));
+  sal.push(s);level.push(Math.sqrt(e));if(spec)spec.push(Float32Array.from(center));
  },p=>onProgress&&onProgress(p*0.9));
  const n=sal.length;if(!n)return [];
  // Viterbi path: strong salience, small pitch movement.
@@ -85,13 +94,14 @@ async function extractMelody(L,R,opt={},onProgress){
  }
  let b=prev.indexOf(Math.max(...prev));const path=new Int16Array(n);
  for(let i=n-1;i>=0;i--){path[i]=b;if(i)b=back[i-1][b]}
+ const sung=spec&&sungFrames(spec,path,bins);
  // Voicing: a sung note stands out from the rest of its own frame and isn't near-silent.
  const lv=[...level].sort((x,y)=>x-y)[Math.floor(n*0.9)]||1,vocal=opt.kind==='vocal';
  const out=[];
  for(let i=0;i<n;i++){
   const s=sal[i],p=path[i];let mean=0;for(let k=0;k<nb;k++)mean+=s[k];mean/=nb;
   const clear=s[p]/(mean+1e-9),strong=s[p]/ref;
-  const voiced=vocal?(level[i]>lv*0.05&&clear>1.5&&strong>0.12):(level[i]>lv*0.08&&clear>1.45&&strong>0.38);
+  const voiced=sung?sung[i]&&clear>1.3:vocal?(level[i]>lv*0.05&&clear>1.5&&strong>0.12):(level[i]>lv*0.08&&clear>1.45&&strong>0.38);
   const y0=s[Math.max(0,p-1)],y1=s[p],y2=s[Math.min(nb-1,p+1)],den=y0-2*y1+y2,sh=den<0?Math.max(-1,Math.min(1,(y0-y2)/(2*den))):0;
   out.push({t:+(i/SA_FPS).toFixed(3),m:voiced?+(lo+(p+sh)/PER).toFixed(2):null});
  }

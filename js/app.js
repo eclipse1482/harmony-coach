@@ -15,7 +15,7 @@ audioKey=which=>`${lib.current}:${which}`;
 function writeNow(){
  clearTimeout(saveTimer);saveTimer=null;
  const e=entry();lib.global=Object.fromEntries(GLOBAL.map(k=>[k,S[k]]));
- if(e)Object.assign(e,{key:S.key,mode:S.mode,bpm:S.bpm,bars:totalBars(),part:S.part,ready:!!S.melody,recs:recordedKeys(S).map(r=>r.key),audio:audioNames(S)});
+ if(e)Object.assign(e,{key:S.key,mode:S.mode,bpm:tempo(),meter:meterName(),bars:totalBars(),part:S.part,ready:!!S.melody,recs:recordedKeys(S).map(r=>r.key),audio:audioNames(S),chart:S.chart||null});
  if(e){const sign=songSign(e,songState());if(sign!==e.sign){e.sign=sign;e.dirty=true;e.changedAt=Math.max(Date.now(),(e.changedAt||0)+1);syncSoon()}}
  const jobs=[put('lib',lib)];if(e)jobs.push(put('song:'+e.id,songState()));
  return Promise.all(jobs).catch(err=>{console.warn(err);toast('This browser could not save your song.','warn')});
@@ -46,7 +46,7 @@ async function tidyFiles(){
 }
 function useSong(state){
  const g=lib.global||{};
- S={...DEF(),prog:'',...g,...state};S.chords=[];
+ S={...DEF(),prog:'',...g,...addMeter(state)};S.chords=[];
  if(song)URL.revokeObjectURL(song.url);
  song=null;sel=null;passes=[];playhead=0;TAKES.forEach(w=>buffers[w]=null);
  $('#fullReview').open=false;songStatus('');
@@ -87,7 +87,7 @@ async function addDemo(){
 function renderSongs(){
  const el=$('#songList');
  if(!lib.songs.length){el.innerHTML='<div class="emptybox"><p>Add a song from your set list, or try the practice song to see how it works.</p><button class="btn" id="tryDemo">Try the practice song</button></div>';return}
- el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br>Recorded in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
+ el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.meter?s.meter+' · ':''}${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br>Recorded in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
  <button class="btn sm primary" data-song="${s.id}" data-to="${s.ready?'practice':'edit'}">${s.ready?'Practice':'Continue'}</button><button class="btn sm danger" data-del="${s.id}" aria-label="Delete ${esc(s.title||'song')}">✕</button></div>`).join('');
 }
 
@@ -156,7 +156,7 @@ function renderNext(p){
   html=after?`<span>Then <b>${noteName(after.m)}</b> ${after.m>p.next.m?'↑':'↓'} ${moveSize(after.m-p.next.m)}</span>`:'&nbsp;';
  }else if(!p.next)html='<span>Last note, hold it</span>';
  else{
-  const beats=Math.max(1,Math.ceil(p.wait/p.spb-0.1)),d=p.now?p.next.m-p.now.m:0;soon=beats===1;
+  const beats=Math.max(1,Math.ceil(p.wait/p.beat-0.1)),d=p.now?p.next.m-p.now.m:0;soon=beats===1;
   html=`<span>${p.waiting?'First':'Next'} <b>${noteName(p.next.m)}</b>${d?` ${d>0?'↑':'↓'} ${moveSize(d)}`:''}</span><span class="cnt">${soon?'next beat':`in ${beats} beats`}<span class="dots" aria-hidden="true">${[4,3,2,1].map(i=>`<i class="${beats>=i?'on':''}"></i>`).join('')}</span></span>`;
  }
  el.classList.toggle('soon',soon);setHTML(el,html);
@@ -164,7 +164,7 @@ function renderNext(p){
 function renderPractice(){
  const e=entry();if(!e)return;
  $('#prTitle').textContent=e.title||'Untitled song';
- $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${S.bpm} BPM · ${S.part==='above'?'part above the melody':'part below the melody'}`;
+ $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${S.part==='above'?'part above the melody':'part below the melody'}`;
  $('#prEmpty').hidden=!!S.melody;$('#prBody').hidden=!S.melody;
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony line to practice.';$('#prFix').textContent='Finish setting up';
  const r=trainRange();
@@ -174,7 +174,7 @@ function renderPractice(){
  $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
  $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
- renderKeys();renderQuickReview();renderCoach();
+ renderKeys();renderWords();renderQuickReview();renderCoach();
 }
 /* The key you sing in, and which keys already have recordings. */
 function renderKeys(){
@@ -197,11 +197,11 @@ uiTransport=function(){
  $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear my line');
  renderPractice();
 };
-readout=function(){baseReadout();if(screenName()==='practice')renderCoach()};
+readout=function(){baseReadout();if(screenName()==='practice'){renderCoach();followWords()}};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();
@@ -279,6 +279,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

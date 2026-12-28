@@ -42,7 +42,7 @@ function renderChartList(){
 function lineHTML(l,from,to){
  if(l.type==='section')return `<h3>${esc(l.text)}</h3>`;
  if(l.type==='gap')return '<div class="chgap"></div>';
- const chord=c=>`<b>${esc(moveChord(c,from,to))}</b>`;
+ const chord=c=>`<b class="chart-chord"><span>${esc(moveChord(c,from,to))}</span></b>`;
  if(l.type==='chords')return `<div class="chl only">${l.parts.map(p=>chord(p.chord)+p.text.replace(/ /g,'\u00a0').replace(/\u00a0$/,' ')).join('')}</div>`;
  const has=l.parts.some(p=>p.chord);
  if(!has)return `<div class="chl">${esc(l.parts[0].text)}</div>`;
@@ -125,19 +125,39 @@ async function saveChart(){
  if(await putChart(d.id,{title:d.title.trim().slice(0,200)||'Untitled chart',text,key:d.key,to})){chDraft=null;location.replace('#chart/'+d.id)}
 }
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('could not load '+src))};document.head.append(s)});
+/* Draws the page and returns a function that looks for a sharp or flat in it, for signs that are not in the text. */
+async function signFinder(page){
+ try{
+  const Z=3,view=page.getViewport({scale:Z}),c=document.createElement('canvas');c.width=Math.ceil(view.width);c.height=Math.ceil(view.height);
+  const g=c.getContext('2d',{willReadFrequently:true});await page.render({canvasContext:g,viewport:view,background:'#fff'}).promise;
+  return (x0,x1,y,h)=>{
+   const L=Math.round((x0+0.02*h)*Z),W=Math.round((x1-x0-0.04*h)*Z),top=Math.round((-y-1.1*h)*Z),H=Math.round(1.35*h*Z);if(W<3||L<0||top<0)return null;
+   const d=g.getImageData(L,top,W,H).data,ink=(x,y)=>{const i=(y*W+x)*4;return d[i]+d[i+1]+d[i+2]<480};
+   // The first shape after the letter: columns with ink, up to a clear gap.
+   const cols=[...Array(W).keys()].map(x=>{for(let y=0;y<H;y++)if(ink(x,y))return true;return false});
+   let a=cols.indexOf(true);if(a<0)return null;let e=a;while(e+1<W&&(cols[e+1]||cols[e+2]))e++;
+   let t=H,b=0;for(let y=0;y<H;y++)for(let x=a;x<=e;x++)if(ink(x,y)){t=Math.min(t,y);b=Math.max(b,y)}
+   const w=e-a+1,tall=b-t+1;
+   if(a>0.45*h*Z||w<0.12*h*Z||tall<0.35*h*Z||w>tall*1.3)return null;
+   // A sharp reaches the top right corner, a flat has only its stem on the left there.
+   let n=0,all=0;for(let y=t;y<t+tall*0.4;y++)for(let x=a+Math.ceil(w*0.55);x<=e;x++){all++;if(ink(x,y))n++}
+   return n/all>0.1?'#':'b';
+  };
+ }catch(err){console.warn('page not drawn',err);return ()=>null}
+}
 async function pdfText(file){
  if(!window.pdfjsLib)await loadScript('vendor/pdfjs/pdf.min.js');
  pdfjsLib.GlobalWorkerOptions.workerSrc='vendor/pdfjs/pdf.worker.min.js';
  // Only text is read. isEvalSupported stays off because this version could otherwise run code hidden in a font.
  const task=pdfjsLib.getDocument({data:await file.arrayBuffer(),isEvalSupported:false}),pdf=await task.promise,pages=[];
- const g=document.createElement('canvas').getContext('2d');g.font='100px Arial, sans-serif';
- const widthTo=(s,i)=>g.measureText(s.slice(0,i)).width/(g.measureText(s).width||1);
+ const g=document.createElement('canvas').getContext('2d');
+ const widthTo=(s,i,it)=>{g.font='100px '+(it.font||'sans-serif');return g.measureText(s.slice(0,i)).width/(g.measureText(s).width||1)};
  try{
   for(let n=1;n<=Math.min(pdf.numPages,20);n++){
    const page=await pdf.getPage(n),view=page.getViewport({scale:1}),content=await page.getTextContent();
    // The viewport also turns pages that were scanned or saved sideways.
-   const items=content.items.filter(i=>i.str).map(i=>{const m=pdfjsLib.Util.transform(view.transform,i.transform);return {str:i.str,x:m[4],y:-m[5],w:i.width,h:Math.hypot(m[2],m[3])}});
-   pages.push(pageToText(items,view.width,widthTo));
+   const items=content.items.filter(i=>i.str).map(i=>{const m=pdfjsLib.Util.transform(view.transform,i.transform);return {font:(content.styles[i.fontName]||{}).fontFamily,str:i.str,x:m[4],y:-m[5],w:i.width,h:Math.hypot(m[2],m[3])}});
+   pages.push(pageToText(items,view.width,widthTo,await signFinder(page)));
   }
  }finally{task.destroy()}
  return pages.filter(Boolean).join('\n\n');

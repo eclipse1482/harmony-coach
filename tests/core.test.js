@@ -1,7 +1,7 @@
 'use strict';
 // Run with: node --test
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
-for(const f of ['theory','song-analysis'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['meter','theory','song-analysis'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
 const training=fs.readFileSync(path.join(__dirname,'../js/training.js'),'utf8');
 vm.runInThisContext(training.slice(0,training.indexOf('let passes=')),{filename:'training.js'});
 

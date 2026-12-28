@@ -4,8 +4,8 @@
 const songOpt={kind:'mix',lead:'female',start:0};
 let song=null,songBusy=false; // {name,url,buf,found:{bpm,key,mode}}
 
-async function resampled(from,dur){
- const b=song.buf,len=Math.floor(Math.min(dur,b.duration-from)*SA_RATE);
+async function resampled(from,dur,b=song.buf){
+ const len=Math.floor(Math.min(dur,b.duration-from)*SA_RATE);
  if(len<SA_RATE/2)throw new Error('there is not enough audio after bar 1');
  const oc=new OfflineAudioContext(2,len,SA_RATE),src=oc.createBufferSource();
  src.buffer=b;src.connect(oc.destination);src.start(0,from);
@@ -44,7 +44,7 @@ function useDetected(){
   // Re-read the chart as scale numbers so it lands in the new key.
   S.mode=f.mode;setKey(f.key,true);recompute();save();
  }
- toast(`Set to ${pcName(S.key)} ${S.mode}, ${S.bpm} BPM.`,'ok');
+ toast(`Set to ${pcName(S.key)} ${S.mode}, ${tempo()} BPM.`,'ok');
 }
 function markBar1(){if(!song)return;songOpt.start=+$('#songAudio').currentTime.toFixed(2);renderSource()}
 function guessChart(){
@@ -73,8 +73,8 @@ function renderSource(){
  $('#songKindTip').textContent=songOpt.kind==='mix'?'Works best when the lead is loud and centered. Expect to fix some notes.':'The most accurate option: a track with only the lead vocal on it.';
  $('#guessBtn').hidden=$('#barsFld').hidden=songOpt.kind!=='mix';
  $('#songStart').value=songOpt.start;
- $('#chartNote').textContent=S.chords.length?`Covers ${totalBars()} bars (${fmt(songDur())}) from there, using the ${pcName(S.key)} ${S.mode} chart and ${S.bpm} BPM from step 1.`:'There is no chord chart yet, so this covers 8 bars.';
- const f=song&&song.found,same=f&&(!f.bpm||f.bpm===S.bpm)&&f.key===S.key&&f.mode===S.mode;
+ $('#chartNote').textContent=S.chords.length?`Covers ${totalBars()} bars (${fmt(songDur())}) from there, using the ${pcName(S.key)} ${S.mode} chart and ${tempo()} BPM from step 1.`:'There is no chord chart yet, so this covers 8 bars.';
+ const f=song&&song.found,same=f&&(!f.bpm||f.bpm===tempo())&&f.key===S.key&&f.mode===S.mode;
  $('#songFound').hidden=!f;
  if(f)$('#songFoundText').textContent=`Sounds like ${pcName(f.key)} ${f.mode}${f.bpm?`, about ${f.bpm} BPM`:''}.`+(same?' That matches step 1.':'');
  $('#useDetectedBtn').hidden=!!same;

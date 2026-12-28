@@ -75,7 +75,7 @@ function draw(){
  });
  // beat grid + past-end shade
  const b0=Math.max(0,Math.floor(view.start/spb)),b1=Math.ceil(tOf(VW)/spb);
- for(let b=b0;b<=b1;b++){const x=xOf(b*spb);if(x<AX)continue;const bar=b%S.bpb===0;g.fillStyle=bar?'#ffffff24':'#ffffff0b';g.fillRect(x,HEAD,1,PH+STRIP);if(bar&&b*spb<dur+0.01){g.fillStyle='#8ea2c2';g.font='700 10px system-ui';g.textBaseline='alphabetic';g.fillText(String(b/S.bpb+1),x+4,VH-5)}}
+ for(let b=b0;b<=b1;b++){const x=xOf(b*spb);if(x<AX)continue;const bar=b%S.bpb===0;g.fillStyle=bar?'#ffffff24':b%beatGroup()?'#ffffff06':'#ffffff0f';g.fillRect(x,HEAD,1,PH+STRIP);if(bar&&b*spb<dur+0.01){g.fillStyle='#8ea2c2';g.font='700 10px system-ui';g.textBaseline='alphabetic';g.fillText(String(b/S.bpb+1),x+4,VH-5)}}
  const xe=xOf(dur);if(xe<VW){g.fillStyle='#05090fcc';g.fillRect(Math.max(AX,xe),HEAD,VW,PH+STRIP)}
  const M=S.melody&&S.melody.segs||[];
  // targets

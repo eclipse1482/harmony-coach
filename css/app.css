@@ -54,6 +54,9 @@ input[type=password]{width:100%;background:#0a1424;border:1px solid var(--bd);bo
 .chart{font-size:16px;line-height:1.35;overflow-wrap:anywhere}.chart h3{font-size:.85em;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:1.3em 0 .4em}.chart h3:first-child{margin-top:0}
 .chgap{height:.9em}.chl{margin-bottom:.35em;white-space:pre-wrap}.chl b{color:#67e8f9;font-weight:750}.chl.only{line-height:1.6}
 .chw{display:inline-block;white-space:nowrap;vertical-align:bottom}.chc{display:inline-flex;flex-direction:column;vertical-align:bottom}.chc b{min-height:1.35em;padding-right:.35em}.chc b:empty{padding:0}.chc.over b{width:0;padding:0;white-space:nowrap}
+#words{margin-top:10px;border-top:1px solid var(--bd);padding-top:10px}#wordsBox{max-height:min(34vh,300px);overflow-y:auto;position:relative;font-size:17px;overscroll-behavior:contain}
+[data-view=practice].running #wordsBox{max-height:8.6em}.chl.now{background:#ffffff0d;border-radius:6px}.chart b.now span{background:#67e8f9;color:#06232b;border-radius:5px;box-shadow:0 0 0 3px #67e8f9}
+#words h3{margin:.6em 0 .2em}#words .chgap{height:.4em}
 #chText{white-space:pre;overflow:auto}.chpre{font-size:16px;margin:22px 0 10px}#chPreview{background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:14px}
 .toast{width:max-content}
 @media (max-width:1020px){
@@ -84,3 +87,5 @@ input[type=password]{width:100%;background:#0a1424;border:1px solid var(--bd);bo
 label.btn.sm{display:inline-flex;align-items:center}
 @media (max-width:640px){.chkey .lbl{display:none}.chbar{gap:8px 6px;padding:8px}.chkey,.chsize{gap:5px}.chkey select{min-width:66px;padding:9px 4px}.chbar .btn.sm{padding:6px 9px}}
 @media (max-width:380px){.appbar .logo{display:none}.appbar{gap:6px}.appbar .tabs button{padding:7px 8px;font-size:13px}}
+@media (max-width:640px){.chbtns{gap:5px}#wordsBox{font-size:16px}[data-view=practice].running #wordsBox{max-height:7.4em}[data-view=practice].running.haswords #lane{height:120px}}
+@media (max-height:500px) and (max-width:1020px){#words{display:none}}

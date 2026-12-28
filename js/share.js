@@ -27,7 +27,7 @@ function packSong(e,state){
  const set=from=>Object.fromEntries(TAKES.map(w=>[w,put(from[w])]));
  Object.assign(st,set(state));
  for(const [k,s] of Object.entries(state.keys||{}))st.keys[k]=set(s);
- const info={};['key','mode','bpm','bars','part','ready','best','recs'].forEach(k=>info[k]=e[k]??null);
+ const info={};['key','mode','bpm','meter','bars','part','ready','best','recs','chart'].forEach(k=>info[k]=e[k]??null);
  return {record:{title:e.title||'',state:st,info},texts,audio};
 }
 function unpackSong(record,textOf){
@@ -40,8 +40,8 @@ const noteFiles=record=>[record.state,...Object.values(record.state.keys||{})].f
 /* What the list of songs shows, with nothing in it that isn't a plain value. */
 function cleanInfo(i={}){
  const n=x=>Number.isFinite(x)?x:0,b=i.best;
- return {key:mod(Math.round(n(i.key)),12),mode:i.mode==='minor'?'minor':'major',bpm:n(i.bpm),bars:n(i.bars),part:i.part==='above'?'above':'below',ready:!!i.ready,
-  best:b?{stage:n(b.stage),on:n(b.on)}:null,recs:(Array.isArray(i.recs)?i.recs:[]).map(k=>mod(Math.round(n(k)),12))};
+ return {key:mod(Math.round(n(i.key)),12),mode:i.mode==='minor'?'minor':'major',bpm:n(i.bpm),meter:METERS.includes(i.meter)?i.meter:null,bars:n(i.bars),part:i.part==='above'?'above':'below',ready:!!i.ready,
+  best:b?{stage:n(b.stage),on:n(b.on)}:null,recs:(Array.isArray(i.recs)?i.recs:[]).map(k=>mod(Math.round(n(k)),12)),chart:/^[0-9a-f]{32}$/.test(i.chart)?i.chart:null};
 }
 /* Changes when something in the song does, apart from which setup step is open. */
 const songSign=(e,state)=>textName(JSON.stringify([e.title,e.best||null,{...state,step:0}]));
@@ -189,7 +189,7 @@ function fetchAudio(){
  })().catch(e=>{if(!e.why)console.warn(e)}).finally(()=>fetching=null);
 }
 function sharedChanged(got,reloaded){
- const v=screenName();
+ const v=screenName();if([...got].some(x=>x.startsWith('charts/')))renderPanels();
  if(v==='songs')renderSongs();
  else if(v==='charts')chartsChanged(got);
  else if(['practice','edit'].includes(v)&&reloaded){
