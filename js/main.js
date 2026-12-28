@@ -46,7 +46,7 @@ function loadDemo(){
  const har=mk([[64,4],[62,4],[64,4],[65,4],[60,2],[64,2],[59,4],[60,4],[57,4]]);
  S.chords=parseProg(S.prog).chords;
  const har2=mk([[60,4],[59,4],[60,4],[60,4],[57,2],[60,2],[55,4],[57,4],[57,4]]);
- const take=s=>({samples:s,segs:segment(s),recLead:0,bpm:72,shift:0});
+ const take=s=>({samples:s,segs:segment(s),recLead:0,bpm:72,shift:0,key:0});
  S.melody=take(mel);S.harmony=take(har);S.harmony2=take(har2);clearBuffers();sel=null;
  S.guide='tone';playhead=0;fitMode=true;
  recompute();autoFit(true);fitView();setStep('review');save();
@@ -73,6 +73,7 @@ function editNote(d){
  if(!sel||!S.melody||T.mode)return;
  if(d==null){S.melody.segs=S.melody.segs.filter(n=>n!==sel);sel=null}
  else{sel.m+=d;sel.c=0}
+ S.melody.edited=true;
  recompute();save();
 }
 function renderNoteBar(){const el=$('#noteBar');el.hidden=!sel;if(sel)$('#noteName').textContent='Melody note '+noteName(sel.m)}
@@ -97,7 +98,7 @@ function init(){
    else if(id==='part'){S.part=v;}
    else if(id==='guide'){S.guide=v;}
    else if(id==='source'){S.source=v;}
-   else if(id==='leadUp'){const up=v==='1';if(up!==S.leadUp){S.leadUp=up;if(S.melody&&!fromSong()){shiftTake(S.melody,up?12:-12);recompute();maybeFit()}}}
+   else if(id==='leadUp'){const up=v==='1';if(up!==S.leadUp){S.leadUp=up;for(const m of [S,...Object.values(S.keys)].map(x=>x.melody))if(m&&m.src!=='song')shiftTake(m,up?12:-12);if(S.melody){recompute();maybeFit()}}}
    else if(id==='songKind'||id==='songLead'){songOpt[id==='songKind'?'kind':'lead']=v;}
    else if(id==='noteNames'){S.set.names=v;}
    else if(id==='trainRate'){if(T.mode)stop();S.train.rate=+v;}
@@ -107,7 +108,7 @@ function init(){
   if(b.id==='delHar'){if(confirm('Delete Harmony 1? Harmony 2 will be kept.')){S.harmony=null;setBuffer('harmony',null);recompute();save();toast(S.harmony2?'Harmony 1 deleted. Harmony 2 is still available as an independent harmony line.':'Harmony 1 deleted.','ok')}}
   if(b.id==='delHar2'){if(confirm('Delete Harmony 2?')){S.harmony2=null;setBuffer('harmony2',null);recompute();save()}}
  });
- $('#key').onchange=e=>setKey(+e.target.value);
+ $('#key').onchange=e=>setKey(+e.target.value,true);
  $('#bpm').onchange=e=>setBpm(e.target.value);
  $('#bpmDn').onclick=()=>setBpm(S.bpm-1);
  $('#bpmUp').onclick=()=>setBpm(S.bpm+1);

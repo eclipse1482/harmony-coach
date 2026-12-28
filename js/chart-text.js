@@ -1,0 +1,228 @@
+'use strict';
+/* Chord charts as text: reading a pasted chart, changing its key, and turning the pieces of a PDF page into text.
+   The chart is kept exactly as it was typed or pasted. A key change is only worked out when the chart is shown,
+   so going back to the first key always gives the first chords. */
+const CHART_KEYS={major:['C','Db','D','Eb','E','F','F#','G','Ab','A','Bb','B'],minor:['Cm','C#m','Dm','Ebm','Em','Fm','F#m','Gm','G#m','Am','Bbm','Bm']};
+const LETTERS='CDEFGAB';
+const CHORD_RE=/^[A-G][#b]?(?:maj|min|mi|ma|m|M|dim|aug|sus|add|omit|no|alt|°|º|o(?=7)|ø|Δ|\+|-|[#b]?(?:13|11|10|[2-9])|\((?:maj|sus|add|no|omit|[#b+-]|\d|,)+\))*(?:\/[A-G][#b]?)?$/;
+const FILLER_RE=/^(?:\|+:?|:?\|+|\/+|-+|–|—|%|\.+|\*+|,|~|N\.?C\.?|\(?[x×]\s?\d+\)?|\(?\d+[x×]\)?)$/i; // what may stand between chords
+const SECTION_RE=/^(?:(?:half|double|full|final|last|1st|2nd|3rd|repeat)\s+)?(?:intro(?:duction)?|verse|vers|pre[- ]?chorus|post[- ]?chorus|chorus|refrain|bridge|tag|outro|ending|interlude|instrumental|turnaround|vamp|breakdown|solo|channel|coda|hook|link|tacet)(?:\s*(?:\d+[a-z]?|[a-d]|[ivx]+))?(?:\s*[&,/+-]\s*\d+)*(?:\s*\(?\s*(?:[x×]\s*\d+|\d+\s*[x×]|repeat|half[- ]time)\s*\)?)?$/i;
+
+const plainSigns=s=>String(s).replace(/♯/g,'#').replace(/♭/g,'b');
+const pcOf=n=>mod(NOTE_PC[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0),12);
+/* The chord in a word, without brackets around it: "(G/B)" is "G/B". Null when it is not a chord. */
+function chordIn(word){
+ let w=plainSigns(word).replace(/,$/,'');
+ if(CHORD_RE.test(w))return w;
+ w=w.replace(/^\(/,'').replace(/\)$/,'');
+ return CHORD_RE.test(w)?w:null;
+}
+/* A word made of chords only, such as "G", "(G)" or "G-D-Em". */
+const chordWord=w=>!!chordIn(w)||(/[-–|]/.test(w)&&w.split(/[-–|]+/).filter(Boolean).length>1&&w.split(/[-–|]+/).filter(Boolean).every(chordIn));
+function isChordLine(line){
+ const words=line.trim().split(/\s+/).filter(Boolean);
+ return words.some(chordWord)&&words.every(w=>chordWord(w)||FILLER_RE.test(w));
+}
+/* "Verse 1", "[Verse 1]" or "CHORUS:". Returns the name, or null. */
+function sectionName(line){
+ const t=line.trim(),b=t.match(/^\[([^\]]+)\]:?$/);
+ if(b)return chordIn(b[1].trim())?null:b[1].trim();
+ const n=t.replace(/^\((.*)\)$/,'$1').replace(/\s*[:.]$/,'').trim();
+ return SECTION_RE.test(n)?n:null;
+}
+
+/* ---------- reading a chart ---------- */
+const DIRECTIVE_SECTION={soc:'Chorus',start_of_chorus:'Chorus',sov:'Verse',start_of_verse:'Verse',sob:'Bridge',start_of_bridge:'Bridge'};
+/* Splits a line at chord columns. Chords past the end of the words get spaces under them. */
+function placeChords(lyric,chords){
+ const last=chords.length?chords[chords.length-1].col:0,text=lyric.padEnd(last),parts=[];
+ if(!chords.length||chords[0].col>0)parts.push({chord:'',text:text.slice(0,chords.length?chords[0].col:undefined)});
+ chords.forEach((c,i)=>parts.push({chord:c.chord,text:text.slice(c.col,chords[i+1]?chords[i+1].col:undefined)}));
+ return parts;
+}
+/* Returns lines: {type:'section',text}, {type:'gap'}, {type:'chords',parts} for chords alone, and {type:'words',parts}. */
+function parseChart(text){
+ const src=plainSigns(text).replace(/\r\n?/g,'\n').replace(/\u00a0/g,' ').replace(/[\u200b\ufeff]/g,'').split('\n').map(l=>{
+  let out='';for(const ch of l)out+=ch==='\t'?' '.repeat(8-out.length%8):ch;return out.trimEnd();
+ }),out=[];
+ const gap=()=>{if(out.length&&out[out.length-1].type!=='gap')out.push({type:'gap'})};
+ for(let i=0;i<src.length;i++){
+  const line=src[i];let m;
+  if(!line.trim()){gap();continue}
+  if((m=line.trim().match(/^\{\s*([\w-]+)\s*(?::\s*(.*?)\s*)?\}$/))){
+   const d=m[1].toLowerCase();
+   if(DIRECTIVE_SECTION[d])out.push({type:'section',text:m[2]||DIRECTIVE_SECTION[d]});
+   else if(/^(c|comment|ci|comment_italic|cb)$/.test(d)&&m[2])out.push({type:'section',text:m[2]});
+   continue;
+  }
+  const name=sectionName(line);
+  if(name){out.push({type:'section',text:name});continue}
+  // "Intro: G  D  Em  C"
+  if((m=line.match(/^\s*\[?([^\]:|]+?)(?:\]|:)\s*(.+)$/))&&!isChordLine(line)&&SECTION_RE.test(m[1].trim())&&(isChordLine(m[2])||/\[[^\]]+\]/.test(m[2]))){
+   out.push({type:'section',text:m[1].trim()});src[i--]=m[2];continue;
+  }
+  if(isChordLine(line)){
+   const next=src[i+1];
+   if(next&&next.trim()&&!isChordLine(next)&&!sectionName(next)&&!/^\s*\{.*\}\s*$/.test(next)&&!inlineChords(next)){
+    const chords=[...line.matchAll(/\S+/g)].map(x=>({chord:x[0],col:x.index}));
+    // A chord right before a word belongs to the word.
+    chords.forEach((c,k)=>{if(next[c.col]===' '&&/\S/.test(next[c.col+1]||'')&&!(chords[k+1]&&chords[k+1].col<=c.col+1))c.col++});
+    out.push({type:'words',parts:placeChords(next,chords)});i++;
+   }else out.push({type:'chords',parts:[...line.trim().matchAll(/(\S+)(\s*)/g)].map(x=>({chord:x[1],text:' '.repeat(Math.min(x[2].length,6))}))});
+   continue;
+  }
+  out.push({type:'words',parts:inlineChords(line)||[{chord:'',text:line}]});
+ }
+ while(out.length&&out[out.length-1].type==='gap')out.pop();
+ return out;
+}
+/* "[G]Amazing [C]grace". Null when the line has no chords in brackets. */
+function inlineChords(line){
+ const parts=[];let rest=0,found=false;
+ for(const m of line.matchAll(/\[([^\]]*)\]/g)){
+  const c=m[1].trim();if(!chordWord(c)&&!FILLER_RE.test(c))continue;
+  found=found||chordWord(c);
+  const before=line.slice(rest,m.index);
+  if(parts.length)parts[parts.length-1].text=before;else if(before)parts.push({chord:'',text:before});
+  parts.push({chord:c,text:''});rest=m.index+m[0].length;
+ }
+ if(!found)return null;
+ parts[parts.length-1].text=line.slice(rest);
+ return parts;
+}
+
+/* ---------- keys ---------- */
+const keyRoot=k=>k.replace(/m$/,''),isMinorKey=k=>/m$/.test(k);
+function chartChords(text){return parseChart(text).flatMap(l=>(l.parts||[]).flatMap(p=>p.chord.split(/[-–|]+/).map(chordIn).filter(Boolean)))}
+/* The most likely key: the one whose own chords are used most, with extra weight on the first and last chord. */
+function guessKey(text){
+ const chords=chartChords(text);if(!chords.length)return null;
+ const minorish=c=>/^[A-G][#b]?(?:m(?!a)|min|mi|-|dim|°|º|o)/.test(c),triads={major:['','m','m','','','m','m'],minor:['m','m','','m','m','','']};
+ let best=null,score=-1;
+ for(const mode of ['major','minor'])CHART_KEYS[mode].forEach(key=>{
+  const home=pcOf(keyRoot(key));let s=0;
+  chords.forEach((c,i)=>{
+   const at=SCALES[mode].indexOf(mod(pcOf(c)-home,12)),fits=at>=0&&(triads[mode][at]==='m')===minorish(c);
+   if(fits)s+=1;else if(at<0)s-=0.5;
+   if(fits&&at===0)s+=(i===0?0.1:0)*chords.length+(i===chords.length-1?0.15:0)*chords.length+0.1;
+  });
+  if(s>score+1e-9){score=s;best=key}
+ });
+ // Flats or sharps the way the chart writes them.
+ const other={Db:'C#','F#':'Gb',Ab:'G#','C#m':'Dbm',Ebm:'D#m','G#m':'Abm',Bbm:'A#m'}[best];
+ return other&&chords.some(c=>c.startsWith(keyRoot(other)))&&!chords.some(c=>c.startsWith(keyRoot(best)))?other:best;
+}
+/* Moves one chord from one key to another. Letters move by the same number of steps as the key,
+   so Bb in F becomes Eb in Bb, never D#. */
+function moveNote(note,from,to){
+ const step=mod(LETTERS.indexOf(to[0])-LETTERS.indexOf(from[0]),7),pc=mod(pcOf(note)+pcOf(to)-pcOf(from),12);
+ const letter=LETTERS[(LETTERS.indexOf(note[0])+step)%7],off=mod(pc-NOTE_PC[letter]+6,12)-6;
+ const name=off===0?letter:off===1?letter+'#':off===-1?letter+'b':null;
+ // Names that are right on paper but hard to read while playing.
+ return !name||['E#','B#','Cb','Fb'].includes(name)?(off>0?SHARP:FLAT)[pc]:name;
+}
+function moveChord(word,fromKey,toKey){
+ if(fromKey===toKey||!chordWord(word))return word;
+ const from=keyRoot(fromKey),to=keyRoot(toKey);
+ return plainSigns(word).replace(/(^|[(\/\-–|])([A-G][#b]?)/g,(all,pre,note)=>pre+moveNote(note,from,to));
+}
+
+/* ---------- what a chart says about itself ---------- */
+const KEY_RE=/(?:^|[\s(|,;•·-])(?:original\s+)?key(?:\s+of)?\s*[:=–-]?\s*\(?([A-G][#b♯♭]?)\s*(m(?:in(?:or)?)?(?![a-z])|minor)?(?![\w#])/i;
+/* Finds the title and key, and takes the title line out of the text, because the app shows it above the chart. */
+function readChart(text){
+ const lines=String(text).replace(/\r\n?/g,'\n').split('\n');let title='',key=null;
+ const dir=n=>{const i=lines.findIndex(l=>new RegExp(`^\\s*\\{\\s*(?:${n})\\s*:`,'i').test(l));return i<0?null:lines.splice(i,1)[0].replace(/^[^:]*:\s*|\s*\}\s*$/g,'')};
+ title=dir('title|t')||'';
+ const k=dir('key');if(k&&(k.trim().match(/^[A-G][#b]?m?$/)))key=k.trim();
+ const plain=lines.map(l=>plainSigns(l));
+ const start=plain.findIndex(l=>isChordLine(l)||sectionName(l)||inlineChords(l)||/^\s*\{/.test(l)||(/^[^:]+:/.test(l)&&isChordLine(l.replace(/^[^:]+:/,''))));
+ if(!key)for(const l of plain){const m=l.length<120&&l.match(KEY_RE);if(m){key=m[1][0].toUpperCase()+m[1].slice(1)+(m[2]?'m':'');break}}
+ if(!title&&start>0){
+  const i=lines.findIndex(l=>l.trim());
+  if(i<start&&!/^\s*(?:key|tempo|bpm|capo|time)\b/i.test(lines[i])){title=lines[i].trim();lines.splice(i,1)}
+ }
+ title=title.replace(/\s*[-–|(]*\s*key(?:\s+of)?\s*[:=–-]?\s*[A-G][#b♯♭]?m?(?![\w#]).*$/i,'').slice(0,200);
+ return {title,key,text:lines.join('\n').replace(/^(?:[ \t]*\n)+/,'').trimEnd()};
+}
+
+/* ---------- PDF pages ---------- */
+/* Puts the pieces of text on a PDF page back into lines, with each chord over the letter it was printed above.
+   items: {str,x,y,w,h} with y going up. widthTo(str,i) is the part of the width that the first i letters take, 0 to 1. */
+function pageToText(items,pageWidth,widthTo=(s,i)=>i/s.length){
+ items=items.filter(i=>i.str.trim()&&i.h>0).map(i=>({...i,str:plainSigns(i.str)}));
+ const cols=splitColumns(groupLines(items),pageWidth);
+ return cols.map(c=>columnToText(groupLines(c),widthTo)).filter(Boolean).join('\n\n');
+}
+function groupLines(items){
+ const lines=[];
+ for(const it of [...items].sort((a,b)=>b.y-a.y)){
+  // Small raised signs, such as the 4 in a sus4, stay with their chord.
+  const l=lines.find(l=>Math.abs(l.y-it.y)<=0.5*Math.max(l.h,it.h));
+  if(l){l.items.push(it);if(it.h>l.h){l.h=it.h;l.y=it.y}}else lines.push({y:it.y,h:it.h,items:[it]});
+ }
+ lines.sort((a,b)=>b.y-a.y).forEach(l=>l.items.sort((a,b)=>a.x-b.x));
+ return lines;
+}
+/* Finds an empty strip down the middle of a two-column page. Returns the items of each part in reading order. */
+function splitColumns(lines,width){
+ const runs=lines.flatMap(l=>{
+  const out=[];
+  for(const it of l.items){const r=out[out.length-1];if(r&&it.x-r.e<1.2*l.h){r.e=Math.max(r.e,it.x+it.w);r.items.push(it)}else out.push({s:it.x,e:it.x+it.w,y:l.y,items:[it]})}
+  return out;
+ });
+ const all=[runs.flatMap(r=>r.items)];if(runs.length<16)return all;
+ const top=Math.max(...runs.map(r=>r.y)),height=top-Math.min(...runs.map(r=>r.y));
+ let best=null;
+ for(let x=width*0.35;x<=width*0.65;x+=width*0.01){
+  const cross=runs.filter(r=>r.s<x&&r.e>x),head=cross.filter(r=>top-r.y<height*0.2),foot=cross.filter(r=>top-r.y>height*0.93);
+  if(head.length+foot.length<cross.length)continue;
+  const above=head.length?Math.min(...head.map(r=>r.y)):Infinity,below=foot.length?Math.max(...foot.map(r=>r.y)):-Infinity;
+  const body=runs.filter(r=>r.y<above&&r.y>below),L=body.filter(r=>r.e<=x),R=body.filter(r=>r.s>=x);
+  // In a real column many lines start at the same place.
+  const starts=R.map(a=>R.filter(b=>Math.abs(b.s-a.s)<3)).sort((a,b)=>b.length-a.length)[0]||[],edge=starts.length;
+  if(L.length<8||R.length<6||edge<4)continue;
+  const room=Math.min(x-Math.max(...L.map(r=>r.e)),Math.min(...R.map(r=>r.s))-x);
+  // Things above the right column, such as the key and tempo in the corner, belong to the top of the page.
+  const first=Math.max(...starts.map(r=>r.y)),corner=R.filter(r=>r.y>first+2*r.items[0].h);
+  const high=corner.length?Math.min(...corner.map(r=>r.y))-1:Infinity,isTop=r=>r.y>=above||r.y>=high;
+  if(!best||room>best.room)best={room,parts:[runs.filter(isTop),L.filter(r=>!isTop(r)),R.filter(r=>!isTop(r)),runs.filter(r=>r.y<=below)]};
+ }
+ return best?best.parts.filter(p=>p.length).map(p=>p.flatMap(r=>r.items)):all;
+}
+function columnToText(lines,widthTo){
+ // One string per line, and where each letter starts on the page.
+ const rows=lines.map(l=>{
+  let str='',xs=[],end=null;
+  for(const it of l.items){
+   if(end!=null&&it.x-end>0.15*l.h&&!/\s$/.test(str)&&!/^\s/.test(it.str)){str+=' ';xs.push(end)}
+   for(let i=0;i<it.str.length;i++)xs.push(it.x+it.w*widthTo(it.str,i));
+   str+=it.str;end=it.x+it.w;
+  }
+  const lead=str.length-str.trimStart().length;
+  return {y:l.y,h:l.h,str:str.trim(),xs:xs.slice(lead,lead+str.trim().length),end};
+ }).filter(r=>r.str&&!/^page\s+\d+(\s*(of|\/)\s*\d+)?$/i.test(r.str));
+ const out=[];
+ rows.forEach((r,i)=>{
+  if(r.used)return;
+  const prev=rows[i-1],next=rows[i+1];
+  if(prev&&(sectionName(r.str)||prev.y-r.y>2.4*Math.max(r.h,prev.h))&&out[out.length-1]!=='')out.push('');
+  if(!isChordLine(r.str)){out.push(r.str);return}
+  const words=[...r.str.matchAll(/\S+/g)].map(m=>({chord:m[0],x:r.xs[m.index],e:m.index+m[0].length<r.xs.length?r.xs[m.index+m[0].length]:r.end}));
+  if(!next||isChordLine(next.str)||sectionName(next.str)||r.y-next.y>2.4*Math.max(r.h,next.h)){
+   out.push(words.map((w,k)=>w.chord+(words[k+1]?' '.repeat(Math.max(1,Math.min(6,Math.round((words[k+1].x-w.e)/(0.6*r.h))))):'')).join(''));return;
+  }
+  next.used=true;
+  const letter=(next.end-next.xs[0])/next.str.length,end=next.str.length;
+  words.forEach(w=>{
+   if(w.x>=next.end){w.col=end+Math.round((w.x-next.end)/letter);return}
+   w.col=0;next.xs.forEach((x,k)=>{if(Math.abs(x-w.x)<Math.abs(next.xs[w.col]-w.x))w.col=k});
+  });
+  words.forEach((w,k)=>{if(k&&w.col<=words[k-1].col)w.col=words[k-1].col+1});
+  const fits=words.every((w,k)=>!k||w.col>words[k-1].col+words[k-1].chord.length);
+  if(fits){let c='';words.forEach(w=>c=c.padEnd(w.col)+w.chord);out.push(c,next.str)}
+  // Chords printed too close together to sit above the words in plain text go between the letters instead.
+  else out.push(placeChords(next.str,words).map(p=>(p.chord?`[${p.chord}]`:'')+p.text).join(''));
+ });
+ return out.join('\n').trim();
+}

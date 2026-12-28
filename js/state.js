@@ -4,7 +4,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 const LS='harmonyCoach.v2';
 const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,countIn:true,step:'song',
  layers:{tones:true,melody:true,t3u:true,t3d:false,t5u:false,t5d:false,sugg:true,harm:true,harm2:true,vl:true,raw:false},
- set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc'},melody:null,harmony:null,harmony2:null});
+ set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc'},melody:null,harmony:null,harmony2:null,keys:{}});
 function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}
 let S=load();S.chords=[];
 for(const w of ['melody','harmony','harmony2'])if(S[w]&&!S[w].bpm)S[w].bpm=S.bpm; // takes saved by older versions
@@ -36,14 +36,18 @@ const fromSong=()=>!!(S.melody&&S.melody.src==='song');
 function setBpm(v){
  v=Math.max(40,Math.min(200,+v||72));if(v===S.bpm)return;
  if(T.mode)stop();
- for(const w of TAKES){const t=S[w];if(!t)continue;if(fromSong())t.bpm=v;else retimeTake(t,S.bpm/v)}
+ const tied=fromSong();for(const t of everyTake(S)){if(tied)t.bpm=v;else retimeTake(t,S.bpm/v)}
  S.bpm=v;recompute();if(fitMode)fitView();save();
 }
-function setKey(k){
+/* From Practice or the setup steps. A melody from a song file is in the key of that file, so in the setup steps
+   (fix) the key and chords are being corrected around it. Anywhere else the whole song moves. */
+function setKey(k,fix){
  if(k===S.key)return;
  if(T.mode)stop();
- const semi=mod(k-S.key+5,12)-5,takes=TAKES.map(w=>S[w]).filter(Boolean);
- S.prog=transposeText(S.prog,k-S.key);S.key=k;
- if(takes.length&&!fromSong()&&confirm('Move your recorded notes to the new key too?\n\nOK: move them with the chords (they will play back as guide tones).\nCancel: keep them at the pitch you sang.'))takes.forEach(t=>shiftTake(t,semi));
+ const old=S.key,correct=fix&&fromSong()&&isOwn(S.melody)&&!S.keys[k];
+ if(correct){for(const w of TAKES)if(S[w])S[w].key=k;S.key=k}
+ else{switchKey(S,k);sel=null;passes=[];TAKES.forEach(w=>buffers[w]=null)}
+ S.prog=transposeText(S.prog,k-old);
  recompute();maybeFit();save();
+ if(!correct)restoreBuffers().then(uiTransport);
 }

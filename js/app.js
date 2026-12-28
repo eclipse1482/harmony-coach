@@ -3,7 +3,7 @@
    Music logic, audio, the timeline and song import come from the other files. This one loads last and replaces the
    few shared functions that were written for one song and four tabs. */
 
-/* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song) ---------- */
+/* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song, "file:<name>" is one recording) ---------- */
 const GLOBAL=['set','layers','pad','click','countIn'];
 let lib={current:null,global:null,songs:[]},saveTimer=null;
 const entry=()=>lib.songs.find(s=>s.id===lib.current)||null;
@@ -15,13 +15,35 @@ audioKey=which=>`${lib.current}:${which}`;
 function writeNow(){
  clearTimeout(saveTimer);saveTimer=null;
  const e=entry();lib.global=Object.fromEntries(GLOBAL.map(k=>[k,S[k]]));
- if(e)Object.assign(e,{key:S.key,mode:S.mode,bpm:S.bpm,bars:totalBars(),part:S.part,ready:!!S.melody});
+ if(e)Object.assign(e,{key:S.key,mode:S.mode,bpm:S.bpm,bars:totalBars(),part:S.part,ready:!!S.melody,recs:recordedKeys(S).map(r=>r.key),audio:audioNames(S)});
+ if(e){const sign=songSign(e,songState());if(sign!==e.sign){e.sign=sign;e.dirty=true;e.changedAt=Math.max(Date.now(),(e.changedAt||0)+1);syncSoon()}}
  const jobs=[put('lib',lib)];if(e)jobs.push(put('song:'+e.id,songState()));
  return Promise.all(jobs).catch(err=>{console.warn(err);toast('This browser could not save your song.','warn')});
 }
 save=function(){if(lib.global){clearTimeout(saveTimer);saveTimer=setTimeout(writeNow,250)}};
 const flush=()=>saveTimer?writeNow():Promise.resolve();
 
+/* A song from storage, brought up to date: takes know their key, and raw sound from older versions becomes files. */
+async function readSong(id){
+ const state=await get('song:'+id);if(!state)return null;
+ let changed=addKeys(state);const old=[];
+ for(const w of TAKES){
+  const pcm=await get(`${id}:${w}`);if(!pcm)continue;
+  old.push(`${id}:${w}`);
+  const t=state[w]&&(state[w].moved==null?state[w]:(state.keys[state[w].moved]||{})[w]);
+  if(t&&!t.audio&&pcm.ch){t.audio=newId();changed=true;await put(fileKey(t.audio),{bytes:wavBytes(pcm)})}
+ }
+ if(changed){await put('song:'+id,state);const e=lib.songs.find(s=>s.id===id);if(e){e.audio=audioNames(state);await put('lib',lib)}}
+ for(const k of old)await withStore('readwrite',st=>st.delete(k)); // only after the new copy is safe
+ return state;
+}
+/* Removes recordings that no song uses any more. */
+async function tidyFiles(){
+ if(T.mode||songBusy)return;
+ await flush();
+ const used=new Set(lib.songs.flatMap(e=>e.audio||[]).concat(audioNames(S)).map(fileKey));
+ for(const k of await withStore('readonly',st=>st.getAllKeys(IDBKeyRange.bound('file:','file:\uffff'))))if(!used.has(k))await withStore('readwrite',st=>st.delete(k));
+}
 function useSong(state){
  const g=lib.global||{};
  S={...DEF(),prog:'',...g,...state};S.chords=[];
@@ -29,11 +51,12 @@ function useSong(state){
  song=null;sel=null;passes=[];playhead=0;TAKES.forEach(w=>buffers[w]=null);
  $('#fullReview').open=false;songStatus('');
  recompute();syncSettings();renderLayers();if(S.melody)autoFit(true);fitMode=true;fitView();
+ const e=entry();if(e&&e.dirty===false)e.sign=songSign(e,songState()); // opening a song is not a change
 }
 async function openSongById(id){
  if(T.mode)stop();
  await flush();
- const state=await get('song:'+id);if(!state){toast('That song could not be opened.','warn');return false}
+ const state=await readSong(id);if(!state){toast('That song could not be opened.','warn');return false}
  lib.current=id;useSong(state);await restoreBuffers();uiTransport();save();return true;
 }
 async function newSong(title,state){
@@ -43,14 +66,18 @@ async function newSong(title,state){
  lib.songs.unshift({id,title,best:null});lib.current=id;useSong(state||{source:'song',step:'song'});
  await writeNow();
 }
+async function removeSong(e){
+ lib.songs=lib.songs.filter(s=>s!==e);
+ (lib.gone=lib.gone||{})[e.id]=Math.max(Date.now(),(e.changedAt||0)+1); // so other devices hear about it
+ for(const k of ['song:'+e.id,...TAKES.map(w=>`${e.id}:${w}`)])await withStore('readwrite',st=>st.delete(k));
+ if(lib.current===e.id){lib.current=null;useSong({})}
+}
 async function deleteSong(id){
- const e=lib.songs.find(s=>s.id===id);if(!e||!confirm(`Delete "${e.title||'Untitled song'}" and its recordings?`))return;
+ const e=lib.songs.find(s=>s.id===id);if(!e||!confirm(`Delete "${e.title||'Untitled song'}" and its recordings${sharing==='shared'?' on all your devices':''}?`))return;
  if(T.mode)stop();
  await flush();
- lib.songs=lib.songs.filter(s=>s.id!==id);
- for(const k of ['song:'+id,...TAKES.map(w=>`${id}:${w}`)])await withStore('readwrite',st=>st.delete(k));
- if(lib.current===id){lib.current=null;useSong({})}
- await writeNow();renderSongs();
+ await removeSong(e);
+ await writeNow();renderSongs();await tidyFiles();syncSoon();
 }
 async function addDemo(){
  await newSong('Practice song (C, G, Am, F)',{source:'sing'});
@@ -60,7 +87,7 @@ async function addDemo(){
 function renderSongs(){
  const el=$('#songList');
  if(!lib.songs.length){el.innerHTML='<div class="emptybox"><p>Add a song from your set list, or try the practice song to see how it works.</p><button class="btn" id="tryDemo">Try the practice song</button></div>';return}
- el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
+ el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br>Recorded in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
  <button class="btn sm primary" data-song="${s.id}" data-to="${s.ready?'practice':'edit'}">${s.ready?'Practice':'Continue'}</button><button class="btn sm danger" data-del="${s.id}" aria-label="Delete ${esc(s.title||'song')}">✕</button></div>`).join('');
 }
 
@@ -68,13 +95,14 @@ function renderSongs(){
 const screenName=()=>document.body.dataset.view;
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){
- let v=location.hash.slice(1);if(!['songs','practice','edit','learn'].includes(v))v='songs';
+ const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash;if(!['songs','practice','edit','learn','charts'].includes(v))v='songs';
  if(['practice','edit'].includes(v)&&!entry())v='songs';
  if(T.mode&&v!==screenName())stop();
  lnStop();
  document.body.dataset.view=v;
  $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v||(v==='edit'&&b.dataset.nav==='songs')));
- if(v==='songs')renderSongs();
+ if(v==='songs'){renderSongs();renderShare()}
+ if(v==='charts')showCharts(hash);else leaveCharts();
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
  renderPanels();scrollTo(0,0);
 }
@@ -142,14 +170,24 @@ function renderPractice(){
  const r=trainRange();
  $('#optSum').textContent=`${r.from===r.to?`Bar ${r.from}`:`Bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'} · change`;
  $('#goBtn').textContent=T.mode?'■ Stop':'▶ Start';$('#goBtn').classList.toggle('rec',!!T.mode);
- $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':S.harmony?'● Record another take':'● Record a take';
- $('#fullReview').hidden=!S.harmony&&!S.harmony2;
+ $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':isOwn(S.harmony)?'● Record another take':'● Record a take';
+ $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
  $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
- renderQuickReview();renderCoach();
+ renderKeys();renderQuickReview();renderCoach();
+}
+/* The key you sing in, and which keys already have recordings. */
+function renderKeys(){
+ const el=$('#prKey'),recs=recordedKeys(S),here=keyLabel(S.key);
+ if(document.activeElement!==el||!el.options.length||el.dataset.mode!==S.mode){el.innerHTML=[...Array(12).keys()].map(k=>`<option value="${k}">${keyLabel(k)}</option>`).join('');el.dataset.mode=S.mode}
+ el.value=S.key;
+ const what=r=>[r.takes.includes('melody')?'melody':'',r.takes.some(t=>t!=='melody')?'my part':''].filter(Boolean).join(', ');
+ setHTML($('#prRecs'),recs.length>1||(recs[0]&&recs[0].key!==S.key)?'<span class="tiny muted">Recorded in</span>'+recs.map(r=>`<button class="pchip${r.key===S.key?' on':''}" data-key="${r.key}">${keyLabel(r.key)} <small>${what(r)}</small></button>`).join(''):'');
+ const m=S.melody,moved=m&&m.moved!=null;
+ setHTML($('#prKeyHint'),moved?`The melody was recorded in ${keyLabel(m.moved)}, so in ${here} you hear guide tones. <button class="linkbtn" id="recHere">${m.src==='song'?'Add':'Record'} the melody in ${here}</button>`:'');
 }
 function renderQuickReview(){
- const a=S.harmony&&analysis;if(!a){setHTML($('#quickReview'),'');return}
+ const a=isOwn(S.harmony)&&analysis;if(!a){setHTML($('#quickReview'),'');return}
  const p=x=>x==null?'—':Math.round(x*100)+'%',box=(l,v,d)=>`<div class="stat"><div class="lbl">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
  setHTML($('#quickReview'),`<div class="stats">${box('Off the melody',p(a.indep),'Time on a note of your own')}${box('Fits the chords',p(a.chordPct),'Time on a chord note')}</div><ul class="tips">${coaching(a).slice(0,3).map(t=>`<li class="${t.k}">${t.t.replace('Loop those bars in <b>Hold your line</b>','Loop those bars above').replace('step 1 of Hold your line','step 1 above')}</li>`).join('')}</ul><div class="btnrow"><button class="btn sm" data-act="playH1">▶ Hear my take with the lead</button></div>`);
 }
@@ -163,7 +201,7 @@ readout=function(){baseReadout();if(screenName()==='practice')renderCoach()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();
@@ -203,7 +241,7 @@ async function start(){
   for(const w of TAKES)if(st[w]&&!st[w].bpm)st[w].bpm=st.bpm;
   await newSong('Song from the earlier version',{...st,step:'song'});
   for(const w of TAKES)if(audio[w]&&S[w])await put(audioKey(w),audio[w]);
-  await restoreBuffers();
+  await openSongById(lib.current);
  }else if(lib.current&&entry())await openSongById(lib.current);
  else useSong({});
 
@@ -212,9 +250,12 @@ async function start(){
   if(b.dataset.nav){if(['practice','edit'].includes(b.dataset.nav)&&!entry())toast('Pick a song first.');go(b.dataset.nav)}
   else if(b.dataset.song){if(b.dataset.song===lib.current||await openSongById(b.dataset.song))go(b.dataset.to)}
   else if(b.dataset.del)deleteSong(b.dataset.del);
+  else if(b.dataset.key)setKey(+b.dataset.key);
+  else if(b.id==='recHere'){S.step='melody';go('edit')}
   else if(b.id==='tryDemo')addDemo();
  });
  $('#addSong').onclick=async()=>{await newSong('');go('edit')};
+ $('#prKey').onchange=e=>setKey(+e.target.value);$('#prKeyDn').onclick=()=>setKey(mod(S.key-1,12));$('#prKeyUp').onclick=()=>setKey(mod(S.key+1,12));
  $('#prFix').onclick=()=>{S.step='melody';go('edit')};
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
  $('#goBtn').onclick=()=>{if(T.mode)stop();else act('train')};
@@ -223,10 +264,21 @@ async function start(){
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
  $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();
- $('#exportBtn').onclick=()=>{const e=entry();if(!e){toast('Pick a song first.');return}const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({title:e.title,...songState()})],{type:'application/json'}));a.download=(e.title||'song').replace(/[^\w -]/g,'')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)};
- $('#importFile').onchange=async e=>{const f=e.target.files[0];e.target.value='';try{const {title,...o}=JSON.parse(await f.text());if(typeof o.prog!=='string')throw new Error('not a song');GLOBAL.forEach(k=>delete o[k]);await newSong(String(title||'Imported song').slice(0,80),o);$('#dlg').close();go('practice')}catch(err){console.warn(err);toast('That file is not a song from this app.','warn')}};
- $('#resetBtn').onclick=async()=>{if(!confirm('Delete every song and recording?'))return;if(T.mode)stop();await flush();for(const s of lib.songs)for(const k of ['song:'+s.id,...TAKES.map(w=>`${s.id}:${w}`)])await withStore('readwrite',st=>st.delete(k));lib.songs=[];lib.current=null;useSong({});await writeNow();$('#dlg').close();go('songs');renderSongs()};
+ $('#exportBtn').onclick=()=>saveEverything().catch(e=>{console.warn(e);toast('That could not be saved.','warn')});
+ $('#importFile').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  if(T.mode)stop();
+  try{
+   if(await f.slice(0,8).text()===SAVE_MARK){
+    const n=await loadEverything(f);$('#dlg').close();go('songs');renderSongs();
+    toast(n.songs||n.charts?`Added ${n.songs} song${n.songs===1?'':'s'} and ${n.charts} chart${n.charts===1?'':'s'}.`:'You already have everything in that file.','ok');return;
+   }
+   const {title,...o}=JSON.parse(await f.text());if(typeof o.prog!=='string')throw new Error('not a song');
+   GLOBAL.forEach(k=>delete o[k]);addKeys(o);await newSong(String(title||'Imported song').slice(0,80),o);$('#dlg').close();go('practice');
+  }catch(err){console.warn(err);toast('That file was not saved by this app.','warn')}
+ };
+ $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- show();document.body.dataset.ready='1';
+ wireCharts();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

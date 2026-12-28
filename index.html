@@ -6,19 +6,20 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=8">
-<link rel="stylesheet" href="css/app.css?v=8">
+<link rel="stylesheet" href="css/styles.css?v=9">
+<link rel="stylesheet" href="css/app.css?v=9">
 </head>
 <body data-view="songs">
 <header class="appbar">
  <div class="brand"><div class="logo">♪</div><div>Harmony Coach<small id="songMeta"></small></div></div>
- <nav class="steps tabs" id="tabs" aria-label="Main"><button data-nav="songs">Songs</button><button data-nav="practice">Practice</button><button data-nav="learn">Learn</button></nav>
+ <nav class="steps tabs" id="tabs" aria-label="Main"><button data-nav="songs">Songs</button><button data-nav="practice">Practice</button><button data-nav="charts">Charts</button><button data-nav="learn">Learn</button></nav>
  <button class="iconbtn" id="settingsBtn" aria-label="Settings" title="Settings">⚙</button>
 </header>
 
 <section class="view" id="viewSongs">
  <div class="viewhead"><h1>Songs</h1><button class="btn primary" id="addSong">＋ Add a song</button></div>
  <div id="songList"></div>
+ <div id="songShare"></div>
 </section>
 
 <section class="view" id="viewPractice">
@@ -35,6 +36,8 @@
    <div class="say" id="coSay"></div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
+  <div class="names"><span class="tiny muted" id="prKeyLbl">Key</span><div class="chkey" role="group" aria-labelledby="prKeyLbl"><button class="btn icon" id="prKeyDn" aria-label="Down a half step">−</button><select id="prKey" aria-label="Key"></select><button class="btn icon" id="prKeyUp" aria-label="Up a half step">+</button></div></div>
+  <div class="chips" id="prRecs"></div><p class="tiny muted" id="prKeyHint"></p>
   <div class="names"><span class="tiny muted" id="namesLbl">Show notes as</span><div class="seg" id="noteNames" role="group" aria-labelledby="namesLbl"><button data-v="abc">C D E</button><button data-v="num">1 2 3</button><button data-v="sol">Do Re Mi</button></div></div>
   <p class="tiny muted" id="namesHint" hidden></p>
   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
@@ -53,6 +56,31 @@
    <details id="fullReview"><summary>Note by note, and more parts</summary><div id="reviewBody"></div></details>
   </section>
   <button class="btn wide" id="detailsBtn" aria-expanded="false">Show details</button>
+ </div>
+</section>
+
+<section class="view" id="viewCharts" data-mode="list">
+ <div class="chlist">
+  <div class="viewhead"><h1>Chord charts</h1><button class="btn primary" id="chAdd">＋ Add a chart</button></div>
+  <input type="text" id="chFind" placeholder="Find a chart" aria-label="Find a chart" autocomplete="off" hidden>
+  <div id="chItems"></div>
+  <div id="chShare" role="status"></div>
+ </div>
+ <div class="chshow">
+  <div class="viewhead"><h1 id="chTitle"></h1><div class="chbtns"><button class="btn sm" id="chBack">All charts</button><button class="btn sm" id="chEditBtn">Edit</button></div></div>
+  <div class="chbar"><div class="chkey" role="group" aria-label="Key"><span class="lbl">Key</span><button class="btn icon" id="chDown" aria-label="Down a half step">−</button><select id="chTo" aria-label="Key"></select><button class="btn icon" id="chUp" aria-label="Up a half step">+</button></div><button class="btn sm" id="chWas" hidden></button><div class="chbtns chsize"><button class="btn sm" id="chSmaller" aria-label="Smaller text">A−</button><button class="btn sm" id="chBigger" aria-label="Bigger text">A+</button></div></div>
+  <div class="chart" id="chBody"></div>
+ </div>
+ <div class="chedit">
+  <div class="viewhead"><h1 id="chEdTitle"></h1><button class="btn sm" id="chCancel">Cancel</button></div>
+  <label class="btn wide filebtn">Choose a PDF or text file<input type="file" id="chFile" accept=".pdf,application/pdf,.txt,.cho,.crd,.chopro,.chordpro,.pro,text/plain" class="vh"></label>
+  <div id="chStatus" class="tiny muted" role="status"></div>
+  <label class="fld"><span>Or paste or type the chart</span><textarea id="chText" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Verse 1&#10;G            C&#10;Words go under the chords"></textarea></label>
+  <p class="tiny muted">Put each chord above the letter where it changes, or write it in the words like <code>[G]this</code>.</p>
+  <p class="err" id="chNoChords" hidden>No chords found yet. Chords need to be on their own line above the words, or in brackets.</p>
+  <div class="row2"><label class="fld"><span>Song name</span><input type="text" id="chName" maxlength="200" autocomplete="off"></label><label class="fld"><span>Key it is written in</span><select id="chKey"></select></label></div>
+  <button class="btn primary wide" id="chDone">Save chart</button>
+  <h2 class="chpre">Preview</h2><div class="chart" id="chPreview"></div>
  </div>
 </section>
 
@@ -160,7 +188,7 @@
   <label class="fld"><span>Name</span><input type="text" id="songTitle" maxlength="80" autocomplete="off"></label>
   <div class="fld"><span>Where does the melody come from?</span><div class="seg" id="source"><button data-v="song">A song file</button><button data-v="sing">I'll sing it</button></div></div>
   <div id="srcSong" hidden>
-   <p class="muted">Pick an MP3, WAV or M4A. It stays on this device.</p>
+   <p class="muted">Pick an MP3, WAV or M4A. It stays on your own devices.</p>
    <label class="btn wide filebtn">Choose a song file<input type="file" id="songFile" accept="audio/*,.mp3,.wav,.m4a,.flac,.ogg" class="vh"></label>
    <div id="songTools" hidden>
     <div class="fld" id="songFound"><span id="songFoundText"></span><button class="btn sm" data-act="useDetected" id="useDetectedBtn">Use this key and tempo</button></div>
@@ -203,7 +231,7 @@
   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
   <button class="btn rec wide" data-act="recMelody">● Record melody</button>
   </div>
-  <div id="melSummary"></div>
+  <div id="melSummary"></div><p class="tiny muted" id="melKey"></p>
   <div class="btnrow"><button class="btn sm danger" id="delMel">Delete melody</button></div>
  </section>
  <section class="step" data-panel="harmony">
@@ -228,25 +256,29 @@
  <div class="row2"><label class="fld"><span>Lowest note shown</span><select id="low"></select></label><label class="fld"><span>Highest note shown</span><select id="high"></select></label></div>
  <button type="button" class="btn sm" id="autoFit">Auto-fit range to my singing</button>
  <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">If your pitch line looks late (to the right of where you sang it), move this right. Applies to new recordings. Bluetooth headphones usually need about 150–250 ms.</div></label>
- <div class="btnrow"><button type="button" class="btn sm" id="exportBtn">Export this song</button><label class="btn sm">Import a song<input type="file" id="importFile" accept=".json,application/json" hidden></label><button type="button" class="btn sm danger" id="resetBtn">Delete all songs</button></div>
+ <div class="btnrow"><button type="button" class="btn sm" id="exportBtn">Save everything to a file</button><label class="btn sm">Load from a file<input type="file" id="importFile" hidden></label><button type="button" class="btn sm danger" id="resetBtn">Delete all songs</button></div>
  <div class="btnrow end"><button class="btn primary">Done</button></div>
 </form></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/theory.js?v=8"></script>
-<script src="js/song-analysis.js?v=8"></script>
-<script src="js/state.js?v=8"></script>
-<script src="js/storage.js?v=8"></script>
-<script src="js/audio.js?v=8"></script>
-<script src="js/analysis.js?v=8"></script>
-<script src="js/timeline.js?v=8"></script>
-<script src="js/readout.js?v=8"></script>
-<script src="js/panels.js?v=8"></script>
-<script src="js/training.js?v=8"></script>
-<script src="js/song-import.js?v=8"></script>
-<script src="js/main.js?v=8"></script>
-<script src="js/learn.js?v=8"></script>
-<script src="js/lane.js?v=8"></script>
-<script src="js/app.js?v=8"></script>
+<script src="js/theory.js?v=9"></script>
+<script src="js/song-analysis.js?v=9"></script>
+<script src="js/state.js?v=9"></script>
+<script src="js/storage.js?v=9"></script>
+<script src="js/keys.js?v=9"></script>
+<script src="js/audio.js?v=9"></script>
+<script src="js/analysis.js?v=9"></script>
+<script src="js/timeline.js?v=9"></script>
+<script src="js/readout.js?v=9"></script>
+<script src="js/panels.js?v=9"></script>
+<script src="js/training.js?v=9"></script>
+<script src="js/song-import.js?v=9"></script>
+<script src="js/main.js?v=9"></script>
+<script src="js/learn.js?v=9"></script>
+<script src="js/lane.js?v=9"></script>
+<script src="js/chart-text.js?v=9"></script>
+<script src="js/charts.js?v=9"></script>
+<script src="js/share.js?v=9"></script>
+<script src="js/app.js?v=9"></script>
 </body>
 </html>

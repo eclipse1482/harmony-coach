@@ -1,6 +1,6 @@
 'use strict';
 /* Song file import: pick a file, mark where bar 1 starts, and pull the lead melody out of it.
-   The file is read inside the browser and never uploaded. */
+   The file is read inside the browser. It is only ever sent to your own home server, to share it with your devices. */
 const songOpt={kind:'mix',lead:'female',start:0};
 let song=null,songBusy=false; // {name,url,buf,found:{bpm,key,mode}}
 
@@ -29,7 +29,7 @@ async function openSong(file){
  let buf;
  try{buf=await decodeAudio(await file.arrayBuffer())}
  catch(e){songStatus('This browser could not read that file. MP3, WAV and M4A usually work. Files bought with copy protection do not.',true);return}
- song={name:file.name,url:URL.createObjectURL(file),buf,found:null};
+ song={name:file.name,file,url:URL.createObjectURL(file),buf,found:null};
  songOpt.start=0;songOpt.kind=/vocal|vox|acap|lead/i.test(file.name)?'vocal':'mix';$('#songAudio').src=song.url;
  await busy('Listening for the tempo and key',async prog=>{
   const mid=Math.max(0,buf.duration/2-30);
@@ -42,7 +42,7 @@ function useDetected(){
  if(f.bpm)setBpm(f.bpm);
  if(f.mode!==S.mode||f.key!==S.key){
   // Re-read the chart as scale numbers so it lands in the new key.
-  S.mode=f.mode;setKey(f.key);recompute();save();
+  S.mode=f.mode;setKey(f.key,true);recompute();save();
  }
  toast(`Set to ${pcName(S.key)} ${S.mode}, ${S.bpm} BPM.`,'ok');
 }
@@ -61,11 +61,8 @@ function findMelody(){
   const dur=songDur(),{kind,lead,start}=songOpt;
   const samples=await extractMelody(...await resampled(start,dur),{kind,lead},prog),segs=segment(samples).filter(n=>n.e-n.s>=0.12); // shorter blips are slides between notes
   if(!segs.length){songStatus('No clear lead vocal found there. Check where bar 1 starts and who is singing.',true);return}
-  const b=song.buf,sr=b.sampleRate,i0=Math.floor(start*sr),i1=Math.min(b.length,i0+Math.ceil(dur*sr));
-  const cut=new AudioBuffer({length:i1-i0,numberOfChannels:b.numberOfChannels,sampleRate:sr});
-  for(let c=0;c<b.numberOfChannels;c++)cut.copyToChannel(b.getChannelData(c).subarray(i0,i1),c);
-  S.melody={samples,segs,recLead:0,bpm:S.bpm,shift:0,src:'song',kind,name:song.name};sel=null;
-  setBuffer('melody',cut);S.guide='voice';passes=[];playhead=0;
+  S.melody={samples,segs,recLead:start,bpm:S.bpm,shift:0,key:S.key,src:'song',kind,name:song.name};sel=null;
+  await setBuffer('melody',song.buf,await song.file.arrayBuffer());S.guide='voice';passes=[];playhead=0;
   recompute();autoFit(true);if(fitMode)fitView();save();
   songStatus(`Found ${segs.length} notes. Press Play to check them against the song. Tap a wrong note on the timeline to move or delete it.`);
  });
