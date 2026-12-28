@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='harmonyCoach.v2';
-const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,den:4,pulse:'big',prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',chart:null,chartAt:0,lineBars:null,barsSet:null,train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,line:true,countIn:true,step:'song',
+const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,den:4,pulse:'big',prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',chart:null,chartAt:0,lineBars:null,barsSet:null,train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,line:true,step:'song',
  layers:{tones:true,melody:true,t3u:true,t3d:false,t5u:false,t5d:false,sugg:true,harm:true,harm2:true,vl:true,raw:false},
  set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc',guitar:false},melody:null,harmony:null,harmony2:null,keys:{}});
 function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){addMeter(o);const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}

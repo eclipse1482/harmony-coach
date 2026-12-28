@@ -93,3 +93,28 @@ label.btn.sm{display:inline-flex;align-items:center}
 .lengroup{margin:10px 0}.lengroup .bn{font-size:11.5px;color:var(--mu);font-weight:700;margin-bottom:4px}.lens{display:flex;flex-wrap:wrap;gap:5px}#progPreview{margin:6px 0 16px}#lenHint{margin:6px 0 0}
 .lenchip{border:1px solid var(--bd);background:var(--s2);color:#67e8f9;border-radius:9px;padding:6px 9px;font-weight:800;font-size:14px;min-height:38px;cursor:pointer}.lenchip small{color:var(--mu);margin-left:6px;font-weight:700}.lenchip.on{border-color:var(--acc);background:#123a44}
 .lentools{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;padding:8px 10px;border:1px solid var(--bd);border-radius:11px;background:var(--s2)}.lentools .check{margin:0}
+/* recording screen */
+.gobar{display:flex;gap:8px}.gobar #goBtn{flex:3}.gobar #goCount{flex:1;font-size:15px;white-space:nowrap;padding:14px 8px}.gobar #goCount[hidden]{display:none}
+#sing{width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;border:0;border-radius:0;padding:max(8px,env(safe-area-inset-top)) 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg);color:var(--tx);flex-direction:column;gap:8px;overflow:hidden}
+#sing[open]{display:flex}
+#sing header{display:flex;align-items:center;gap:10px}#sing header b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#singBar{white-space:nowrap}#sing .prog{margin:0;flex:none}
+#wordsSing{flex:1;min-height:0;display:flex}#wordsSing #words{flex:1;min-width:0;margin:0;border:0;padding:0;display:flex;flex-direction:column}#wordsSing #words[hidden]{display:none}#wordsSing #wordsBox,body.running #wordsSing #wordsBox{flex:1;min-height:0;max-height:none!important;font-size:clamp(20px,5.6vw,30px)}
+.singside{display:flex;flex-direction:column;gap:8px;flex:none}
+.singnow{display:grid;grid-template-columns:1fr 1.25fr;gap:8px}.sgchord,.sgvoice{background:var(--s1);border:2px solid var(--bd);border-radius:14px;padding:8px 12px;min-width:0}
+#singChord{font-size:clamp(38px,12vw,72px);font-weight:800;line-height:1.1;color:#67e8f9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#singNext{font-size:15px;color:var(--mu)}#singNext b{color:var(--tx)}#singNext.soon,#singNext.soon b{color:#fbbf24;font-weight:700}
+.sgnotes{display:flex;gap:14px}.sgnotes>div{flex:1}#singNote,#singTarget{font-size:clamp(30px,9vw,52px);font-weight:800;line-height:1.15}#singTarget{color:#67e8f9}
+.tuner{position:relative;height:14px;border-radius:7px;background:#ffffff14;margin:4px 0}.tuner i{position:absolute;left:40%;width:20%;top:0;bottom:0;background:#10b98155;border-radius:7px}.tuner b{position:absolute;top:-4px;bottom:-4px;width:6px;margin-left:-3px;border-radius:3px;background:#fff;left:50%;transition:left .12s,opacity .12s;opacity:0}
+#singSay{font-size:17px;font-weight:750;min-height:1.4em;color:var(--mu)}
+#sing[data-tune=good] .sgvoice{border-color:#10b981;background:#0b2f27}#sing[data-tune=good] #singSay{color:#6ee7b7}#sing[data-tune=off] .sgvoice{border-color:#f97316}#sing[data-tune=off] #singSay{color:#fdba74}#sing[data-tune=melody] .sgvoice{border-color:#f43f5e;background:#3a1220}#sing[data-tune=melody] #singSay{color:#fda4af}
+#sing[data-kind=melody] .onlyharm{display:none}#laneSing #lane{display:block;width:100%;height:110px!important}#sing .next{margin:0 0 6px}
+.singopts{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:4px 14px}.singopts .check{margin:0}#sing:not([data-state=ready]) .singopts{display:none}
+.singgo{display:flex;gap:8px}.singgo button{min-height:64px;font-size:17px}#singGo{flex:3;min-height:112px;border:0;border-radius:18px;background:var(--acc);color:#06232b;font-size:34px;font-weight:850;cursor:pointer;touch-action:none}#singGo small{display:block;font-size:15px;font-weight:700}#singCount{flex:1}#singStop{flex:2}#singAgain{flex:1}
+#sing[data-state=ready] #singStop,#sing[data-state=ready] #singAgain,#sing:not([data-state=ready]) #singGo,#sing:not([data-state=ready]) #singCount{display:none}
+@media (min-width:900px),(orientation:landscape) and (max-height:560px){
+ #sing{display:none;grid-template:auto auto 1fr/minmax(0,1.5fr) minmax(300px,1fr);gap:8px 20px}#sing[open]{display:grid}#sing header,#sing .prog{grid-column:1/-1}#wordsSing{grid-area:3/1}.singside{grid-area:3/2;overflow:auto;justify-content:center}
+ #sing:not(:has(#words:not([hidden]))) .singside{grid-column:1/-1;max-width:640px;width:100%;margin:0 auto}
+ #singChord{font-size:clamp(38px,6vw,84px)}#singNote,#singTarget{font-size:clamp(30px,4vw,56px)}
+}
+@media (min-width:900px) and (min-height:561px){#wordsSing #wordsBox,body.running #wordsSing #wordsBox{font-size:28px}}
+@media (max-height:560px){.singgo button{min-height:48px}#singGo{min-height:64px;font-size:26px}.singnow{gap:6px}#laneSing #lane{height:70px!important}#singChord{font-size:34px}#singNote,#singTarget{font-size:28px}#sing #words{display:flex}}
+@media (max-height:640px){#sing[data-state=ready] #laneSing,#sing[data-state=ready] #singThen{display:none}#singSay{font-size:15px}#singNext{font-size:13.5px}}

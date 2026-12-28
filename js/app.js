@@ -4,7 +4,7 @@
    few shared functions that were written for one song and four tabs. */
 
 /* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song, "file:<name>" is one recording) ---------- */
-const GLOBAL=['set','layers','pad','click','line','countIn'];
+const GLOBAL=['set','layers','pad','click','line'];
 let lib={current:null,global:null,songs:[]},saveTimer=null;
 const entry=()=>lib.songs.find(s=>s.id===lib.current)||null;
 const put=(key,val)=>withStore('readwrite',st=>st.put(val,key));
@@ -169,7 +169,7 @@ function renderPractice(){
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony line to practice.';$('#prFix').textContent='Finish setting up';
  const r=trainRange();
  $('#optSum').textContent=`${r.from===r.to?`Bar ${r.from}`:`Bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'} · change`;
- $('#goBtn').textContent=T.mode?'■ Stop':'▶ Start';$('#goBtn').classList.toggle('rec',!!T.mode);
+ $('#goBtn').textContent=T.mode?'■ Stop':'▶ Start';$('#goBtn').classList.toggle('rec',!!T.mode);$('#goCount').hidden=!!T.mode;
  $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':isOwn(S.harmony)?'● Record another take':'● Record a take';
  $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
@@ -197,7 +197,7 @@ uiTransport=function(){
  $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear my line');
  renderPractice();
 };
-readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCoach();if(v==='practice'||v==='edit')followWords()};
+readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCoach();if(v==='practice'||v==='edit')followWords();renderSing()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
@@ -258,7 +258,9 @@ async function start(){
  $('#prKey').onchange=e=>setKey(+e.target.value);$('#prKeyDn').onclick=()=>setKey(mod(S.key-1,12));$('#prKeyUp').onclick=()=>setKey(mod(S.key+1,12));
  $('#prFix').onclick=()=>{S.step='melody';go('edit')};
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
- $('#goBtn').onclick=()=>{if(T.mode)stop();else act('train')};
+ $('#goBtn').onpointerdown=e=>{if(!T.mode&&!e.button&&ac&&stream){e.preventDefault();startTrain({at:pressedAt(e)});sing.pressed=true}};
+ $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain()};
+ $('#goCount').onclick=()=>startTrain({count:true});
  $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
  $('#hearNote').onclick=async()=>{const n=firstNote();if(!n||T.mode)return;await ensureAudio();tone(n.m,ac.currentTime+0.05,1.6,0.2,'triangle')};
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
@@ -279,6 +281,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireLengths();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wireSing();wireShare();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

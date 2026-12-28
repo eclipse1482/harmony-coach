@@ -81,7 +81,7 @@ function findChart(){
 /* ---------- the panel on Practice, and beside the timeline while the melody is recorded ---------- */
 function renderWords(){
  findChart();
- const c=songChart(),box=$('#wordsBox'),edit=screenName()==='edit',home=$(edit?'#wordsRec':'#wordsHere');
+ const c=songChart(),box=$('#wordsBox'),edit=screenName()==='edit',home=$(singOpen()?'#wordsSing':edit?'#wordsRec':'#wordsHere');
  if($('#words').parentElement!==home){home.append($('#words'));$(edit?'#wordsAddRec':'#wordsAddHere').append($('#wordsAdd'));words.key=null}
  setHTML($('#wordsPick'),'<option value="">Choose a chart</option>'+chartList().map(x=>`<option value="${x.id}">${esc(x.data.title)}</option>`).join(''));$('#wordsPick').value='';
  document.body.classList.toggle('haswords',!!c);$('#words').hidden=!c;$('#wordsAdd').hidden=!!c||!chartList().length;
@@ -100,7 +100,7 @@ function renderWords(){
 /* Marks the chord being played and keeps its line in view. */
 function followWords(jump){
  if(!words.key||!words.links||!words.links.length)return;
- const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:screenName()==='edit'?0:(trainRange().from-1)*barSec(),i=S.chords.indexOf(chordAt(t+0.02));
+ const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()||screenName()==='edit'?0:(trainRange().from-1)*barSec(),i=S.chords.indexOf(chordAt(t+0.02));
  let k=i;while(k>=0&&words.links[k]==null)k--;
  const spot=k<0?null:words.links[k];if(spot===words.now&&!jump)return;
  words.now=spot;
