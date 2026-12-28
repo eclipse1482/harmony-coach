@@ -55,6 +55,8 @@ function click(t,accent,vol){
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol*(accent?1.3:1),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
  o.connect(g);g.connect(master);o.start(t);o.stop(t+0.08);track(o);
 }
+/* The first count of a bar is highest, and in 6/8 the counts between the big beats are soft. */
+const countClick=(t,b,vol)=>click(t,b%S.bpb===0,b%beatGroup()?vol*0.35:vol);
 function padChord(c,t,dur){
  tone(40+mod(c.root-4,12),t,dur,0.07,'sine',padBus);
  c.tones.forEach(x=>tone(55+mod(x.pc-7,12),t,dur,0.045,'triangle',padBus));
@@ -73,7 +75,7 @@ function scheduleSong(o){
  const leadVol=o.leadVol??1,leadAudio=o.melody&&leadVol>0&&S.guide==='voice'&&playable('melody');
  const bandAudio=leadAudio&&S.melody.kind==='mix'; // the song already has its own chords
  if(S.pad&&!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
- if(S.click)for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)click(at(b*spb),b%S.bpb===0,0.18);
+ if(S.click)for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)countClick(at(b*spb),b,0.18);
  if(o.melody&&S.melody&&leadVol>0){
   if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol);
   else if(S.guide!=='off')each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle'));
@@ -103,9 +105,9 @@ async function startTransport(mode,o={}){
  const spb=60/S.bpm,dur=songDur();
  const from=o.from??(mode==='play'?(playhead>=dur-0.05?0:playhead):0);
  T.rate=o.rate||1;T.from=from;T.to=o.to??dur;T.mode=mode;
- const beat=spb/T.rate,ci=(mode!=='play'&&S.countIn)?S.bpb*beat:0,t0=ac.currentTime+0.12;
+ const beat=spb/T.rate,counts=mode!=='play'&&S.countIn?S.bpb*countInBars(S.bpb*beat):0,ci=counts*beat,t0=ac.currentTime+0.12;
  T.t0=t0+ci;T.ci=ci;
- if(ci)for(let b=0;b<S.bpb;b++)click(t0+b*beat,b===0,0.3);
+ for(let b=0;b<counts;b++)countClick(t0+b*beat,b,0.3);
  scheduleSong(o);
  if(mode==='rec'){rec={which:o.which,samples:[]};const rs=startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
  else if(mode==='train')rec={which:'train',samples:[]};
@@ -121,22 +123,51 @@ function stop(restarting){
  playhead=Math.min(playhead,songDur());unwake();if(!restarting)uiTransport();
 }
 function finishRec(){
- const r=rec;rec=null;const mr=mediaRec;mediaRec=null;
- const voiced=r.samples.filter(s=>s.m!=null).length,segs=segment(r.samples);
- if(voiced<8||!segs.length){
+ const r=rec,mr=mediaRec;rec=null;mediaRec=null;
+ // With a guitar in the room the live notes can't be trusted, so they are worked out from the sound instead.
+ const guitar=S.set.guitar&&mr&&mr.state!=='inactive',segs=guitar?[]:segment(r.samples);
+ if(!guitar&&(r.samples.filter(s=>s.m!=null).length<8||!segs.length)){
   if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}
   toast("I didn't hear any notes. Sing louder, move closer, or slide Mic sensitivity right.",'warn');return;
  }
- const take=S[r.which]={samples:r.samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key};setBuffer(r.which,null);
- if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
+ const take=guitar?null:keepTake(r,r.samples,segs);
  if(mr&&mr.state!=='inactive'){
-  const which=r.which;
-  mr.onstop=async()=>{try{const blob=new Blob(mr._ch,{type:mr.mimeType||'audio/webm'});const ab=await blob.arrayBuffer(),keep=ab.slice(0);const buf=await decodeAudio(ab);if(S[which]===take)setBuffer(which,buf,keep);else if(everyTake(S).includes(take)){const id=newId();take.audio=id;await put(fileKey(id),{bytes:keep});save()}}catch(e){console.warn('decode failed',e)}};
-  try{mr.stop()}catch(e){}
+  mr.onstop=async()=>{
+   try{
+    const ab=await new Blob(mr._ch,{type:mr.mimeType||'audio/webm'}).arrayBuffer(),bytes=ab.slice(0),buf=await decodeAudio(ab);
+    if(guitar)await guitarTake(r,buf,bytes);
+    else if(S[r.which]===take)setBuffer(r.which,buf,bytes);
+    else if(everyTake(S).includes(take)){const id=newId();take.audio=id;await put(fileKey(id),{bytes});save()}
+   }catch(e){console.warn('recording not kept',e);if(guitar)toast('That recording could not be read. Please try again.','warn')}
+  };
+  if(guitar)working('Finding your voice…');
+  try{mr.stop()}catch(e){working(null)}
  }
+}
+/* The message that covers the app while a recording is worked out. Null closes it. */
+function working(text){
+ const d=$('#working');
+ if(text==null){if(d.open)d.close();return}
+ $('#workText').textContent=text;if(!d.open)d.showModal();
+}
+async function guitarTake(r,buf,bytes){
+ songBusy=true; // nothing may change the song meanwhile
+ try{
+  const range=[Math.min(40,S.set.myLow-5),Math.min(81,Math.max(72,S.set.myHigh+7))],[L,R]=await resampled(Math.max(0,r.recLead),songDur(),buf);
+  const samples=await extractMelody(L,R,{kind:'mix',guitar:true,range},p=>working(`Finding your voice… ${Math.round(p*100)}%`));
+  const segs=segment(samples).filter(n=>n.e-n.s>=0.12);
+  if(!segs.length){toast("I didn't hear any singing over the guitar. Move closer to the mic and try again.",'warn');return}
+  keepTake(r,samples,segs);setBuffer(r.which,buf,bytes);uiTransport();
+  toast(`Found ${segs.length} notes. Where you only played guitar, there may be extra notes${r.which==='melody'?'. Tap one on the timeline to delete it':''}.`,'ok');
+ }finally{songBusy=false;working(null)}
+}
+function keepTake(r,samples,segs){
+ const take=S[r.which]={samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key};setBuffer(r.which,null);
+ if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
  recompute();maybeFit();save();
  if(r.which==='melody'){toast(`Melody captured: ${segs.length} notes. Now sing a harmony against it.`,'ok');setStep('harmony')}
  else if(r.which==='harmony'){toast('Harmony 1 captured. Add Harmony 2 for another idea or a three-part voicing.','ok');setStep('harmony')}else{toast('Harmony 2 captured. Compare the two harmony lines or hear all three voices together.','ok');setStep('review')}
+ return take;
 }
 async function wake(){try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
 function unwake(){try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null}

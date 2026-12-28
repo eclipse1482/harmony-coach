@@ -148,11 +148,42 @@ function readChart(text){
 
 /* ---------- PDF pages ---------- */
 /* Puts the pieces of text on a PDF page back into lines, with each chord over the letter it was printed above.
-   items: {str,x,y,w,h} with y going up. widthTo(str,i) is the part of the width that the first i letters take, 0 to 1. */
-function pageToText(items,pageWidth,widthTo=(s,i)=>i/s.length){
- items=items.filter(i=>i.str.trim()&&i.h>0).map(i=>({...i,str:plainSigns(i.str)}));
+   items: {str,x,y,w,h} with y going up. widthTo(str,i,item) is the part of the width that the first i letters take, 0 to 1.
+   signAt(x0,x1,y,h) looks at the picture of the page and says if there is a "#" or "b" at that spot. */
+function pageToText(items,pageWidth,widthTo=(s,i)=>i/s.length,signAt=()=>null){
+ items=items.filter(i=>i.str.trim()&&i.h>0).map(i=>({...i,str:pdfSigns(i.str)}));
+ addSigns(items,widthTo,signAt);
  const cols=splitColumns(groupLines(items),pageWidth);
  return cols.map(c=>columnToText(groupLines(c),widthTo)).filter(Boolean).join('\n\n');
+}
+/* Sharps and flats from music fonts, and from symbol fonts that add F000 to every letter. */
+const pdfSigns=s=>plainSigns(s.replace(/[\uf021-\uf07e]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xf000)).replace(/[\ue262\ue10e\uff03\ufe5f]/g,'#').replace(/[\ue260\ue10d]/g,'b'));
+/* Many PDFs draw the sharp or flat of a chord as a shape, or with a font that doesn't say what it is.
+   "F#m" then reads as "F m", and "C#" as "C". This finds those spots and puts the sign back. Changes items. */
+const SUFFIX_RE=/^(?:m(?:aj|in|i)?|M|maj|dim|aug|sus|add|°|ø|\+|\d)[\w#+°ø()]*(?:\/[A-G]?[#b]?)?$/;
+function addSigns(items,widthTo,signAt){
+ for(const l of groupLines(items)){
+  const cells=[];
+  for(const it of l.items)for(let i=0;i<it.str.length;i++)if(it.str[i].trim())cells.push({c:it.str[i],it,i,x:it.x+it.w*widthTo(it.str,i,it),e:it.x+it.w*widthTo(it.str,i+1,it)});
+  // Only lines made of chords, where a lost sign may have cut a chord in two.
+  let text='';cells.forEach((a,k)=>{const p=cells[k-1];if(p&&(a.x-p.e>0.15*l.h||(a.it===p.it&&a.i>p.i+1)))text+=' ';a.at=text.length;text+=a.c});
+  const words=text.split(' ');
+  if(!words.some(chordWord)||!words.every(w=>chordWord(w)||FILLER_RE.test(w)||SUFFIX_RE.test(w)))continue;
+  const add=[];
+  cells.forEach((a,k)=>{
+   const p=cells[k-1],n=cells[k+1],starts=a.at===0||/[\s(\/|–-]/.test(text[a.at-1]);
+   if(!/[A-G]/.test(a.c)||!starts||(n&&/[#b]/.test(n.c)&&n.x-a.e<0.3*l.h))return;
+   const room=(n?n.x:Infinity)-a.e;if(room<0.18*l.h)return;
+   const rest=n&&room<l.h&&/^\s/.test(text.slice(a.at+1))?text.slice(n.at).split(' ')[0]:'',cut=SUFFIX_RE.test(rest)||(rest[0]==='/'&&room<0.9*l.h);
+   // Without a picture, a chord cut in two still shows that a sign is missing. The usual ones are F# C# G# D# A#, and Bb Eb.
+   const sign=signAt(a.e,Math.min(a.e+room,a.e+0.85*l.h),a.it.y,l.h)||(cut?/[BE]/.test(a.c)?'b':'#':null);
+   if(!sign)return;
+   const s=a.it.str;
+   if(n&&n.it===a.it)add.push(()=>{a.it.str=a.it.str.slice(0,a.i+1)+sign+a.it.str.slice(a.i+(cut?n.i-a.i:2))});
+   else if(s.slice(a.i+1).trim()===''){add.push(()=>{a.it.w=a.e-a.it.x;a.it.str=a.it.str.slice(0,a.i+1);items.push({...a.it,str:sign,x:a.e,w:cut?room:Math.min(room,0.55*l.h)})})}
+  });
+  add.reverse().forEach(f=>f()); // from the right, so the places further left stay correct
+ }
 }
 function groupLines(items){
  const lines=[];
@@ -160,6 +191,11 @@ function groupLines(items){
   // Small raised signs, such as the 4 in a sus4, stay with their chord.
   const l=lines.find(l=>Math.abs(l.y-it.y)<=0.5*Math.max(l.h,it.h));
   if(l){l.items.push(it);if(it.h>l.h){l.h=it.h;l.y=it.y}}else lines.push({y:it.y,h:it.h,items:[it]});
+ }
+ // A sharp or flat printed high up, right behind a letter, belongs to that letter.
+ for(const l of [...lines])if(l.items.every(i=>/^[#b]$/.test(i.str.trim()))){
+  const homes=l.items.map(i=>lines.find(o=>o!==l&&Math.abs(l.y-o.y)<1.1*o.h&&o.items.some(q=>/[A-G]\s*$/.test(q.str)&&Math.abs(q.x+q.w-i.x)<0.35*o.h)));
+  if(homes.every(Boolean)){l.items.forEach((i,k)=>homes[k].items.push(i));lines.splice(lines.indexOf(l),1)}
  }
  lines.sort((a,b)=>b.y-a.y).forEach(l=>l.items.sort((a,b)=>a.x-b.x));
  return lines;
@@ -196,7 +232,7 @@ function columnToText(lines,widthTo){
   let str='',xs=[],end=null;
   for(const it of l.items){
    if(end!=null&&it.x-end>0.15*l.h&&!/\s$/.test(str)&&!/^\s/.test(it.str)){str+=' ';xs.push(end)}
-   for(let i=0;i<it.str.length;i++)xs.push(it.x+it.w*widthTo(it.str,i));
+   for(let i=0;i<it.str.length;i++)xs.push(it.x+it.w*widthTo(it.str,i,it));
    str+=it.str;end=it.x+it.w;
   }
   const lead=str.length-str.trimStart().length;

@@ -1,13 +1,15 @@
 'use strict';
 /* ---------- panels ---------- */
 function renderPanels(){renderSong();renderMelSummary();renderSugg();renderTrain();renderSource();renderNoteBar();renderReview();renderSteps();renderMeta();$('#empty').style.display=(!S.melody&&!T.mode)?'':'none';uiTransport()}
-function renderMeta(){$('#songMeta').textContent=`${pcName(S.key)} ${S.mode} · ${S.bpm} bpm · ${songBeats()/S.bpb} bars`}
+function renderMeta(){$('#songMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${songBeats()/S.bpb} bars`}
 function renderSteps(){$$('#steps button').forEach(b=>{const s=b.dataset.step;b.classList.toggle('on',s===S.step);b.classList.toggle('done',s==='song'?S.chords.length>0:s==='melody'?!!S.melody:s==='harmony'?!!S.harmony:false)});$$('.step').forEach(p=>p.classList.toggle('on',p.dataset.panel===S.step))}
 function setStep(s){S.step=s;renderSteps();save();if(narrow()){backTo=0;scrollTo({top:0})}}
 function seg(id,val){$$(`#${id} button`).forEach(b=>b.classList.toggle('on',b.dataset.v===String(val)))}
 function renderSong(){
  if(document.activeElement!==$('#prog'))$('#prog').value=S.prog;
- $('#key').value=S.key;seg('mode',S.mode);seg('bpb',S.bpb);$('#bpm').value=S.bpm;
+ $('#key').value=S.key;seg('mode',S.mode);$('#meter').value=meterName();seg('pulse',S.pulse);$('#pulseFld').hidden=beatGroup()===1;
+ $('#pulse').children[0].textContent=`Big beats, ${S.bpb/3} a bar`;$('#pulse').children[1].textContent=`Every count, ${S.bpb} a bar`;
+ if(document.activeElement!==$('#bpm')||!T.mode)$('#bpm').value=tempo();
  const sc=SCALES[S.mode];
  $('#palette').innerHTML=sc.map((iv,i)=>{const root=mod(S.key+iv,12),t=mod(sc[(i+2)%7]-iv,12),f=mod(sc[(i+4)%7]-iv,12),q=f===6?'dim':t===3?'m':'';return `<button class="pal ${q?'minor':''}" data-ch="${pcName(root)+q}"><b>${pcName(root)+q}</b><small>${i+1}${q==='m'?'m':q==='dim'?'°':''}</small></button>`}).join('');
  const P=S.mode==='major'?['1 5 6m 4','1 4 6m 5','6m 4 1 5','4 1 5 6m','1 6m 4 5','1 1 4 4']:['1 6 3 7','1 4 5 1','1 7 6 7','6 7 1 1'];

@@ -68,7 +68,7 @@ function parseProg(text){
  let beat=0;
  for(const bar of bars){
   const toks=bar.split(/[\s,]+/).filter(Boolean);if(!toks.length)continue;
-  const n=toks.length,each=Math.max(1,Math.floor(bpb/n));
+  const n=toks.length,g=beatGroup(),each=Math.floor(bpb/g/n)*g||Math.max(1,Math.floor(bpb/n)); // in 9/8, chords change on the big beats
   toks.forEach((tk,i)=>{
    const len=i===n-1?Math.max(1,bpb-each*(n-1)):each;
    if(/^[-%.\/]$/.test(tk)){if(chords.length)chords[chords.length-1].beats+=len;beat+=len;return;}

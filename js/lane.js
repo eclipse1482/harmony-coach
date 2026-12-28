@@ -7,7 +7,7 @@ function coachNow(){
  const waiting=!!run&&ac.currentTime<T.t0,t=waiting?songPos(ac.currentTime):run?playhead:from;
  const c=nextChange(sugg,t,to);
  const line=sugg.filter(n=>n.e>from+0.05&&n.s<to-0.05),live=run&&!waiting,next=(live?c.next:line[0])||null;
- return {run,waiting,t,from,to,spb,line,now:live?c.now:null,next,wait:next?Math.max(next.s,from)-t:null}; // the first note may already be sounding where the loop starts
+ return {run,waiting,t,from,to,spb,beat:spb*feltCounts(),line,now:live?c.now:null,next,wait:next?Math.max(next.s,from)-t:null}; // the first note may already be sounding where the loop starts
 }
 /* The melody in the octave closest to your line, and the pitch range that fits both. */
 function laneFit(p){
@@ -28,10 +28,10 @@ function drawLane(){
  if(el.width!==cw||el.height!==ch){el.width=cw;el.height=ch}
  const x=el.getContext('2d');x.setTransform(d,0,0,d,0,0);x.clearRect(0,0,W,H);
  const p=coachNow(),f=laneFit(p),TOP=18,bx=Math.min(W/10.5,64),nowX=Math.round(W*0.27);
- const X=t=>nowX+(t-p.t)/p.spb*bx,Y=m=>TOP+(f.hi-m)/(f.hi-f.lo)*(H-TOP-10),row=(H-TOP-10)/(f.hi-f.lo),bar=Math.max(9,Math.min(20,row*1.5));
- const t0=Math.max(p.from,p.t-nowX/bx*p.spb),t1=Math.min(p.to,p.t+(W-nowX)/bx*p.spb),seen=n=>n.e>t0&&n.s<t1;
+ const X=t=>nowX+(t-p.t)/p.beat*bx,Y=m=>TOP+(f.hi-m)/(f.hi-f.lo)*(H-TOP-10),row=(H-TOP-10)/(f.hi-f.lo),bar=Math.max(9,Math.min(20,row*1.5));
+ const t0=Math.max(p.from,p.t-nowX/bx*p.beat),t1=Math.min(p.to,p.t+(W-nowX)/bx*p.beat),seen=n=>n.e>t0&&n.s<t1;
  x.textBaseline='middle';
- for(let b=Math.ceil(t0/p.spb-1e-6);b*p.spb<=t1+1e-6;b++){x.fillStyle=b%S.bpb===0?'#ffffff2e':'#ffffff10';x.fillRect(Math.round(X(b*p.spb)),TOP,1,H-TOP)}
+ for(let b=Math.ceil(t0/p.spb-1e-6);b*p.spb<=t1+1e-6;b++){x.fillStyle=b%S.bpb===0?'#ffffff2e':b%beatGroup()?'#ffffff08':'#ffffff10';x.fillRect(Math.round(X(b*p.spb)),TOP,1,H-TOP)}
  x.font='700 11px system-ui';x.fillStyle='#a9bad6';let free=-1;
  for(const c of S.chords){const s=c.start*p.spb,cx=X(s)+3;if(s<p.from-0.01||s>t1||cx<free||cx<-30)continue;x.fillText(c.name,cx,9);free=cx+x.measureText(c.name).width+6}
  const block=(n,m,h,fill,stroke)=>{const a=X(Math.max(n.s,p.from)),w=Math.max(4,X(Math.min(n.e,p.to))-a-1);x.beginPath();x.roundRect(a,Y(m)-h/2,w,h,Math.min(5,h/2,w/2));x.fillStyle=fill;x.fill();if(stroke){x.strokeStyle=stroke;x.lineWidth=2;x.stroke()}return [a,w]};
@@ -40,7 +40,7 @@ function drawLane(){
  x.strokeStyle='#67e8f977';x.lineWidth=2;
  p.line.forEach((n,i)=>{const a=p.line[i-1];if(a&&n.s-a.e<0.6&&(seen(n)||seen(a))){x.beginPath();x.moveTo(X(a.e)-1,Y(a.m));x.lineTo(X(n.s),Y(n.m));x.stroke()}});
  const you=coachVoice(p,f),on=p.now&&you!=null&&Math.abs(you-p.now.m)<=ON_NOTE;
- const soon=p.run&&p.next&&p.wait<=p.spb*1.1;free=-1;
+ const soon=p.run&&p.next&&p.wait<=p.beat*1.1;free=-1;
  x.font='800 11px system-ui';
  for(const n of p.line){
   if(!seen(n))continue;

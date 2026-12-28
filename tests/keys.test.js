@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
 globalThis.TAKES=['melody','harmony','harmony2'];
-for(const f of ['theory','keys'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['meter','theory','keys'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
 const take=(m,o={})=>({segs:[{s:0,e:1,m}],samples:[{t:0,m},{t:1,m:null}],shift:0,...o});
 const note=t=>t&&t.segs[0].m;
 
