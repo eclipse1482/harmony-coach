@@ -1,8 +1,9 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
 globalThis.TAKES=['melody','harmony','harmony2'];
-for(const f of ['meter','theory','keys','chart-text','words','lengths'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
+for(const f of ['meter','theory','keys','chart-text','words','lengths','bars'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
 const CHART='Verse\nG    D/F#\nsome words\nEm   C\nmore words\n\nChorus\nC-D   G\nsing it out\nEm D C';
+globalThis.songBeats=()=>Math.max(...S.chords.map(c=>c.start+c.beats));
 const use=o=>{globalThis.S={key:7,mode:'major',bpm:60,bpb:4,...o};S.chords=parseProg(o.prog).chords};
 
 test('a chart is shown in the key of the song',()=>{
@@ -46,8 +47,38 @@ test('any chord lengths survive being written as a chord line',()=>{
   S.chords=parseProg(barsText(list,bpb)).chords;assert.deepEqual(songList(),list);
  }
 });
+
+const REPEATS='Verse 1\nG   C\nla la\n\nChorus\nG  D\nla la\n\nVerse 2\nG   C\nla la\n\nChorus\nG  D\nla la';
 test('a length changes in every repeat of the section',()=>{
- const text='Verse 1\nG   C\nla la\n\nChorus\nG  D\nla la\n\nVerse 2\nG   C\nla la\n\nChorus\nG  D\nla la';
- use({prog:'G | C | G | D | G | C | G | D'});const seq=chartSequence(text,'G','G'),links=matchChords(S.chords,seq);
- assert.deepEqual(repeatsOf(1,links,seq),[5]);assert.deepEqual(repeatsOf(6,links,seq),[2]);
+ const {spots}=chartBars(REPEATS);assert.deepEqual(repeatsOf(1,spots),[5]);assert.deepEqual(repeatsOf(6,spots),[2]);
+ assert.deepEqual([0.25,0.5,1,1.5,3].map(longer),[1,1,2,2,4]);assert.deepEqual([0.25,0.5,1,1.5,3].map(shorter),[0.25,0.5,0.5,1,2]);
+});
+test('lengths are kept in the text of a chart, and never show up as words',()=>{
+ const bars=Array.from({length:30},(_,i)=>[1,2,0.5,1/3][i%4]),full=joinBars({text:LONG,bars,line:4});
+ const back=splitBars(full);assert.equal(back.text,LONG);assert.equal(back.line,4);back.bars.forEach((b,i)=>assert.ok(Math.abs(b-bars[i])<1e-3));
+ assert.deepEqual(parseChart(full),parseChart(LONG));assert.deepEqual(splitBars(LONG),{text:LONG,bars:null,line:null});
+ assert.equal(chartBars(LONG).set,false);assert.equal(chartBars(full).set,true);
+ assert.deepEqual(chartBars(joinBars({text:REPEATS,bars:[2,3]})).bars.slice(0,2),[2,3]); // too few numbers: the rest is a guess
+});
+test('lengths survive edits to the chart, and a chart imported again in another key',()=>{
+ const old=chartBars(joinBars({text:REPEATS,bars:[1,2,3,4,5,6,7,8]}));
+ assert.deepEqual(carryBars(old,'G',REPEATS.replace('Chorus\nG  D','Chorus\nG  Am  D').replace('la la','new words'),'G').filter((_,i)=>i!==3),[1,2,3,4,5,6,7,8]);
+ assert.deepEqual(carryBars(old,'G',REPEATS.replace(/G   C/g,'A   D').replace(/G  D/g,'A  E'),'A'),[1,2,3,4,5,6,7,8]);
+});
+/* A stand-in for the stored charts. */
+const withChart=(text,o)=>{globalThis.chart={id:'c',changedAt:1,data:{title:'t',text,key:'G',to:'G'}};globalThis.chartById=()=>chart;globalThis.T={mode:null};globalThis.putChart=(id,data)=>{chart={id,changedAt:chart.changedAt+1,data}};use({chart:'c',chartPart:null,chartAt:0,barsSet:null,lineBars:null,keys:{},...o});words.match=words.follow=null};
+const follow=()=>{followChart();S.chords=parseProg(S.prog).chords};
+test('a song follows its chart, also in another key, time and part',()=>{
+ withChart(joinBars({text:REPEATS,bars:[2,1,0.5,0.5,1,1,1,1]}),{prog:'',chartPart:'all'});follow();assert.equal(S.prog,'G | - | C | G D | G | C | G | D');
+ S.bpb=6;S.den=8;S.key=9;follow();assert.equal(S.prog,'A | - | D | A E | A | D | A | E');
+ S.bpb=3;S.den=4;follow();assert.equal(songBeats(),24);
+ S.chartPart='1';S.bpb=4;S.key=7;follow();assert.equal(S.prog,'G D');assert.equal(S.chartAt,2);assert.deepEqual(songLinks().links,[2,3]);
+});
+test('an older song moves its lengths into the chart, and a recording keeps its timing',()=>{
+ const own='G | - | - | C | G D | G | - | C | G | D';
+ withChart(REPEATS,{prog:own,barsSet:true});adoptChart();assert.equal(S.chartPart,'all');assert.deepEqual(chartBars(chart.data.text).bars,[3,1,0.5,0.5,2,1,1,1]);follow();assert.equal(S.prog,own);
+ withChart(REPEATS,{prog:'G | C | G | D | G | C | G | D',melody:{segs:[],key:7}});adoptChart();follow();assert.equal(S.prog,'G | C | G | D | G | C | G | D');
+ // Other chords than the chart, or a chart that was already set for another song: the song keeps its own.
+ withChart(REPEATS,{prog:'G | C | G | D'});adoptChart();assert.equal(S.chartPart,null);
+ withChart(joinBars({text:REPEATS,bars:[2,2,2,2,2,2,2,2]}),{prog:own,melody:{segs:[],key:7}});adoptChart();assert.equal(S.chartPart,null);assert.equal(S.prog,own);
 });

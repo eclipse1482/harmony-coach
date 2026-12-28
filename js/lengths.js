@@ -1,8 +1,7 @@
 'use strict';
-/* How long each chord lasts. A chart doesn't say, so the first guess comes from its lines of words: lines last equally long,
-   chords on one line share it, and a line without a chord holds the last one. The singer corrects the rest in step 1.
-   S.lineBars is the number of bars for a line of words. S.barsSet is true once lengths were corrected by hand, false while they
-   are all guesses, and null in songs from before there were guesses. */
+/* A first guess at how long each chord of a chart lasts, from its lines of words: lines last equally long, chords on one line
+   share it, and a line without a chord holds the last one. bars.js keeps the lengths that were set by hand.
+   At the end is the short list for songs that have chords but no chart. */
 const NOT_SUNG_RE=/^(?:writers?|words|music|by|written|copyright|ccli|a product)\b|[©℗]|www\.|\.com\b/i;
 /* Bars for one line of words, from the tempo and the length of the lines: singing takes about three quarters of a second a syllable. */
 function guessLineBars(text,barSeconds){
@@ -62,32 +61,28 @@ function barsText(list,bpb){
 }
 /* The song's chords with their full length, also over a chord that could not be read. */
 const songList=()=>S.chords.map((c,i)=>({name:c.raw,beats:(S.chords[i+1]?S.chords[i+1].start:c.start+c.beats)-c.start}));
-const halfBar=()=>{const g=beatGroup();return Math.floor(S.bpb/2/g)*g||1};
-const longer=b=>b<S.bpb?S.bpb:b+S.bpb,shorter=b=>b>S.bpb?Math.max(S.bpb,b-S.bpb):Math.min(b,halfBar());
-const sayBars=b=>b%S.bpb===0?String(b/S.bpb):b*2===S.bpb?'½':(b/S.bpb).toFixed(2).replace(/0$/,'');
-/* The same spot in the other verses, choruses and so on. links: the chart chord of each song chord. */
-function repeatsOf(i,links,seq){
- const spot=j=>{const c=seq[j];return c&&[c.section.toLowerCase().replace(/[\s\d]+.*$/,''),j-seq.findIndex(x=>x.part===c.part),c.name].join('/')};
- const own=links&&links[i]!=null&&seq[links[i]].section?spot(links[i]):null;
- return own?links.flatMap((j,k)=>k!==i&&j!=null&&spot(j)===own?[k]:[]):[];
-}
 
-/* ---------- the list in step 1 ---------- */
-let lenSel=null,lenAll=true;
+/* ---------- the chords of a song without a chart, in step 1 ---------- */
+let lenSel=null;
 function renderLengths(){
- const el=$('#progPreview'),{links,seq}=songLinks();
- if(!S.chords.length){el.innerHTML='<span class="muted tiny">No chords yet. Tap a chord above.</span>';return}
- if(lenSel!=null&&lenSel>=S.chords.length)lenSel=null;
- const list=songList(),groups=[];
- S.chords.forEach((c,i)=>{const j=links&&links[i],p=j!=null?seq[j].part:groups.length?groups[groups.length-1].part:null;if(!groups.length||groups[groups.length-1].part!==p)groups.push({part:p,name:j!=null?seq[j].section:'',ids:[]});groups[groups.length-1].ids.push(i)});
- const tools=()=>{const n=repeatsOf(lenSel,links,seq).length,b=list[lenSel].beats;
-  return `<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><button class="btn icon" data-len="-1" aria-label="Shorter"${shorter(b)===b?' disabled':''}>−</button><span>${sayBars(b)} ${b>S.bpb?'bars':'bar'}</span><button class="btn icon" data-len="1" aria-label="Longer">+</button>${n?`<label class="check"><input type="checkbox" id="lenAll"${lenAll?' checked':''}> Also in ${n} repeat${n>1?'s':''}</label>`:''}</div>`};
- el.innerHTML=groups.map(g=>`<div class="lengroup"><div class="bn">${g.name?esc(g.name)+' · ':''}bar ${Math.floor(S.chords[g.ids[0]].start/S.bpb)+1}</div><div class="lens">${g.ids.map(i=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(S.chords[i].name)}, ${sayBars(list[i].beats)} bars">${esc(S.chords[i].name)}<small>${sayBars(list[i].beats)}</small></button>`).join('')}</div>${g.ids.includes(lenSel)?tools():''}</div>`).join('');
+ const el=$('#progPreview'),list=songList(),own=S.chords.length>0&&!followsChart();
+ $('#ownChords').hidden=!own;if(!own){lenSel=null;el.innerHTML='';return}
+ if(lenSel!=null&&lenSel>=list.length)lenSel=null;
+ const bars=i=>list[i].beats/S.bpb;
+ el.innerHTML=`<div class="lens">${S.chords.map((c,i)=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(c.name)}, ${sayBarCount(bars(i))}">${esc(c.name)}<small>${sayBars(bars(i))}</small></button>`).join('')}</div>`
+  +(lenSel==null?'':`<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><button class="btn icon" data-len="-1" aria-label="Shorter"${shorter(bars(lenSel))===bars(lenSel)?' disabled':''}>−</button><span>${sayBarCount(bars(lenSel))}</span><button class="btn icon" data-len="1" aria-label="Longer">+</button></div>`);
 }
 function changeLength(dir){
- const {links,seq}=songLinks(),list=songList(),to=(dir>0?longer:shorter)(list[lenSel].beats);
- for(const i of [lenSel,...(lenAll?repeatsOf(lenSel,links,seq):[])])list[i].beats=to;
+ const list=songList();list[lenSel].beats=Math.max(1,Math.round((dir>0?longer:shorter)(list[lenSel].beats/S.bpb)*S.bpb));
  S.barsSet=true;setProg(barsText(list,S.bpb));
+}
+/* Turns the chords of the song into a chart, with the same lengths. */
+async function chartFromSong(){
+ const list=songList().map((c,i)=>({...c,name:chordIn(c.name)||chordIn(S.chords[i].name)||'N.C.'})),id=newId(),key=keyLabel(S.key),rows=[];
+ for(let i=0;i<list.length;i+=4)rows.push(list.slice(i,i+4).map(c=>c.name.padEnd(6)).join('  ').trimEnd());
+ const text=joinBars({text:rows.join('\n'),bars:list.filter(c=>c.name!=='N.C.').map(c=>c.beats/S.bpb)});
+ if(!await putChart(id,{title:(entry()&&entry().title)||'Untitled chart',text,key,to:key}))return;
+ S.chart=id;S.chartPart='all';recompute();save();toast('Chart made. The song now uses it.','ok');
 }
 function wireLengths(){
  $('#progPreview').onclick=e=>{
@@ -95,5 +90,5 @@ function wireLengths(){
   if(b.dataset.chord!=null){lenSel=lenSel===+b.dataset.chord?null:+b.dataset.chord;renderLengths()}
   else if(b.dataset.len)changeLength(+b.dataset.len);
  };
- $('#progPreview').onchange=e=>{if(e.target.id==='lenAll')lenAll=e.target.checked};
+ $('#sgMake').onclick=chartFromSong;
 }

@@ -189,7 +189,7 @@ function fetchAudio(){
  })().catch(e=>{if(!e.why)console.warn(e)}).finally(()=>fetching=null);
 }
 function sharedChanged(got,reloaded){
- const v=screenName();if([...got].some(x=>x.startsWith('charts/')))renderPanels();
+ const v=screenName();if([...got].some(x=>x.startsWith('charts/')))recompute();
  if(v==='songs')renderSongs();
  else if(v==='charts')chartsChanged(got);
  else if(['practice','edit'].includes(v)&&reloaded){

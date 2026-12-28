@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=15">
-<link rel="stylesheet" href="css/app.css?v=15">
+<link rel="stylesheet" href="css/styles.css?v=16">
+<link rel="stylesheet" href="css/app.css?v=16">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -73,7 +73,8 @@
  </div>
  <div class="chshow">
   <div class="viewhead"><h1 id="chTitle"></h1><div class="chbtns"><button class="btn sm" id="chBack">All charts</button><button class="btn sm" id="chEditBtn">Edit</button><button class="btn sm primary" id="chPractice">Sing it</button></div></div>
-  <div class="chbar"><div class="chkey" role="group" aria-label="Key"><span class="lbl">Key</span><button class="btn icon" id="chDown" aria-label="Down a half step">−</button><select id="chTo" aria-label="Key"></select><button class="btn icon" id="chUp" aria-label="Up a half step">+</button></div><button class="btn sm" id="chWas" hidden></button><div class="chbtns chsize"><button class="btn sm" id="chSmaller" aria-label="Smaller text">A−</button><button class="btn sm" id="chBigger" aria-label="Bigger text">A+</button></div></div>
+  <div class="chbar"><div class="chkey" role="group" aria-label="Key"><span class="lbl">Key</span><button class="btn icon" id="chDown" aria-label="Down a half step">−</button><select id="chTo" aria-label="Key"></select><button class="btn icon" id="chUp" aria-label="Up a half step">+</button></div><button class="btn sm" id="chWas" hidden></button><div class="chbtns chsize"><button class="btn sm" id="chBars"></button><button class="btn sm" id="chSmaller" aria-label="Smaller text">A−</button><button class="btn sm" id="chBigger" aria-label="Bigger text">A+</button></div></div>
+  <div class="barstrip" id="chBarsInfo" hidden></div>
   <div class="chart" id="chBody"></div>
  </div>
  <div class="chedit">
@@ -85,8 +86,9 @@
   <p class="err" id="chNoChords" hidden>No chords found yet. Chords need to be on their own line above the words, or in brackets.</p>
   <div class="row2"><label class="fld"><span>Song name</span><input type="text" id="chName" maxlength="200" autocomplete="off"></label><label class="fld"><span>Key it is written in</span><select id="chKey"></select></label></div>
   <button class="btn primary wide" id="chDone">Save chart</button>
-  <h2 class="chpre">Preview</h2><div class="chart" id="chPreview"></div>
+  <h2 class="chpre">Preview, and bars for each chord</h2><div class="barstrip" id="chEdBars" hidden></div><div class="chart" id="chPreview"></div>
  </div>
+ <div id="barTool" role="group" aria-label="Bars for this chord" hidden><div class="barhead"><span id="barWhat" role="status"></span><label class="check" id="barRep"><input type="checkbox" id="barAll"> <span id="barRepText"></span></label><button class="btn sm" id="barDone">Done</button></div><div class="barbtns"><button class="btn icon" id="barLess" aria-label="One bar less">−</button><button class="btn" data-bars="0.5">½</button><button class="btn" data-bars="1">1</button><button class="btn" data-bars="2">2</button><button class="btn" data-bars="3">3</button><button class="btn" data-bars="4">4</button><button class="btn icon" id="barMore" aria-label="One bar more">+</button></div></div>
 </section>
 
 <section class="view learn" id="viewLearn">
@@ -191,8 +193,14 @@
  <section class="step" data-panel="song">
   <h2>The song</h2>
   <label class="fld"><span>Name</span><input type="text" id="songTitle" maxlength="80" autocomplete="off"></label>
-  <div id="chartLink"><label class="fld"><span>Words and chords from a chart</span><select id="sgChart"></select></label>
-   <div id="sgPartBox" class="fld" hidden><span>Fill in the chords from</span><div class="chrow"><select id="sgPart" aria-label="Part of the chart"></select><button class="btn sm" id="sgUse">Use its chords</button></div></div></div>
+  <div class="fld" id="chartLink"><span>Chord chart</span>
+   <p class="muted" id="sgHow">The words, the chords and how long each one lasts come from a chord chart.</p>
+   <div class="chrow"><div id="sgPick"><select id="sgChart" aria-label="Chord chart"></select></div><button class="btn" id="sgNew">＋ Add a chart</button></div>
+   <div id="sgInfo" hidden><p class="muted" id="sgSum"></p>
+    <label class="fld" id="sgPartBox"><span>Part to sing</span><select id="sgPart"></select></label>
+    <button class="btn sm" id="sgOpen">Open the chart to set the bars</button></div>
+   <div id="sgDiffers" hidden><p class="muted">This song doesn't use the chords of its chart. <span id="sgNone">The chart has no chords yet.</span></p><button class="btn sm" id="sgUse">Use the chart's chords</button></div>
+  </div>
   <div class="fld"><span>Where does the melody come from?</span><div class="seg" id="source"><button data-v="song">A song file</button><button data-v="sing">I'll sing it</button></div></div>
   <div id="srcSong" hidden>
    <p class="muted">Pick an MP3, WAV or M4A. It stays on your own devices.</p>
@@ -217,16 +225,8 @@
   </div>
   <div class="fld" id="pulseFld" hidden><span>The tempo counts</span><div class="seg" id="pulse"><button data-v="big"></button><button data-v="small"></button></div></div>
     <div class="fld" id="barsFld"><span>No chart? Guess one chord per bar</span><label class="inl"><input type="number" id="songBars" min="1" max="64" value="8" aria-label="Bars to guess"> bars</label> <button class="btn sm" data-act="guessChords" id="guessBtn">Guess the chords</button></div>
-  <div class="fld"><span>Tap to add a bar (chords in this key)</span><div class="palette" id="palette"></div>
-   <label class="check"><input type="checkbox" id="halfBar"> Put the next chord in the same bar (two chords per bar)</label></div>
-  <div class="fld"><span>Common worship progressions</span><div class="chips" id="presets"></div></div>
-  <div class="fld"><span>Chord chart</span><textarea id="prog" rows="3" spellcheck="false" autocapitalize="off" autocomplete="off"></textarea>
-   <div class="tiny muted" style="margin-top:5px">Use <code>|</code> between bars. Two chords in a bar: <code>Em D</code>. Hold the previous chord: <code>-</code>, so <code>G - D</code> gives G two thirds of the bar. Nashville numbers work: <code>1 | 5 | 6m | 4</code>. 7ths, sus and slash chords are recognized.</div>
-   <div class="err" id="progErr"></div></div>
-  <div class="btnrow"><button class="btn sm" id="pUndo">Undo last bar</button><button class="btn sm" id="pRepeat">Repeat ×2</button><button class="btn sm danger" id="pClear">Clear</button></div>
-  <div class="fld" id="lineFld" hidden><span>A line of words lasts</span><div class="seg" id="lineBars"><button data-v="1">1 bar</button><button data-v="2">2 bars</button><button data-v="4">4 bars</button></div><p class="tiny muted" id="lenHint">Your chart doesn't say how long each chord lasts, so the bars below are a guess.</p></div>
-  <div class="tiny muted">Tap a chord to change how many bars it lasts.</div>
-  <div id="progPreview"></div>
+  <div class="fld" id="ownChords" hidden><span>This song's own chords</span><p class="tiny muted">Tap a chord to change how many bars it lasts.</p><div id="progPreview"></div>
+   <button class="btn sm" id="sgMake">Make a chart from these chords</button></div>
   <button class="btn primary wide" data-go="melody">Next: the melody →</button>
  </section>
  <section class="step" data-panel="melody">
@@ -291,29 +291,30 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=15"></script>
-<script src="js/theory.js?v=15"></script>
-<script src="js/song-analysis.js?v=15"></script>
-<script src="js/state.js?v=15"></script>
-<script src="js/storage.js?v=15"></script>
-<script src="js/keys.js?v=15"></script>
-<script src="js/audio.js?v=15"></script>
-<script src="js/analysis.js?v=15"></script>
-<script src="js/timeline.js?v=15"></script>
-<script src="js/readout.js?v=15"></script>
-<script src="js/panels.js?v=15"></script>
-<script src="js/training.js?v=15"></script>
-<script src="js/song-import.js?v=15"></script>
-<script src="js/main.js?v=15"></script>
-<script src="js/learn.js?v=15"></script>
-<script src="js/lane.js?v=15"></script>
-<script src="js/chart-text.js?v=15"></script>
-<script src="js/charts.js?v=15"></script>
-<script src="js/words.js?v=15"></script>
-<script src="js/lengths.js?v=15"></script>
-<script src="js/sing.js?v=15"></script>
-<script src="js/screen.js?v=15"></script>
-<script src="js/share.js?v=15"></script>
-<script src="js/app.js?v=15"></script>
+<script src="js/meter.js?v=16"></script>
+<script src="js/theory.js?v=16"></script>
+<script src="js/song-analysis.js?v=16"></script>
+<script src="js/state.js?v=16"></script>
+<script src="js/storage.js?v=16"></script>
+<script src="js/keys.js?v=16"></script>
+<script src="js/audio.js?v=16"></script>
+<script src="js/analysis.js?v=16"></script>
+<script src="js/timeline.js?v=16"></script>
+<script src="js/readout.js?v=16"></script>
+<script src="js/panels.js?v=16"></script>
+<script src="js/training.js?v=16"></script>
+<script src="js/song-import.js?v=16"></script>
+<script src="js/main.js?v=16"></script>
+<script src="js/learn.js?v=16"></script>
+<script src="js/lane.js?v=16"></script>
+<script src="js/chart-text.js?v=16"></script>
+<script src="js/charts.js?v=16"></script>
+<script src="js/words.js?v=16"></script>
+<script src="js/lengths.js?v=16"></script>
+<script src="js/bars.js?v=16"></script>
+<script src="js/sing.js?v=16"></script>
+<script src="js/screen.js?v=16"></script>
+<script src="js/share.js?v=16"></script>
+<script src="js/app.js?v=16"></script>
 </body>
 </html>

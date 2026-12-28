@@ -2,7 +2,7 @@
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const LS='harmonyCoach.v2';
-const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,den:4,pulse:'big',prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',chart:null,chartAt:0,lineBars:null,barsSet:null,train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,line:true,step:'song',
+const DEF=()=>({key:7,mode:'major',bpm:72,bpb:4,den:4,pulse:'big',prog:'G | D | Em | C | G | D | Em | C',part:'above',guide:'voice',leadUp:false,source:'sing',chart:null,chartPart:null,chartAt:0,lineBars:null,barsSet:null,train:{from:1,to:0,rate:1,stage:0,auto:true},pad:true,click:false,line:true,step:'song',
  layers:{tones:true,melody:true,t3u:true,t3d:false,t5u:false,t5d:false,sugg:true,harm:true,harm2:true,vl:true,raw:false},
  set:{low:45,high:69,myLow:45,myHigh:65,gate:-52,agc:true,speaker:false,offsetMs:0,deviceId:'',names:'abc',guitar:false,startOn:'now'},melody:null,harmony:null,harmony2:null,keys:{}});
 function load(){try{const o=JSON.parse(localStorage.getItem(LS));if(o&&typeof o==='object'){addMeter(o);const d=DEF();return {...d,...o,layers:{...d.layers,...(o.layers||{})},set:{...d.set,...(o.set||{})},train:{...d.train,...(o.train||{})}}}}catch(e){}return DEF()}
@@ -13,7 +13,7 @@ function save(){
  try{localStorage.setItem(LS,JSON.stringify(o))}catch(e){}
 }
 const TAKES=['melody','harmony','harmony2'];
-let sugg=[],tgtShift={},analysis=null,progErrs=[];
+let sugg=[],tgtShift={},analysis=null;
 let sel=null; // melody note picked on the timeline
 const buffers={melody:null,harmony:null,harmony2:null};
 
@@ -21,7 +21,8 @@ const buffers={melody:null,harmony:null,harmony2:null};
 function songBeats(){if(!S.chords.length)return S.bpb*8;const b=Math.max(...S.chords.map(c=>c.start+c.beats));return Math.ceil(b/S.bpb)*S.bpb}
 function songDur(){return songBeats()*60/S.bpm}
 function recompute(){
- const r=parseProg(S.prog);S.chords=r.chords;progErrs=r.errs;
+ findChart();followChart();S.chords=parseProg(S.prog).chords;
+ if(!T.mode&&songChart()&&S.chartPart==null){adoptChart();followChart();S.chords=parseProg(S.prog).chords}
  const M=S.melody?S.melody.segs:[];
  sugg=suggestLine(M);
  for(const k in TGT)tgtShift[k]=fitShift(M.map(x=>({...x,m:diatonic(x.m,TGT[k].st)})),S.set.myLow,S.set.myHigh);

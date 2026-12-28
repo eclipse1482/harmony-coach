@@ -38,11 +38,16 @@ function renderChartList(){
 }
 
 /* ---------- one chart ---------- */
-function lineHTML(l,from,to){
+/* bar gives the number of bars for each printed chord, when they are shown: {k,bars,tap}. With tap they can be changed. */
+function lineHTML(l,from,to,bar){
  if(l.type==='section')return `<h3>${esc(l.text)}</h3>`;
  if(l.type==='gap')return '<div class="chgap"></div>';
- const chord=c=>`<b class="chart-chord"><span>${esc(moveChord(c,from,to))}</span></b>`;
+ const chord=c=>{
+  const name=esc(moveChord(c,from,to)),n=bar&&bar(c);
+  return n?`<b class="chart-chord"${n.tap?` data-bar="${n.k}" role="button" tabindex="0"`:''} aria-label="${name}, ${sayBarCount(n.bars)}"><span>${name}</span>${barBlocks(n.bars)}</b>`:`<b class="chart-chord"><span>${name}</span></b>`;
+ };
  if(l.type==='chords')return `<div class="chl only">${l.parts.map(p=>chord(p.chord)+p.text.replace(/ /g,'\u00a0').replace(/\u00a0$/,' ')).join('')}</div>`;
+ const wide=c=>{const n=bar&&bar(c,true);return Math.max(c.length,n?1.7*Math.ceil(n.bars>8?2:n.bars):0)}; // in letters, with the blocks
  const has=l.parts.some(p=>p.chord);
  if(!has)return `<div class="chl">${esc(l.parts[0].text)}</div>`;
  // Words stay whole when a line wraps, even with a chord in the middle of one.
@@ -51,7 +56,7 @@ function lineHTML(l,from,to){
   const bits=p.text.match(/\S+\s*|\s+/g)||[''];
   bits.forEach((b,i)=>{
    // A chord may reach over the next words when no other chord is in the way.
-   const over=i===0&&p.chord&&bits.length>1&&p.text.length>p.chord.length+1;
+   const over=i===0&&p.chord&&bits.length>1&&p.text.length>wide(p.chord)+1;
    word+=`<span class="chc${over?' over':''}">${i===0&&p.chord?chord(p.chord):'<b></b>'}<span>${esc(b).replace(/ /g,'\u00a0')||'\u00a0'}</span></span>`;
    if(/\s$/.test(b))close();
   });
@@ -59,7 +64,10 @@ function lineHTML(l,from,to){
  close();
  return `<div class="chl">${html}</div>`;
 }
-const chartHTML=(text,from,to)=>parseChart(text).map(l=>lineHTML(l,from,to)).join('');
+function chartHTML(text,from,to,bars,tap=true){
+ let k=0;const bar=bars&&((c,peek)=>c.split(/[-–|]+/).some(chordIn)?{k,bars:bars[peek?k:k++],tap}:null);
+ return parseChart(text).map(l=>lineHTML(l,from,to,bar)).join('');
+}
 function keyOptions(sel){
  const list=[...CHART_KEYS[isMinorKey(sel)?'minor':'major']];if(!list.includes(sel))list.push(sel);
  return list.map(k=>`<option${k===sel?' selected':''}>${k}</option>`).join('');
@@ -70,8 +78,8 @@ function renderChart(){
  $('#chTitle').textContent=d.title||'Untitled chart';
  $('#chTo').innerHTML=keyOptions(d.to);
  $('#chWas').hidden=d.to===d.key;$('#chWas').textContent=`Back to ${d.key}`;
- $('#chBody').innerHTML=chartHTML(d.text,d.key,d.to);
- $('#chBody').style.fontSize=chartSize()+'px';
+ $('#chBody').innerHTML=chartHTML(d.text,d.key,d.to,barsShown()?chartBars(d.text).bars:null);
+ $('#chBody').style.fontSize=chartSize()+'px';renderBars();
 }
 const chartSize=()=>{let n=17;try{n=+localStorage.getItem(CHART_SIZE)||17}catch(e){}return Math.max(12,Math.min(32,n))};
 function setChartSize(n){try{localStorage.setItem(CHART_SIZE,Math.max(12,Math.min(32,n)))}catch(e){}$('#chBody').style.fontSize=Math.max(12,Math.min(32,n))+'px'}
@@ -85,7 +93,9 @@ function stepChartKey(by){
 function editChart(id){
  if(!chDraft||chDraft.id!==id){
   const c=chartById(id);
-  chDraft={id,isNew:!c,changed:false,keySet:!!c,...(c?c.data:{title:'',text:'',key:'G',to:'G'})};
+  const own=chNewFor&&chNewFor.id===id?chNewFor.song:null;
+  chDraft={id,isNew:!c,changed:false,keySet:!!c,song:own&&own.id,...(c?c.data:{title:own&&own.title||'',text:'',key:'G',to:'G'})};
+  Object.assign(chDraft,splitBars(chDraft.text));keepBase();
  }
  $('#chEdTitle').textContent=chDraft.isNew?'Add a chart':'Edit chart';$('#chStatus').textContent='';$('#chStatus').className='tiny muted';
  fillChartForm();
@@ -97,24 +107,36 @@ function renderDraft(){
  const keys=[...new Set([chDraft.key,...CHART_KEYS.major,...CHART_KEYS.minor])];
  $('#chKey').innerHTML=keys.map(k=>`<option${k===chDraft.key?' selected':''}>${k}</option>`).join('');
  const any=!!chDraft.text.trim();
- $('#chPreview').innerHTML=any?chartHTML(chDraft.text,chDraft.key,chDraft.key):'<p class="muted">Your chart will show here.</p>';
+ $('#chPreview').innerHTML=any?chartHTML(chDraft.text,chDraft.key,chDraft.key,chartBars(joinBars(chDraft)).bars):'<p class="muted">Your chart will show here.</p>';
  $('#chNoChords').hidden=!any||chartChords(chDraft.text).length>0;
- $('#chDone').disabled=!any;
+ $('#chDone').disabled=!any;renderBars();
 }
+/* Lengths set by hand are kept while the text changes. base is the text they were set in. */
+function keepBase(){chDraft.base=chDraft.bars?{info:chartBars(joinBars(chDraft)),key:chDraft.key}:null}
+function draftText(text){
+ const cut=splitBars(text);chDraft.text=cut.text;chDraft.changed=true;barSel=null;
+ if(cut.bars){chDraft.bars=cut.bars;chDraft.line=cut.line;keepBase()}
+}
+function draftBars(){if(chDraft.base)chDraft.bars=carryBars(chDraft.base.info,chDraft.base.key,chDraft.text,chDraft.key)}
 /* Pasted or imported text: take its title and key, unless they were already filled in. */
 function takeChart(text,fallback){
  const r=readChart(text);
- chDraft.text=r.text;if(!chDraft.title)chDraft.title=r.title||fallback||'';
+ draftText(r.text);if(!chDraft.title)chDraft.title=r.title||fallback||'';
  if(!chDraft.keySet)chDraft.key=r.key||guessKey(r.text)||chDraft.key;
- chDraft.changed=true;fillChartForm();
+ draftBars();fillChartForm();
 }
 async function saveChart(){
- const d=chDraft,old=chartById(d.id),text=d.text.trimEnd();if(!text.trim())return;
+ const d=chDraft,old=chartById(d.id),text=joinBars(d);if(!d.text.trim())return;
  if(text.length>100000){toast('This chart is too long. Split it into two.','warn');return}
  // Keep the key it is shown in, unless the written key was corrected.
  const to=old&&old.data.key===d.key?old.data.to:d.key;
- if(await putChart(d.id,{title:d.title.trim().slice(0,200)||'Untitled chart',text,key:d.key,to})){chDraft=null;location.replace('#chart/'+d.id)}
+ if(await putChart(d.id,{title:d.title.trim().slice(0,200)||'Untitled chart',text,key:d.key,to})){
+  chDraft=chNewFor=null;
+  if(d.isNew&&d.song&&entry()&&entry().id===d.song){linkChart(d.id);location.replace('#edit')}else location.replace('#chart/'+d.id);
+ }
 }
+let chNewFor=null; // the song a new chart is for
+function addChartFor(song){const id=newId();chNewFor={id,song};go('chart-edit/'+id)}
 const loadScript=src=>new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=ok;s.onerror=()=>{s.remove();no(new Error('could not load '+src))};document.head.append(s)});
 /* Draws the page and returns a function that looks for a sharp or flat in it, for signs that are not in the text. */
 async function signFinder(page){
@@ -175,14 +197,15 @@ async function showCharts(hash){
  if(location.hash.slice(1)!==hash)return;
  let mode={chart:'show','chart-edit':'edit'}[page]||'list';
  if((mode==='show'&&!chartById(id))||(mode==='edit'&&!/^[0-9a-f]{32}$/.test(id||''))){location.replace('#charts');return}
- $('#viewCharts').dataset.mode=mode;chOpen=mode==='show'?id:null;
+ $('#viewCharts').dataset.mode=mode;barSel=null;chOpen=mode==='show'?id:null;
  if(mode==='show')renderChart();else if(mode==='edit')editChart(id);else{$('#chFind').value='';renderChartList();renderShare()}
  document.body.style.setProperty('--barh',$('.appbar').offsetHeight+'px');
  scrollTo(0,0);
 }
-function leaveCharts(){chOpen=null}
+function leaveCharts(){chOpen=barSel=null;document.body.classList.remove('bartool')}
 function wireCharts(){
  chReady=loadCharts();
+ wireBars();
  $('#chAdd').onclick=()=>{if(chDraft&&chDraft.isNew&&chDraft.changed)go('chart-edit/'+chDraft.id);else go('chart-edit/'+newId())};
  $('#chFind').oninput=renderChartList;
  $('#chItems').onclick=e=>{
@@ -197,15 +220,15 @@ function wireCharts(){
  $('#chEditBtn').onclick=()=>go('chart-edit/'+chOpen);
  $('#chBack').onclick=()=>go('charts');
  $('#chName').oninput=e=>{chDraft.title=e.target.value;chDraft.changed=true};
- $('#chKey').onchange=e=>{chDraft.key=e.target.value;chDraft.keySet=chDraft.changed=true;renderDraft()};
+ $('#chKey').onchange=e=>{chDraft.key=e.target.value;chDraft.keySet=chDraft.changed=true;if(chDraft.base)chDraft.base.key=chDraft.key;renderDraft()};
  $('#chText').oninput=e=>{
   const pasted=e.inputType==='insertFromPaste'&&chDraft.isNew&&!chDraft.text.trim();
   if(pasted){takeChart(e.target.value);return}
-  chDraft.text=e.target.value;chDraft.changed=true;
+  draftText(e.target.value);
   if(!chDraft.keySet)chDraft.key=guessKey(chDraft.text)||chDraft.key;
-  renderDraft();
+  draftBars();renderDraft();
  };
  $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importChart(f)};
  $('#chDone').onclick=saveChart;
- $('#chCancel').onclick=()=>{const {id,isNew,changed}=chDraft;if(changed&&!confirm('Leave without saving your changes?'))return;chDraft=null;location.replace(isNew?'#charts':'#chart/'+id)};
+ $('#chCancel').onclick=()=>{const {id,isNew,changed,song}=chDraft;if(changed&&!confirm('Leave without saving your changes?'))return;chDraft=chNewFor=null;location.replace(song?'#edit':isNew?'#charts':'#chart/'+id)};
 }
