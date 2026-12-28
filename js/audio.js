@@ -1,6 +1,7 @@
 'use strict';
 /* ---------- audio engine ---------- */
 let ac=null,master=null,padBus=null,stream=null,srcNode=null,analyser=null,tbuf=null,dec=null,yd=null,mediaRec=null,scheduled=[],wakeLock=null;
+const bus={}; // one volume each for the chords, click, harmony line and melody, so they can be turned off while a song runs
 const T={mode:null,t0:0,from:0,to:0,rate:1};
 const songPos=now=>T.from+(now-T.t0)*T.rate; // audio clock -> seconds into the song
 let playhead=0,rec=null;
@@ -10,8 +11,16 @@ async function ensureAudio(){
   ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
   master=ac.createGain();master.gain.value=0.9;master.connect(ac.destination);
   padBus=ac.createGain();const lp=ac.createBiquadFilter();lp.type='lowpass';lp.frequency.value=1700;padBus.connect(lp);lp.connect(master);
+  for(const k of ['pad','click','line','lead']){bus[k]=ac.createGain();bus[k].connect(k==='pad'?padBus:master)}
  }
  if(ac.state!=='running'){try{await ac.resume()}catch(e){}}
+}
+/* What plays while you sing. The harmony line is only left out while practicing, never when you ask to hear it. */
+const hears=k=>k==='pad'?S.pad:k==='click'?S.click:k==='lead'?S.guide!=='off':S.line||T.mode==='play';
+function setBuses(){if(ac)for(const k in bus)bus[k].gain.setTargetAtTime(hears(k)?1:0,ac.currentTime,0.01)}
+function toggleHear(k){
+ if(k==='lead')S.guide=S.guide==='off'?'voice':'off';else S[k]=!S[k];
+ setBuses();if(k==='lead')seg('guide',S.guide);uiTransport();save();
 }
 async function ensureMic(force){
  if(stream&&!force)return true;
@@ -50,19 +59,19 @@ function tone(midi,t,dur,vol,type,dest){
  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.03);g.gain.setValueAtTime(vol,Math.max(t+0.04,t+dur-0.07));g.gain.linearRampToValueAtTime(0.0001,t+dur);
  o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+0.05);track(o);
 }
-function click(t,accent,vol){
+function click(t,accent,vol,dest){
  const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=accent?1700:1150;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol*(accent?1.3:1),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
- o.connect(g);g.connect(master);o.start(t);o.stop(t+0.08);track(o);
+ o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+0.08);track(o);
 }
 /* The first count of a bar is highest, and in 6/8 the counts between the big beats are soft. */
-const countClick=(t,b,vol)=>click(t,b%S.bpb===0,b%beatGroup()?vol*0.35:vol);
+const countClick=(t,b,vol,dest)=>click(t,b%S.bpb===0,b%beatGroup()?vol*0.35:vol,dest);
 function padChord(c,t,dur){
- tone(40+mod(c.root-4,12),t,dur,0.07,'sine',padBus);
- c.tones.forEach(x=>tone(55+mod(x.pc-7,12),t,dur,0.045,'triangle',padBus));
+ tone(40+mod(c.root-4,12),t,dur,0.07,'sine',bus.pad);
+ c.tones.forEach(x=>tone(55+mod(x.pc-7,12),t,dur,0.045,'triangle',bus.pad));
 }
-function playBuf(b,lead,vol=1){
- const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol;src.buffer=b;src.connect(g);g.connect(master);
+function playBuf(b,lead,vol=1,dest=master){
+ const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol;src.buffer=b;src.connect(g);g.connect(dest);
  let when=T.t0,off=T.from+(lead||0),len=T.to-T.from;
  if(off<0){when-=off;len+=off;off=0}
  if(off<b.duration&&len>0){src.start(when,off,len);track(src)}
@@ -72,20 +81,21 @@ function playable(which){const t=S[which];return !!(buffers[which]&&t&&!t.shift&
 function scheduleSong(o){
  const spb=60/S.bpm,{from,to,rate}=T,at=s=>T.t0+(s-from)/rate;
  const each=(list,fn)=>list.forEach(n=>{const s=Math.max(n.s,from),e=Math.min(n.e,to);if(e>s)fn(n,at(s),(e-s)/rate)});
- const leadVol=o.leadVol??1,leadAudio=o.melody&&leadVol>0&&S.guide==='voice'&&playable('melody');
- const bandAudio=leadAudio&&S.melody.kind==='mix'; // the song already has its own chords
- if(S.pad&&!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
- if(S.click)for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)countClick(at(b*spb),b,0.18);
+ const leadVol=o.leadVol??1,leadAudio=o.melody&&leadVol>0&&S.guide!=='tone'&&playable('melody');
+ const bandAudio=leadAudio&&hears('lead')&&S.melody.kind==='mix'; // the song already has its own chords
+ setBuses();
+ if(!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
+ for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)countClick(at(b*spb),b,0.18,bus.click);
  if(o.melody&&S.melody&&leadVol>0){
-  if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol);
-  else if(S.guide!=='off')each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle'));
+  if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol,bus.lead);
+  else each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle',bus.lead));
  }
  for(const [which,vol,type] of [['harmony',0.08,'sine'],['harmony2',0.075,'triangle']]){
   if(!o[which]||!S[which])continue;
   if(playable(which))playBuf(buffers[which],S[which].recLead);
   else each(S[which].segs,(n,t,d)=>tone(n.m,t,d,vol,type));
  }
- if(o.sugg)each(sugg,(n,t,d)=>tone(n.m,t,d,0.12*(o.suggVol??1),'sine'));
+ if(o.sugg)each(sugg,(n,t,d)=>tone(n.m,t,d,0.12*(o.suggVol??1),'sine',bus.line));
 }
 function decodeAudio(ab){return new Promise((res,rej)=>{const p=ac.decodeAudioData(ab,res,rej);if(p&&p.then)p.then(res,rej)})}
 function startRecorder(){

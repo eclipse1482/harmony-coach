@@ -89,3 +89,4 @@ label.btn.sm{display:inline-flex;align-items:center}
 @media (max-width:380px){.appbar .logo{display:none}.appbar{gap:6px}.appbar .tabs button{padding:7px 8px;font-size:13px}}
 @media (max-width:640px){.chbtns{gap:5px}#wordsBox{font-size:16px}[data-view=practice].running #wordsBox{max-height:7.4em}[data-view=practice].running.haswords #lane{height:120px}#wordsRec #wordsBox{max-height:8.6em}[data-view=edit].haswords #roll{height:clamp(190px,calc(100dvh - 520px),400px)}}
 @media (max-height:500px) and (max-width:1020px){#words{display:none}}
+.hearrow{margin:12px 0}.hearrow .toggles{flex-wrap:wrap}

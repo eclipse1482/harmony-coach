@@ -17,6 +17,8 @@ The **Learn** page explains intervals, chords and band tips, with examples to pl
 
 **Time:** each song has a time signature and a tempo, in step 1. In 6/8, 9/8 and 12/8 the tempo counts the big beats, or every eighth note if that is what your chart gives. **Tap** sets the tempo from at least four taps.
 
+**Play while I sing**, beside Record melody and on Practice, turns the chords, the click, the melody and your harmony line on or off, also while a song runs.
+
 **Playing guitar while you sing:** turn on **I'm playing guitar too** before you record. The notes are then worked out from the recording after you stop, which takes a moment. Keep the mic closer to your mouth than to the guitar: where only the guitar plays, extra notes can appear. The live note display still hears both.
 
 Set your vocal range in Settings so the harmony fits your voice.

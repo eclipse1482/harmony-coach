@@ -4,7 +4,7 @@
    few shared functions that were written for one song and four tabs. */
 
 /* ---------- song library (IndexedDB: "lib" is the list, "song:<id>" is one song, "file:<name>" is one recording) ---------- */
-const GLOBAL=['set','layers','pad','click','countIn'];
+const GLOBAL=['set','layers','pad','click','line','countIn'];
 let lib={current:null,global:null,songs:[]},saveTimer=null;
 const entry=()=>lib.songs.find(s=>s.id===lib.current)||null;
 const put=(key,val)=>withStore('readwrite',st=>st.put(val,key));

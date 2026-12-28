@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=11">
-<link rel="stylesheet" href="css/app.css?v=11">
+<link rel="stylesheet" href="css/styles.css?v=12">
+<link rel="stylesheet" href="css/app.css?v=12">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -41,6 +41,7 @@
   <div class="chips" id="prRecs"></div><p class="tiny muted" id="prKeyHint"></p>
   <div class="names"><span class="tiny muted" id="namesLbl">Show notes as</span><div class="seg" id="noteNames" role="group" aria-labelledby="namesLbl"><button data-v="abc">C D E</button><button data-v="num">1 2 3</button><button data-v="sol">Do Re Mi</button></div></div>
   <p class="tiny muted" id="namesHint" hidden></p>
+  <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog" data-hear="line">My line</button><button class="tog" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
   <p class="tiny muted" id="gtrLive" hidden>With a guitar, the live colors can be wrong. Record a take below for a review you can trust more.</p>
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
@@ -170,8 +171,8 @@
   <div class="tools">
   <div class="toggles">
    <button class="tog" id="tCount" title="One bar of clicks before recording">Count-in</button>
-   <button class="tog" id="tPad" title="Play the chords softly">Chords</button>
-   <button class="tog" id="tClick" title="Metronome click">Click</button>
+   <button class="tog" data-hear="pad" title="Play the chords softly">Chords</button>
+   <button class="tog" data-hear="click" title="Metronome click">Click</button>
   </div>
   <div class="zoom"><button class="btn icon" id="zOut" title="Zoom out">−</button><button class="btn sm" id="zFit">Fit</button><button class="btn icon" id="zIn" title="Zoom in">+</button></div>
   </div>
@@ -233,12 +234,13 @@
   <div id="findBox"><p class="muted" id="findText"></p><button class="btn primary wide" data-act="findMelody" id="findBtn">Find the melody</button><div class="tiny muted" id="findStatus" role="status"></div></div>
   <div id="srcSing">
   <ol class="how">
-   <li>Press <b>Record melody</b>. You'll get a one-bar count-in, and the chords will play softly.</li>
+   <li>Press <b>Record melody</b>. You'll get a one-bar count-in, and the chords will play softly unless you turn them off below.</li>
    <li>Sing the lead line clearly. Keep the mic meter above the white marker.</li>
    <li>Recording stops at the end of the chart, or press Stop.</li>
   </ol>
   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
   <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(your notes are worked out after you stop)</span></label>
+  <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
   <button class="btn rec wide" data-act="recMelody">● Record melody</button>
   </div>
   <div id="melSummary"></div><p class="tiny muted" id="melKey"></p>
@@ -272,26 +274,26 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=11"></script>
-<script src="js/theory.js?v=11"></script>
-<script src="js/song-analysis.js?v=11"></script>
-<script src="js/state.js?v=11"></script>
-<script src="js/storage.js?v=11"></script>
-<script src="js/keys.js?v=11"></script>
-<script src="js/audio.js?v=11"></script>
-<script src="js/analysis.js?v=11"></script>
-<script src="js/timeline.js?v=11"></script>
-<script src="js/readout.js?v=11"></script>
-<script src="js/panels.js?v=11"></script>
-<script src="js/training.js?v=11"></script>
-<script src="js/song-import.js?v=11"></script>
-<script src="js/main.js?v=11"></script>
-<script src="js/learn.js?v=11"></script>
-<script src="js/lane.js?v=11"></script>
-<script src="js/chart-text.js?v=11"></script>
-<script src="js/charts.js?v=11"></script>
-<script src="js/words.js?v=11"></script>
-<script src="js/share.js?v=11"></script>
-<script src="js/app.js?v=11"></script>
+<script src="js/meter.js?v=12"></script>
+<script src="js/theory.js?v=12"></script>
+<script src="js/song-analysis.js?v=12"></script>
+<script src="js/state.js?v=12"></script>
+<script src="js/storage.js?v=12"></script>
+<script src="js/keys.js?v=12"></script>
+<script src="js/audio.js?v=12"></script>
+<script src="js/analysis.js?v=12"></script>
+<script src="js/timeline.js?v=12"></script>
+<script src="js/readout.js?v=12"></script>
+<script src="js/panels.js?v=12"></script>
+<script src="js/training.js?v=12"></script>
+<script src="js/song-import.js?v=12"></script>
+<script src="js/main.js?v=12"></script>
+<script src="js/learn.js?v=12"></script>
+<script src="js/lane.js?v=12"></script>
+<script src="js/chart-text.js?v=12"></script>
+<script src="js/charts.js?v=12"></script>
+<script src="js/words.js?v=12"></script>
+<script src="js/share.js?v=12"></script>
+<script src="js/app.js?v=12"></script>
 </body>
 </html>

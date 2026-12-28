@@ -96,7 +96,7 @@ function init(){
    if(id==='mode'){S.mode=v;}
    else if(id==='pulse'){S.pulse=v;}
    else if(id==='part'){S.part=v;}
-   else if(id==='guide'){S.guide=v;}
+   else if(id==='guide'){S.guide=v;setBuses();}
    else if(id==='source'){S.source=v;}
    else if(id==='leadUp'){const up=v==='1';if(up!==S.leadUp){S.leadUp=up;for(const m of [S,...Object.values(S.keys)].map(x=>x.melody))if(m&&m.src!=='song')shiftTake(m,up?12:-12);if(S.melody){recompute();maybeFit()}}}
    else if(id==='songKind'||id==='songLead'){songOpt[id==='songKind'?'kind':'lead']=v;}
@@ -128,8 +128,7 @@ function init(){
  $('#tPlay').onclick=play;
  $('#tRec').onclick=()=>{if(T.mode==='rec'){stop();return}act((S.step==='harmony'||S.step==='review')&&S.melody?'recHarmony':'recMelody')};
  $('#tCount').onclick=()=>{S.countIn=!S.countIn;uiTransport();save()};
- $('#tPad').onclick=()=>{S.pad=!S.pad;uiTransport();save()};
- $('#tClick').onclick=()=>{S.click=!S.click;uiTransport();save()};
+ $$('[data-hear]').forEach(b=>b.onclick=()=>toggleHear(b.dataset.hear));
  $('#zIn').onclick=()=>zoomAt(AX+(VW-AX)/2,1.35);$('#zOut').onclick=()=>zoomAt(AX+(VW-AX)/2,1/1.35);
  $('#zFit').onclick=()=>{fitMode=true;view.start=-0.1;const d=songDur();view.pps=Math.max(12,(VW-AX-12)/d);fitMode=false};
  $('#micBtn').onclick=async()=>{await ensureMic(!!stream)};

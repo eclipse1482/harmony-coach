@@ -80,6 +80,6 @@ function uiTransport(){
  $$('[data-act="train"]').forEach(b=>b.textContent=T.mode==='train'?'■ Stop':'▶ Start practicing');
  $$('[data-act="practice"]').forEach(b=>b.textContent=T.mode==='practice'?'■ Stop practice':'🎧 Practice live (no recording)');
  $$('[data-act="hearSugg"]').forEach(b=>{b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear the suggested harmony';b.disabled=!sugg.length});
- $('#tCount').classList.toggle('on',S.countIn);$('#tPad').classList.toggle('on',S.pad);$('#tClick').classList.toggle('on',S.click);
+ $('#tCount').classList.toggle('on',S.countIn);$$('[data-hear]').forEach(b=>{const k=b.dataset.hear,on=!!(k==='line'?S.line:hears(k));b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
  $('#empty').style.display=(!S.melody&&!T.mode)?'':'none';
 }
