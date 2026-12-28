@@ -14,13 +14,15 @@ function tick(){
   playhead=Math.max(T.from,songPos(now));
   if(rec&&now>=T.t0){const t=songPos(now-S.set.offsetMs/1000);if(t>=T.from)rec.samples.push({t:+t.toFixed(3),m:live.m==null?null:+live.m.toFixed(2)})}
   const cd=$('#countdown');
-  if(now<T.t0&&T.ci){const spb=60/S.bpm/T.rate,all=Math.round(T.ci/spb),n=Math.max(0,all-Math.ceil((T.t0-now)/spb-1e-3));$('#cdNum').textContent=n%S.bpb+1;$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
+  if(now<T.t0&&T.ci){$('#cdNum').textContent=countNow();$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
   if(now-T.t0>(T.to-T.from)/T.rate+0.25){playhead=T.to;if(T.mode==='train')nextPass();else stop()}
   if(follow){const w=(VW-AX)/view.pps,x=playhead-view.start;if(x>w*0.7||x<0)view.start=clampView(playhead-w*0.3)}
  }
  draw();
  if(++frame%4===0)readout();
 }
+/* The count of the bar during a count-in. */
+function countNow(){const spb=60/S.bpm/T.rate,all=Math.round(T.ci/spb);return Math.max(0,all-Math.ceil((T.t0-ac.currentTime)/spb-1e-3))%S.bpb+1}
 function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
 function readout(){
  const lv=live.m;

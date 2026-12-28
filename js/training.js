@@ -53,16 +53,16 @@ const moveSize=d=>{d=Math.abs(d);return d<=2?'step':d<=4?'small jump':d<=12?'big
 let passes=[];
 const barSec=()=>60/S.bpm*S.bpb,totalBars=()=>Math.round(songBeats()/S.bpb);
 function trainRange(){const n=totalBars(),from=Math.min(S.train.from,n),to=S.train.to?Math.max(from,Math.min(S.train.to,n)):n;return {from,to}}
-function startTrain(){passes=[];return runPass()}
-function runPass(){
+function startTrain(o){passes=[];return runPass(o)}
+function runPass(o){
  const r=trainRange(),st=STAGES[S.train.stage];
  renderTrain();
- return startTransport('train',{from:(r.from-1)*barSec(),to:r.to*barSec(),rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line});
+ return startTransport('train',{from:(r.from-1)*barSec(),to:r.to*barSec(),rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line,...o});
 }
 function nextPass(){
  const p=scorePass(rec?rec.samples:[],sugg,S.melody.segs,T.from,T.to);p.stage=S.train.stage;passes.push(p);
  if(S.train.auto&&p.enough&&p.on>=PASS_MARK&&S.train.stage<STAGES.length-1){S.train.stage++;save()}
- runPass();
+ runPass({count:T.count});
 }
 function renderTrain(){
  const r=trainRange(),n=totalBars(),opt=Array.from({length:n},(_,i)=>`<option value="${i+1}">Bar ${i+1}</option>`).join('');

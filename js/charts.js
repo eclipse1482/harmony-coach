@@ -4,7 +4,6 @@
 const CHART_SIZE='harmonyCoach.chartSize';
 let charts=new Map(); // id -> {id,changedAt,dirty,data:{title,text,key,to}}, data is null for a deleted chart that still has to be sent
 let chOpen=null,chDraft=null,chReady=null;
-let chAwake=null;
 
 const chartKey=id=>'chart:'+id;
 const chartById=id=>{const c=charts.get(id);return c&&c.data?c:null};
@@ -82,14 +81,6 @@ function stepChartKey(by){
  const list=CHART_KEYS[isMinorKey(c.data.key)?'minor':'major'];
  setChartKey(list.find(k=>pcOf(k)===mod(pcOf(c.data.to)+by,12)));
 }
-/* Keeps the screen on while a chart is open. Browsers allow it only at an https address. */
-async function keepAwake(on){
- try{
-  if(on&&!chAwake&&navigator.wakeLock&&!document.hidden){const w=chAwake=await navigator.wakeLock.request('screen');w.addEventListener('release',()=>{if(chAwake===w)chAwake=null})}
-  else if(!on&&chAwake){const w=chAwake;chAwake=null;await w.release()}
- }catch(e){chAwake=null}
-}
-
 /* ---------- adding and editing ---------- */
 function editChart(id){
  if(!chDraft||chDraft.id!==id){
@@ -185,12 +176,11 @@ async function showCharts(hash){
  let mode={chart:'show','chart-edit':'edit'}[page]||'list';
  if((mode==='show'&&!chartById(id))||(mode==='edit'&&!/^[0-9a-f]{32}$/.test(id||''))){location.replace('#charts');return}
  $('#viewCharts').dataset.mode=mode;chOpen=mode==='show'?id:null;
- keepAwake(mode==='show');
  if(mode==='show')renderChart();else if(mode==='edit')editChart(id);else{$('#chFind').value='';renderChartList();renderShare()}
  document.body.style.setProperty('--barh',$('.appbar').offsetHeight+'px');
  scrollTo(0,0);
 }
-function leaveCharts(){keepAwake(false)}
+function leaveCharts(){chOpen=null}
 function wireCharts(){
  chReady=loadCharts();
  $('#chAdd').onclick=()=>{if(chDraft&&chDraft.isNew&&chDraft.changed)go('chart-edit/'+chDraft.id);else go('chart-edit/'+newId())};
@@ -218,5 +208,4 @@ function wireCharts(){
  $('#chFile').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)importChart(f)};
  $('#chDone').onclick=saveChart;
  $('#chCancel').onclick=()=>{const {id,isNew,changed}=chDraft;if(changed&&!confirm('Leave without saving your changes?'))return;chDraft=null;location.replace(isNew?'#charts':'#chart/'+id)};
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&screenName()==='charts'&&chOpen)keepAwake(true)});
 }

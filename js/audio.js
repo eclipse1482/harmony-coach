@@ -1,6 +1,6 @@
 'use strict';
 /* ---------- audio engine ---------- */
-let ac=null,master=null,padBus=null,stream=null,srcNode=null,analyser=null,tbuf=null,dec=null,yd=null,mediaRec=null,scheduled=[],wakeLock=null;
+let ac=null,master=null,padBus=null,stream=null,srcNode=null,analyser=null,tbuf=null,dec=null,yd=null,mediaRec=null,scheduled=[];
 const bus={}; // one volume each for the chords, click, harmony line and melody, so they can be turned off while a song runs
 const T={mode:null,t0:0,from:0,to:0,rate:1};
 const songPos=now=>T.from+(now-T.t0)*T.rate; // audio clock -> seconds into the song
@@ -72,7 +72,7 @@ function padChord(c,t,dur){
 }
 function playBuf(b,lead,vol=1,dest=master){
  const src=ac.createBufferSource(),g=ac.createGain();g.gain.value=vol;src.buffer=b;src.connect(g);g.connect(dest);
- let when=T.t0,off=T.from+(lead||0),len=T.to-T.from;
+ let when=T.t0,off=T.from+(lead||0),len=T.to-T.from;const late=ac.currentTime+0.01-when;if(late>0){when+=late;off+=late;len-=late} // started at the press, a moment ago
  if(off<0){when-=off;len+=off;off=0}
  if(off<b.duration&&len>0){src.start(when,off,len);track(src)}
 }
@@ -115,22 +115,23 @@ async function startTransport(mode,o={}){
  const spb=60/S.bpm,dur=songDur();
  const from=o.from??(mode==='play'?(playhead>=dur-0.05?0:playhead):0);
  T.rate=o.rate||1;T.from=from;T.to=o.to??dur;T.mode=mode;
- const beat=spb/T.rate,counts=mode!=='play'&&S.countIn?S.bpb*countInBars(S.bpb*beat):0,ci=counts*beat,t0=ac.currentTime+0.12;
+ const beat=spb/T.rate,counts=o.count?S.bpb:0,ci=counts*beat,t0=o.at??ac.currentTime+0.12;
+ T.count=!!o.count;
  T.t0=t0+ci;T.ci=ci;
  for(let b=0;b<counts;b++)countClick(t0+b*beat,b,0.3);
  scheduleSong(o);
- if(mode==='rec'){rec={which:o.which,samples:[]};const rs=startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
+ if(mode==='rec'){rec={which:o.which,samples:[]};const rs=o.armed??startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
  else if(mode==='train')rec={which:'train',samples:[]};
  playhead=from;follow=true;
  if(from===0)view.start=clampView(-0.1);
- wake();uiTransport();
+ uiTransport();
 }
 function stop(restarting){
  scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[];
  const was=T.mode;T.mode=null;$('#countdown').classList.remove('on');
- if(was==='rec'&&rec)finishRec();
+ if(was==='rec'&&rec){closeSing(true);finishRec()}
  if(was==='train')rec=null;
- playhead=Math.min(playhead,songDur());unwake();if(!restarting)uiTransport();
+ playhead=Math.min(playhead,songDur());if(!restarting)uiTransport();
 }
 function finishRec(){
  const r=rec,mr=mediaRec;rec=null;mediaRec=null;
@@ -179,5 +180,3 @@ function keepTake(r,samples,segs){
  else if(r.which==='harmony'){toast('Harmony 1 captured. Add Harmony 2 for another idea or a three-part voicing.','ok');setStep('harmony')}else{toast('Harmony 2 captured. Compare the two harmony lines or hear all three voices together.','ok');setStep('review')}
  return take;
 }
-async function wake(){try{if(navigator.wakeLock)wakeLock=await navigator.wakeLock.request('screen')}catch(e){}}
-function unwake(){try{wakeLock&&wakeLock.release()}catch(e){}wakeLock=null}

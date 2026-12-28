@@ -2,9 +2,9 @@
 /* ---------- actions ---------- */
 function act(a){
  if(T.mode==='rec'&&a!=='demo'){stop();return}
- if(a==='recMelody')startTransport('rec',{which:'melody'});
- else if(a==='recHarmony'){if(!S.set.speaker&&S.guide!=='off'&&!sessionStorage.getItem('hcTip')){sessionStorage.setItem('hcTip','1');toast('Tip: headphones keep playback out of your mic. No headphones? Turn on Speaker mode in ⚙ Settings.')}startTransport('rec',{which:'harmony',melody:true})}
- else if(a==='recHarmony2'){startTransport('rec',{which:'harmony2',melody:true,harmony:!!S.harmony})}
+ if(a==='recMelody')openSing('melody');
+ else if(a==='recHarmony')openSing('harmony');
+ else if(a==='recHarmony2')openSing('harmony2');
  else if(a==='practice'){if(T.mode==='practice')stop();else startTransport('practice',{melody:true})}
  else if(a==='hearSugg'){if(T.mode==='play'&&T.sugg){stop();return}playhead=0;startTransport('play',{melody:true,sugg:true}).then(()=>{T.sugg=true;uiTransport()})}
  else if(a==='playBoth'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
@@ -58,8 +58,15 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
+ $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
+}
+
+/* Start at the press, or after one bar of clicks. */
+const countFirst=()=>S.set.startOn==='bar';
+function syncStart(){
+ $$('.startOn button').forEach(b=>{const on=(b.dataset.v==='bar')===countFirst();b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});
+ $('#singHint').textContent=countFirst()?'One bar of clicks first':'Press on beat 1';
 }
 
 /* ---------- fixing melody notes ---------- */
@@ -92,6 +99,7 @@ function init(){
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
   if(b.dataset.ch){appendChord(b.dataset.ch);return}
   if(b.dataset.pre){const t=b.dataset.pre.split(' ').map(n=>parseChord(n).name).join(' | ');setProg(t);return}
+  if(b.closest('.startOn')){S.set.startOn=b.dataset.v;syncStart();save();return}
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
    const id=b.parentElement.id,v=b.dataset.v;
    if(id==='mode'){S.mode=v;}
@@ -129,7 +137,6 @@ function init(){
  $('#tHome').onclick=()=>{if(T.mode)stop();playhead=0;view.start=clampView(-0.1);follow=true};
  $('#tPlay').onclick=play;
  $('#tRec').onclick=()=>{if(T.mode==='rec'){stop();return}act((S.step==='harmony'||S.step==='review')&&S.melody?'recHarmony':'recMelody')};
- $('#tCount').onclick=()=>{S.countIn=!S.countIn;uiTransport();save()};
  $$('[data-hear]').forEach(b=>b.onclick=()=>toggleHear(b.dataset.hear));
  $('#zIn').onclick=()=>zoomAt(AX+(VW-AX)/2,1.35);$('#zOut').onclick=()=>zoomAt(AX+(VW-AX)/2,1/1.35);
  $('#zFit').onclick=()=>{fitMode=true;view.start=-0.1;const d=songDur();view.pps=Math.max(12,(VW-AX-12)/d);fitMode=false};
@@ -155,7 +162,7 @@ function init(){
  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!T.mode){const x=e.clientX-cv.getBoundingClientRect().left;if(x>AX&&!pickNote(x,e.clientY-cv.getBoundingClientRect().top)){const spb=60/S.bpm;playhead=Math.max(0,Math.min(songDur(),Math.round(tOf(x)/spb)*spb))}}drag=null});
  cv.addEventListener('pointercancel',()=>drag=null);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(e.offsetX,e.deltaY<0?1.15:1/1.15)}else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();view.start=clampView(view.start+(e.deltaX||e.deltaY)/view.pps);follow=false;fitMode=false}},{passive:false});
- document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open)return;if(e.code==='Space'){e.preventDefault();play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
+ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen())return;if(e.code==='Space'){e.preventDefault();play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
  new ResizeObserver(()=>resize()).observe(cv);
  wireSongImport();wireTrain();
  $('#myLow').onchange=e=>setMyRange(+e.target.value,Math.max(+e.target.value+7,S.set.myHigh));
