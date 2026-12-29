@@ -46,7 +46,7 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margi
 #prPos::-webkit-slider-thumb,.posbar::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;background:#fff;border:0}#prPos::-moz-range-thumb,.posbar::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:#fff;border:0}
 #wordsHere #words{margin:0 0 8px;border:0;padding:0}#wordsHere .chl{cursor:pointer}#wordsHere #wordsBox{max-height:clamp(4.6em,calc(100dvh - 690px),300px)}#hearLine{margin-top:12px}#goBtn small{display:block;font-size:13px;font-weight:600}
 @media (min-width:1021px){.gobar{position:sticky;bottom:0;z-index:25;background:var(--bg);padding:10px 0 2px}.gobar .btn{margin:0}#laneHere #lane{height:clamp(130px,20vh,230px)}}
-#optBox>summary,#takeBox>summary{padding:2px 0}#optSum{font-weight:500;margin-left:6px}#optBox .seg{flex-wrap:nowrap}
+#optBox>summary{padding:2px 0}#optSum{font-weight:500;margin-left:6px}#optBox .seg{flex-wrap:nowrap}
 .gobar .btn{width:100%;font-size:18px;padding:14px;margin-bottom:12px}
 [data-view=edit]:not([data-step=melody]) #tRec{display:none}
 .chlist,.chshow,.chedit{display:none}[data-mode=list] .chlist,[data-mode=show] .chshow,[data-mode=edit] .chedit{display:block}
@@ -91,7 +91,6 @@ label.btn.sm{display:inline-flex;align-items:center}
 @media (max-width:640px){.chkey .lbl{display:none}.chbar{gap:8px 6px;padding:8px}.chkey,.chsize{gap:5px}.chkey select{min-width:66px;padding:9px 4px}.chbar .btn.sm{padding:6px 9px}}
 @media (max-width:380px){.appbar .logo{display:none}.appbar{gap:6px}.appbar .tabs button{padding:7px 8px;font-size:13px}}
 @media (max-width:640px){.chbtns{gap:5px}#wordsBox{font-size:16px}[data-view=practice].running #wordsBox{max-height:7.4em}#wordsRec #wordsBox{max-height:8.6em}[data-view=edit].haswords #roll{height:clamp(190px,calc(100dvh - 520px),400px)}}
-@media (max-height:500px) and (max-width:1020px){#words{display:none}}
 .hearrow{margin:12px 0}.hearrow .toggles{flex-wrap:wrap}
 .lengroup{margin:10px 0}.lengroup .bn{font-size:11.5px;color:var(--mu);font-weight:700;margin-bottom:4px}.lens{display:flex;flex-wrap:wrap;gap:5px}#progPreview{margin:6px 0 16px}#lenHint{margin:6px 0 0}
 .lenchip{border:1px solid var(--bd);background:var(--s2);color:#67e8f9;border-radius:9px;padding:6px 9px;font-weight:800;font-size:14px;min-height:38px;cursor:pointer}.lenchip small{color:var(--mu);margin-left:6px;font-weight:700}.lenchip.on{border-color:var(--acc);background:#123a44}
@@ -173,3 +172,62 @@ label.btn.sm{display:inline-flex;align-items:center}
 [data-view=edit] .level .micbar .btn{display:none}
 @media (max-width:640px){.songcard .songgo{gap:6px}.songgo .btn.sm{padding:6px 7px;font-size:13px}}
 .notekey{display:grid;gap:5px;margin:0 0 10px;color:#b6c6de}.notekey i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:8px;vertical-align:-1px;background:var(--mu)}
+
+/* Wide screens and phones held sideways: words and chords on the left at full height, everything else beside them. */
+@media (min-width:900px) and (orientation:landscape),(orientation:landscape) and (max-height:560px){
+ .haswords[data-view=practice] #viewPractice{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);grid-template-rows:repeat(18,auto) 1fr;column-gap:16px;max-width:1400px;padding-top:0;padding-bottom:0}
+ .haswords[data-view=practice] #prBody:not([hidden]),.haswords[data-view=practice] .coach{display:contents}
+ .haswords[data-view=practice] #viewPractice>*,.haswords[data-view=practice] #prBody>*,.haswords[data-view=practice] .coach>*{grid-column:2;min-width:0}
+ .haswords[data-view=practice] #viewPractice .viewhead{margin:10px 0 8px}
+ .haswords[data-view=practice] #viewPractice>.viewhead{grid-row:1}.haswords[data-view=practice] #prEmpty{grid-row:2}.haswords[data-view=practice] #prBody>.fitNote{grid-row:3}.haswords[data-view=practice] #prBody>#bleedNote{grid-row:4}.haswords[data-view=practice] .coachrow{grid-row:5}.haswords[data-view=practice] #coNext{grid-row:6}.haswords[data-view=practice] #laneHere{grid-row:7}.haswords[data-view=practice] #coSay{grid-row:8}.haswords[data-view=practice] .coach .pos{grid-row:9}.haswords[data-view=practice] #wordsAddHere{grid-row:10}.haswords[data-view=practice] #trResult{grid-row:11}.haswords[data-view=practice] #hearLine{grid-row:12}.haswords[data-view=practice] #partBox{grid-row:13}.haswords[data-view=practice] #optBox{grid-row:14}.haswords[data-view=practice] #takeBox{grid-row:15}.haswords[data-view=practice] #detailsBtn{grid-row:16}
+ .haswords[data-view=practice] #viewPractice #wordsHere{grid-column:1;grid-row:1/-1;position:sticky;top:var(--barh,60px);height:calc(100dvh - var(--barh,60px));align-self:start;padding:8px 0}
+ [data-view=practice] #wordsHere #words{height:100%;margin:0;padding:8px 12px;border:1px solid var(--bd);border-radius:14px;background:var(--s1);display:flex;flex-direction:column}[data-view=practice] #wordsHere #words[hidden]{display:none}
+ .haswords[data-view=practice] #wordsHere #wordsBox,.haswords[data-view=practice].running #wordsHere #wordsBox{max-height:none;flex:1;min-height:0;font-size:18px}
+ .haswords[data-view=practice] .coachrow{border:2px solid var(--c);border-radius:14px;padding:4px;background:var(--s1)}
+ .haswords .coach[data-state=good] .coachrow{background:#0f2f2a}.haswords .coach[data-state=melody] .coachrow{background:#35172a}
+ .haswords[data-view=practice] #viewPractice .gobar{grid-column:2;grid-row:1/-1;align-self:end;position:sticky;left:auto;right:auto;bottom:0;padding:8px 0;border:0;background:var(--bg)}
+ .haswords[data-view=practice] #detailsBtn{margin-bottom:84px}
+ .haswords[data-view=practice] .gobar .startOn{flex:0 0 132px;flex-direction:column}.haswords[data-view=practice] .gobar .startOn button{font-size:14px;padding:3px 6px;min-height:28px}.gobar #goBtn{min-width:0}
+}
+@media (min-width:900px) and (orientation:landscape) and (min-height:561px){
+ .haswords[data-view=practice] #laneHere #lane,.haswords[data-view=practice].running #laneHere #lane{height:clamp(130px,calc(100dvh - 470px),340px)}
+ .haswords[data-view=practice] #wordsHere #wordsBox,.haswords[data-view=practice].running #wordsHere #wordsBox{font-size:22px}
+}
+@media (orientation:landscape) and (max-height:560px){
+ .appbar{padding-top:4px;padding-bottom:4px}
+ .haswords[data-view=practice] #viewPractice .viewhead{margin:4px 0}.haswords[data-view=practice] #prMeta,.haswords[data-view=practice]:not(.running) #coSay{display:none}
+ .haswords[data-view=practice] #viewPractice .songPick{font-size:16px;margin:0;padding:4px 6px}
+ .haswords[data-view=practice] #viewPractice #wordsHere{padding:4px 0}
+ .haswords[data-view=practice] .coach .note{font-size:28px;line-height:1.15}.haswords[data-view=practice] .coachrow{margin-top:4px;padding:2px}.haswords[data-view=practice] .tile{padding:1px 2px}
+ .haswords[data-view=practice] #laneHere #lane{height:clamp(56px,calc(100dvh - 312px),200px);min-height:0}.haswords[data-view=practice].running #laneHere #lane{height:clamp(70px,calc(100dvh - 226px),240px)}
+ .haswords[data-view=practice] .gobar .btn{margin:0;padding:8px}.haswords[data-view=practice] #viewPractice .gobar{padding:4px 0 6px}
+ .haswords[data-view=practice] .gobar .startOn{flex:0 0 102px;flex-direction:column}.haswords[data-view=practice] .gobar .startOn button{font-size:11.5px;padding:2px 4px;min-height:24px}
+ /* Melody: the words first, the recording panel beside them */
+ .haswords[data-view=edit][data-step=melody] .layout{grid-template-columns:minmax(0,1.3fr) minmax(290px,1fr);align-items:start}
+ .haswords[data-view=edit][data-step=melody] .panel{order:1}.haswords[data-view=edit][data-step=melody] #wordsRec{order:-1}
+ /* the recording screen */
+ #sing{grid-template:auto auto 1fr/minmax(0,1.3fr) minmax(290px,1fr);gap:5px 14px;padding-top:max(6px,env(safe-area-inset-top));padding-bottom:max(6px,env(safe-area-inset-bottom))}
+ #sing:has(#words:not([hidden])) header,#sing:has(#words:not([hidden])) .prog{grid-column:2}#wordsSing{grid-area:1/1/-1/2;min-height:0}
+ #sing header .btn{min-height:34px;padding:4px 10px}.singside{gap:5px;justify-content:flex-start}
+ #sing:not([data-state=ready]) .micbar:not([data-state=dead]):not([data-state=off]){display:none}
+ #sing .sgchord,#sing .sgvoice{padding:4px 10px}#sing .next{margin:0 0 4px}#laneSing #lane{height:clamp(56px,calc(100dvh - 268px),200px)!important}.singgo{margin-top:auto}
+}
+/* the small Record button beside Start */
+.gobar .btn.recmini{flex:0 0 62px;width:62px;max-width:none;margin:0;padding:4px 2px;font-size:12px;line-height:1.35}.recmini i{display:block;font-style:normal;color:#f43f5e;font-size:15px}.recmini[hidden]{display:none}
+#rcReview{scroll-margin-top:calc(var(--barh,60px) + 10px)}#rcReview h2{margin-top:0}
+@media (max-width:640px),(orientation:landscape) and (max-height:560px){.gobar #goBtn{padding-left:4px;padding-right:4px}}
+@media (max-width:400px),(orientation:landscape) and (max-height:560px) and (max-width:800px){.gobar{gap:6px}.gobar .btn.micmini,.gobar .btn.recmini{flex-basis:54px;width:54px;font-size:11px}.gobar .startOn{flex-basis:98px}.gobar .startOn button{font-size:11.5px;padding:2px}}
+@media (orientation:landscape) and (max-height:560px){
+ .haswords[data-view=edit][data-step=melody] #workHead{grid-column:2;grid-row:1;margin:0;order:0}.haswords[data-view=edit][data-step=melody] #mlMeta{display:none}.haswords[data-view=edit][data-step=melody] #workHead .songPick{font-size:16px;margin:0;padding:4px 6px}
+ .haswords[data-view=edit][data-step=melody] .layout{grid-template-rows:auto 1fr;padding-top:4px;gap:4px 14px}
+ .haswords[data-view=edit][data-step=melody] .stage{grid-column:1;grid-row:1/-1;padding:0}.haswords[data-view=edit][data-step=melody] .panel{grid-column:2;grid-row:2}
+ .haswords[data-view=edit][data-step=melody] #wordsRec #words{height:calc(100dvh - var(--barh,60px) - 8px);display:flex;flex-direction:column}.haswords[data-view=edit][data-step=melody] #wordsRec #words[hidden]{display:none}
+ .haswords[data-view=edit][data-step=melody] #wordsRec #wordsBox{max-height:none;flex:1;min-height:0;font-size:18px}
+ .haswords[data-view=edit][data-step=melody] .transport{left:auto;right:0;width:calc(43.5% + 4px);min-width:298px;padding:5px 12px;border-left:1px solid var(--bd)}.haswords[data-view=edit][data-step=melody] .transport .time{display:none}
+}
+@media (min-width:641px) and (max-width:800px){.brand>div:last-child{display:none}}
+@media (orientation:landscape) and (max-height:560px){
+ .haswords[data-view=practice] #viewPractice .gobar #goBtn{padding:4px}.singgo{position:sticky;bottom:0;background:var(--bg);z-index:2}
+}
+@media (orientation:landscape) and (max-height:560px) and (max-width:800px){.haswords[data-view=practice] #viewPractice .gobar #goBtn{font-size:15px}.haswords[data-view=practice] #viewPractice .gobar .startOn{flex-basis:90px}.haswords[data-view=practice] #viewPractice .gobar .startOn button{font-size:11px;padding:2px}.haswords[data-view=practice] #coNext{font-size:13px}}
+@media (orientation:landscape) and (max-height:560px) and (max-width:1020px),(min-width:900px) and (max-width:1020px) and (orientation:landscape){.haswords[data-view=practice].running #viewPractice #wordsHere{top:0;height:100dvh}}

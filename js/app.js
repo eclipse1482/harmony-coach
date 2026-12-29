@@ -114,8 +114,8 @@ function show(){
 }
 setStep=function(s){
  if(screenName()==='edit'){renderPanels();followWords(true);save()} // stay, to listen to it first
- else if(screenName()==='recordings'){renderRecs();save();toast('Recording saved.','ok')}
- else if(S.harmony){toast('Take saved. Your review is ready.','ok');$('#takeBox').open=true;$('#takeBox').scrollIntoView({block:'start'});save()}
+ else if(sing.which==='melody'){renderRecs();save();toast('Recording saved.','ok')}
+ else{save();recs.on=null;recs.at=0;if(screenName()==='recordings')renderRecs();else go('recordings');showReview();toast('Recording saved. Here is your review.','ok')} // a harmony, from Harmony or Recordings
 };
 const goStep=s=>go(s==='song'?'edit':s==='melody'?'melody':'practice');
 /* The song's name on Melody and Harmony is also where you pick another one. */
@@ -184,11 +184,10 @@ function renderPractice(){
  const whole=r.from===1&&r.to===totalBars();
  $('#optSum').textContent=`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;
  renderGo();
- $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':isOwn(S.harmony)?'● Record another take':'● Record a take';
- $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
+ $('#takeBtn').hidden=!!T.mode;
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
  $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
- renderBleed();renderKeys();renderWords();renderQuickReview();renderCoach();
+ renderBleed();renderKeys();renderWords();renderCoach();
 }
 /* The key you sing in, and which keys already have recordings. */
 function renderKeys(){
@@ -201,9 +200,11 @@ function renderKeys(){
  setHTML($('#prKeyHint'),moved?`The melody was recorded in ${keyLabel(m.moved)}, so in ${here} you hear guide tones. <button class="linkbtn" id="recHere">${m.src==='song'?'Add':'Record'} the melody in ${here}</button>`:'');
 }
 function renderQuickReview(){
- const a=isOwn(S.harmony)&&analysis;if(!a){setHTML($('#quickReview'),'');return}
+ const a=isOwn(S.harmony)&&analysis;$('#rcReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
+ $('#rvTitle').textContent=`Review of your harmony in ${keyLabel(S.key)}`;
+ if(!a){setHTML($('#quickReview'),'');return}
  const p=x=>x==null?'—':Math.round(x*100)+'%',box=(l,v,d)=>`<div class="stat"><div class="lbl">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
- setHTML($('#quickReview'),`<div class="stats">${box('Off the melody',p(a.indep),'Time on a note of your own')}${box('Fits the chords',p(a.chordPct),'Time on a chord note')}</div><ul class="tips">${coaching(a).slice(0,3).map(t=>`<li class="${t.k}">${t.t.replace('Loop those bars in <b>Hold your line</b>','Loop those bars in <b>Practice settings</b>').replace('step 1 of Hold your line','step 1 in Practice settings')}</li>`).join('')}</ul><div class="btnrow"><button class="btn sm" data-act="playH1">▶ Hear my take with the lead</button></div>`);
+ setHTML($('#quickReview'),`<div class="stats">${box('Off the melody',p(a.indep),'Time on a note of your own')}${box('Fits the chords',p(a.chordPct),'Time on a chord note')}</div><ul class="tips">${coaching(a).slice(0,3).map(t=>`<li class="${t.k}">${t.t.replace('Loop those bars in <b>Hold your line</b>','Loop those bars in <b>Practice settings</b> on Harmony').replace('step 1 of Hold your line','step 1 in Practice settings on Harmony')}</li>`).join('')}</ul>`);
 }
 const baseUi=uiTransport,baseReadout=readout,baseTrain=renderTrain,basePanels=renderPanels,baseSource=renderSource,baseNext=nextPass,baseOpen=openSong,baseStatus=songStatus,baseFind=findMelody;
 uiTransport=function(){
@@ -275,7 +276,7 @@ async function start(){
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
  $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&micOn()){e.preventDefault();startTrain({at:pressedAt(e),count:countHere()});sing.pressed=true}};
  $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countHere()})};
- $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
+ $('#takeBtn').onclick=()=>act('recHarmony');
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
  $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();

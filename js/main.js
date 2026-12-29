@@ -115,8 +115,6 @@ function init(){
    else if(id==='trainStage'){if(T.mode)stop();S.train.stage=+v;}
    recompute();if(fitMode)fitView();save();return;
   }
-  if(b.id==='delHar'){if(confirm('Delete Harmony 1? Harmony 2 will be kept.')){S.harmony=null;setBuffer('harmony',null);recompute();save();toast(S.harmony2?'Harmony 1 deleted. Harmony 2 is still available as an independent harmony line.':'Harmony 1 deleted.','ok')}}
-  if(b.id==='delHar2'){if(confirm('Delete Harmony 2?')){S.harmony2=null;setBuffer('harmony2',null);recompute();save()}}
  });
  $('#key').onchange=e=>setKey(+e.target.value,true);
  $('#bpm').onchange=e=>setBpm(e.target.value);
