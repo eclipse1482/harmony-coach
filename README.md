@@ -14,6 +14,8 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
    Drag the notes, or the slider under them, to go anywhere in the song. Tap a note to hear it, or a line of the words to go there. **Pause** keeps your place and **Start here** goes on from it, always after one bar of clicks. A pass that starts partway is scored, but does not move you up a step. The steps, bars, speed, sound, key and note names are in **Practice settings**.
 3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
+**Recordings**, on a song's card and on Practice, lists every melody and harmony of the song by key. Tick the ones to hear together, set how loud each one is, and see their notes over each other. You can also record one again or delete it.
+
 The **Learn** page explains intervals, chords and band tips, with examples to play.
 
 **Time:** each song has a time signature and a tempo, in step 1. In 6/8, 9/8 and 12/8 the tempo counts the big beats, or every eighth note if that is what your chart gives. **Tap** sets the tempo from at least four taps.
@@ -77,6 +79,7 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/practice.js` | Moving through the song on Practice: drag, tap, pause and go on |
 | `js/voice.js` | Calms the live picture of the voice, without touching what is saved |
 | `js/sound.js` | Listening level of a recording, and a check for gaps in the sound |
+| `js/recordings.js` | Every recording of a song in one place |
 | `js/range.js` | Finds the singer's range from held notes |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
 | `js/lengths.js` | Guesses how many bars each chord lasts |

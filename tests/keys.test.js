@@ -1,7 +1,7 @@
 'use strict';
 const test=require('node:test'),assert=require('node:assert'),fs=require('fs'),path=require('path'),vm=require('vm');
-globalThis.TAKES=['melody','harmony','harmony2'];
-for(const f of ['meter','theory','keys'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
+globalThis.draw=()=>{};globalThis.TAKES=['melody','harmony','harmony2'];
+for(const f of ['meter','theory','keys','recordings'])vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js',f+'.js'),'utf8'),{filename:f+'.js'});
 const take=(m,o={})=>({segs:[{s:0,e:1,m}],samples:[{t:0,m},{t:1,m:null}],shift:0,...o});
 const note=t=>t&&t.segs[0].m;
 
@@ -32,4 +32,16 @@ test('songs from before keys were saved are worked out',()=>{
  const moved={key:9,melody:take(69,{shift:2}),harmony:null,harmony2:null};
  addKeys(moved);assert.equal(moved.melody.moved,7);assert.equal(note(moved.keys[7].melody),67);assert.equal(moved.keys[7].melody.shift,0);
  switchKey(moved,7);assert.equal(note(moved.melody),67);
+});
+test('deleting a recording leaves the other keys alone and lets them stand in',()=>{
+ const make=()=>{const st={key:7,keys:{},melody:take(67,{key:7}),harmony:take(64,{key:7}),harmony2:null};switchKey(st,9);st.harmony=take(60,{key:9});return st};
+ let st=make();deleteTake(st,9,'harmony'); // the one in use: G stands in, two half steps up
+ assert.equal(note(st.harmony),66);assert.equal(st.harmony.moved,7);assert.deepEqual(recordedKeys(st),[{key:7,takes:['melody','harmony']}]);
+ st=make();deleteTake(st,7,'harmony');assert.equal(note(st.harmony),60);assert.deepEqual(recordedKeys(st),[{key:7,takes:['melody']},{key:9,takes:['harmony']}]);
+ deleteTake(st,7,'melody');assert.equal(st.melody,null);assert.deepEqual(recordedKeys(st),[{key:9,takes:['harmony']}]);
+});
+test('the side a harmony was sung on comes from its notes',()=>{
+ const mel={segs:[{s:0,e:2,m:60},{s:2,e:4,m:62}]},h=(a,b)=>({segs:[{s:0,e:2,m:a},{s:2,e:4,m:b}]});
+ assert.equal(clash({bpm:72,of:'a'},{bpm:72,of:'a'}),'');assert.match(clash({bpm:72},{bpm:80}),/tempo/);assert.match(clash({bpm:72,of:'a'},{bpm:72,of:'b'}),/part/);assert.equal(clash({bpm:72},{bpm:72,of:'b'}),'');
+ assert.equal(sungSide(h(57,59),mel),'below the melody');assert.equal(sungSide(h(64,65),mel),'above the melody');assert.equal(sungSide(h(64,59),mel),'above and below the melody');assert.equal(sungSide(h(64,59),null),'');
 });
