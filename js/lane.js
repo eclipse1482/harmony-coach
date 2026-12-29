@@ -18,9 +18,9 @@ function laneFit(p){
  return {mel,up,lo,hi};
 }
 function coachVoice(p,f){
- if(live.m==null)return null;
+ if(live.m==null){if(!T.mode)lane.octave=null;return null}
  const n=p.now||p.next,m=n&&overlapSeg(f.mel,n);
- return voiceSpot(live.m,n?n.m:null,m?m.m+f.up:null,f.lo,f.hi);
+ const at=voiceSpot(live.m,n?n.m:null,m?m.m+f.up:null,f.lo,f.hi,lane.octave);lane.octave=Math.round((at-live.m)/12)*12;return at;
 }
 function drawLane(){
  const el=$('#lane'),W=el.clientWidth,H=el.clientHeight;if(!W||!H)return;

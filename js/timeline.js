@@ -107,7 +107,7 @@ function draw(){
   H2.forEach(sg=>noteBar(sg.s,sg.e,sg.m,{fill:'#a78bfae8',stroke:'#ddd6fe',lw:1,label:'H2 '+noteName(sg.m),lc:'#160d32'}));
  }
  // in-progress recording
- if(rec&&rec.samples.length)traceLine(rec.samples,rec.which==='melody'?'#f1f5f9':rec.which==='harmony2'?'#a78bfa':'#fbbf24',3,0.95);
+ if(rec&&rec.shown)traceLine(rec.shown,rec.which==='melody'?'#f1f5f9':rec.which==='harmony2'?'#a78bfa':'#fbbf24',3,0.95);
  // bars outside the practice loop
  if(T.mode==='train'){g.fillStyle='#05090faa';const a=xOf(T.from),b=xOf(T.to);if(a>AX)g.fillRect(AX,HEAD,a-AX,PH+STRIP);if(b<VW)g.fillRect(Math.max(AX,b),HEAD,VW,PH+STRIP)}
  // interval strip

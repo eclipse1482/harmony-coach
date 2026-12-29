@@ -42,9 +42,10 @@ function melodyOctave(line,mel){
  return [0,-12,12,-24,24,-36,36].reduce((a,k)=>cost(k)<cost(a)?k:a);
 }
 /* Where to draw a sung pitch. Octaves do not matter, so it lands on your line or on the melody when it matches either. */
-function voiceSpot(v,target,mel,lo,hi){
+function voiceSpot(v,target,mel,lo,hi,was){
  const near=(a,b)=>a+12*Math.round((b-a)/12);
  for(const m of [target,mel])if(m!=null&&Math.abs(near(v,m)-m)<=ON_NOTE)return near(v,m);
+ if(was!=null&&v+was<=hi+1&&v+was>=lo-1)return v+was; // stay in the octave it was drawn in, so the dot doesn't leap
  while(v>hi)v-=12;while(v<lo)v+=12;
  return v;
 }

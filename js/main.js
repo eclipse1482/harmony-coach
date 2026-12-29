@@ -7,9 +7,9 @@ function act(a){
  else if(a==='recHarmony2')openSing('harmony2');
  else if(a==='practice'){if(T.mode==='practice')stop();else startTransport('practice',{melody:true})}
  else if(a==='hearSugg'){if(T.mode==='play'&&T.sugg){stop();return}const here=screenName()==='practice';if(T.mode)stop();startTransport('play',{melody:true,sugg:true,from:here?practiceAt():0,to:here?practiceRange().to:undefined}).then(()=>{T.sugg=true;uiTransport()})}
- else if(a==='playBoth'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
- else if(a==='playH1'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
- else if(a==='playH2'){playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
+ else if(a==='playBoth'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
+ else if(a==='playH1'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
+ else if(a==='playH2'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
  else if(a==='train'){if(T.mode==='train')stop();else startTrain()}
  else if(a==='songSource'){S.source='song';renderSource();setStep('melody')}
  else if(a==='findMelody')findMelody();
@@ -50,7 +50,7 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
+ $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
 
@@ -140,7 +140,7 @@ function init(){
  // settings
  $('#settingsBtn').onclick=async()=>{syncSettings();$('#dlg').showModal();try{const ds=await navigator.mediaDevices.enumerateDevices();$('#dev').innerHTML='<option value="">System default input</option>'+ds.filter(d=>d.kind==='audioinput').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join('');$('#dev').value=S.set.deviceId}catch(e){}};
  $('#dev').onchange=e=>{S.set.deviceId=e.target.value;save();if(stream)ensureMic(true)};
- $('#agc').onchange=e=>{S.set.agc=e.target.checked;save();if(stream)ensureMic(true)};
+ $('#agc').onchange=e=>{S.set.autoGain=e.target.checked;save();if(stream)ensureMic(true)};
  $$('.gtrCtl').forEach(i=>i.onchange=e=>{S.set.guitar=e.target.checked;syncSettings();save()});$('#working').addEventListener('cancel',e=>e.preventDefault());
  $('#speaker').onchange=e=>{S.set.speaker=e.target.checked;save();if(stream)ensureMic(true)};
  $$('.gateCtl').forEach(i=>i.oninput=e=>{S.set.gate=sensToGate(+e.target.value);syncSettings();save()});

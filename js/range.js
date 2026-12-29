@@ -32,7 +32,7 @@ function rangeStep(n){
 }
 function rangeListen(){
  if(finder.step>2)return;
- const m=live.m,h=finder.hold.push(performance.now()/1000,m);
+ const m=live.raw,h=finder.hold.push(performance.now()/1000,m);
  setHTML($('#rgNow'),m==null?'—':letterName(m));$('#rgHold').style.width=h.part*100+'%';
  if(h.note==null)return;
  const low=finder.step===1,was=low?finder.low:finder.high;

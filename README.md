@@ -75,6 +75,8 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
 | `js/charts.js` | Charts screens |
 | `js/practice.js` | Moving through the song on Practice: drag, tap, pause and go on |
+| `js/voice.js` | Calms the live picture of the voice, without touching what is saved |
+| `js/sound.js` | Listening level of a recording, and a check for gaps in the sound |
 | `js/range.js` | Finds the singer's range from held notes |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
 | `js/lengths.js` | Guesses how many bars each chord lasts |
