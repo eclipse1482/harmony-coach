@@ -88,7 +88,7 @@ function renderSongs(){
  const el=$('#songList');
  if(!lib.songs.length){el.innerHTML='<div class="emptybox"><p>Add a song from your set list, or try the practice song to see how it works.</p><button class="btn" id="tryDemo">Try the practice song</button></div>';return}
  el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.meter?s.meter+' · ':''}${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br>Recorded in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
- <button class="btn sm primary" data-song="${s.id}" data-to="${s.ready?'practice':'edit'}">${s.ready?'Practice':'Continue'}</button><button class="btn sm danger" data-del="${s.id}" aria-label="Delete ${esc(s.title||'song')}">✕</button></div>`).join('');
+ <button class="btn sm primary" data-song="${s.id}" data-to="${s.ready?'practice':'edit'}">${s.ready?'Practice':'Continue'}</button>${s.ready?`<button class="btn sm" data-song="${s.id}" data-to="edit" aria-label="Edit ${esc(s.title||'song')}">Edit</button>`:''}<button class="btn sm danger" data-del="${s.id}" aria-label="Delete ${esc(s.title||'song')}">✕</button></div>`).join('');
 }
 
 /* ---------- moving between screens (the address hash makes the phone's back button work) ---------- */
