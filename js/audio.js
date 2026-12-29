@@ -107,6 +107,8 @@ function startRecorder(){
  }catch(e){mediaRec=null}
  return ac.currentTime;
 }
+/* The beat of the bar the song starts on, so that a count-in from the middle of a bar leads into it. */
+const startBeat=()=>Math.round(T.from/(60/S.bpm))%S.bpb;
 async function startTransport(mode,o={}){
  if(T.mode)stop(true);
  await ensureAudio();
@@ -118,7 +120,7 @@ async function startTransport(mode,o={}){
  const beat=spb/T.rate,counts=o.count?S.bpb:0,ci=counts*beat,t0=o.at??ac.currentTime+0.12;
  T.count=!!o.count;
  T.t0=t0+ci;T.ci=ci;
- for(let b=0;b<counts;b++)countClick(t0+b*beat,b,0.3);
+ for(let b=0;b<counts;b++)countClick(t0+b*beat,(b+startBeat())%S.bpb,0.3);
  scheduleSong(o);
  if(mode==='rec'){rec={which:o.which,samples:[]};const rs=o.armed??startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
  else if(mode==='train')rec={which:'train',samples:[]};

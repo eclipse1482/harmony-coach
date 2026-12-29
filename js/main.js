@@ -6,7 +6,7 @@ function act(a){
  else if(a==='recHarmony')openSing('harmony');
  else if(a==='recHarmony2')openSing('harmony2');
  else if(a==='practice'){if(T.mode==='practice')stop();else startTransport('practice',{melody:true})}
- else if(a==='hearSugg'){if(T.mode==='play'&&T.sugg){stop();return}playhead=0;startTransport('play',{melody:true,sugg:true}).then(()=>{T.sugg=true;uiTransport()})}
+ else if(a==='hearSugg'){if(T.mode==='play'&&T.sugg){stop();return}const here=screenName()==='practice';if(T.mode)stop();startTransport('play',{melody:true,sugg:true,from:here?practiceAt():0,to:here?practiceRange().to:undefined}).then(()=>{T.sugg=true;uiTransport()})}
  else if(a==='playBoth'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
  else if(a==='playH1'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
  else if(a==='playH2'){playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
@@ -130,7 +130,7 @@ function init(){
   if(taps.length>=4)setBpm(Math.round(60000*(taps.length-1)/(t-taps[0])));
  };
  $('#delMel').onclick=()=>{if(S.melody&&confirm('Delete the melody take?')){S.melody=null;sel=null;setBuffer('melody',null);recompute();save()}};
- $('#tHome').onclick=()=>{if(T.mode)stop();playhead=0;view.start=clampView(-0.1);follow=true};
+ $('#tHome').onclick=()=>{if(T.mode)stop();playhead=0;if(screenName()==='practice')movePractice(0);view.start=clampView(-0.1);follow=true};
  $('#tPlay').onclick=play;
  $('#tRec').onclick=()=>{if(T.mode==='rec'){stop();return}act((S.step==='harmony'||S.step==='review')&&S.melody?'recHarmony':'recMelody')};
  $$('[data-hear]').forEach(b=>b.onclick=()=>toggleHear(b.dataset.hear));
@@ -155,10 +155,10 @@ function init(){
  let drag=null;
  cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,vs:view.start,moved:false};try{cv.setPointerCapture(e.pointerId)}catch(_){}});
  cv.addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x;if(Math.abs(dx)>6)drag.moved=true;if(drag.moved){view.start=clampView(drag.vs-dx/view.pps);follow=false;fitMode=false}});
- cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!T.mode){const x=e.clientX-cv.getBoundingClientRect().left;if(x>AX&&!pickNote(x,e.clientY-cv.getBoundingClientRect().top)){const spb=60/S.bpm;playhead=Math.max(0,Math.min(songDur(),Math.round(tOf(x)/spb)*spb))}}drag=null});
+ cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!T.mode){const x=e.clientX-cv.getBoundingClientRect().left;if(x>AX&&!pickNote(x,e.clientY-cv.getBoundingClientRect().top)){const spb=60/S.bpm;playhead=Math.max(0,Math.min(songDur(),Math.round(tOf(x)/spb)*spb));if(screenName()==='practice')movePractice(playhead)}}drag=null});
  cv.addEventListener('pointercancel',()=>drag=null);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(e.offsetX,e.deltaY<0?1.15:1/1.15)}else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();view.start=clampView(view.start+(e.deltaX||e.deltaY)/view.pps);follow=false;fitMode=false}},{passive:false});
- document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen())return;if(e.code==='Space'){e.preventDefault();play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
+ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen())return;if(e.code==='Space'){e.preventDefault();if(screenName()==='practice')$('#goBtn').click();else play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
  new ResizeObserver(()=>resize()).observe(cv);
  wireSongImport();wireTrain();
  $('#myLow').onchange=e=>setMyRange(+e.target.value,Math.max(+e.target.value+7,S.set.myHigh));

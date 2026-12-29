@@ -10,7 +10,8 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 
 1. **Songs**: tap **Add a song**. Pick a song file or sing the melody yourself, check the key, tempo and chords, then choose a part above or below the melody. A vocal-only track gives the best result. With a full band mix, expect to fix some notes: tap a note on the timeline to move or delete it.
 2. **Practice**: press **Start** and sing the note shown. Your notes slide towards a fixed "now" line, higher notes sit higher, and a strip above counts down the beats to the next note. Notes can be shown as letters, scale numbers or do re mi. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
-   **Key**, below the card, moves the whole song. Every recording keeps the key it was made in, and each key can have its own melody and takes. In a key without a recording you hear the notes moved over as guide tones.
+   **Key**, in Practice settings, moves the whole song. Every recording keeps the key it was made in, and each key can have its own melody and takes. In a key without a recording you hear the notes moved over as guide tones.
+   Drag the notes, or the slider under them, to go anywhere in the song. Tap a note to hear it, or a line of the words to go there. **Pause** keeps your place and **Start here** goes on from it. A pass that starts partway is scored, but does not move you up a step. The steps, bars, speed, sound, key and note names are in **Practice settings**.
 3. **Record a take**, on the Practice screen, gives you a review of the whole song.
 
 The **Learn** page explains intervals, chords and band tips, with examples to play.
@@ -21,7 +22,7 @@ The **Learn** page explains intervals, chords and band tips, with examples to pl
 
 **Screen:** it stays on by itself while you record, practice, play something or read a chart. This needs an `https://` address. A phone left untouched on Practice for ten minutes may go to sleep again.
 
-**Play while I sing**, beside Record melody and on Practice, turns the chords, the click, the melody and your harmony line on or off, also while a song runs.
+**Play while I sing**, beside Record melody and in Practice settings, turns the chords, the click, the melody and your harmony line on or off, also while a song runs.
 
 **Playing guitar while you sing:** turn on **I'm playing guitar too** before you record. The notes are then worked out from the recording after you stop, which takes a moment. Keep the mic closer to your mouth than to the guitar: where only the guitar plays, extra notes can appear. The live note display still hears both.
 
@@ -73,6 +74,7 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/learn.js` | Sound examples for the Learn page |
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
 | `js/charts.js` | Charts screens |
+| `js/practice.js` | Moving through the song on Practice: drag, tap, pause and go on |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
 | `js/lengths.js` | Guesses how many bars each chord lasts |
 | `js/bars.js` | The bars in a chart: reading, saving and changing them |

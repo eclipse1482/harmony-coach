@@ -36,7 +36,7 @@ function singAgain(){
 /* keep: the recording was just stopped and still has to be read. */
 function closeSing(keep){
  disarm(keep);if(!singOpen())return;
- $('#sing').close();$('.coach .key').before($('#lane'));
+ $('#sing').close();$('#laneHere').append($('#lane'));
  if(screenName()==='edit'||screenName()==='practice')renderWords();
 }
 /* How far the voice is from the nearest note, evened out so the needle doesn't shake. */

@@ -53,15 +53,16 @@ const moveSize=d=>{d=Math.abs(d);return d<=2?'step':d<=4?'small jump':d<=12?'big
 let passes=[];
 const barSec=()=>60/S.bpm*S.bpb,totalBars=()=>Math.round(songBeats()/S.bpb);
 function trainRange(){const n=totalBars(),from=Math.min(S.train.from,n),to=S.train.to?Math.max(from,Math.min(S.train.to,n)):n;return {from,to}}
-function startTrain(o){passes=[];return runPass(o)}
+function startTrain(o){passes=[];return runPass({from:practiceAt(),...o})}
 function runPass(o){
- const r=trainRange(),st=STAGES[S.train.stage];
+ const r=practiceRange(),st=STAGES[S.train.stage];
  renderTrain();
- return startTransport('train',{from:(r.from-1)*barSec(),to:r.to===totalBars()?songEnd():r.to*barSec(),rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line,...o});
+ return startTransport('train',{from:r.from,to:r.to,rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line,...o});
 }
 function nextPass(){
  const p=scorePass(rec?rec.samples:[],sugg,S.melody.segs,T.from,T.to);p.stage=S.train.stage;passes.push(p);
- if(S.train.auto&&p.enough&&p.on>=PASS_MARK&&S.train.stage<STAGES.length-1){S.train.stage++;save()}
+ if(T.from>practiceRange().from+0.01)p.bar=Math.floor(T.from/barSec()+1e-3)+1; // started partway, so it does not count as a full pass
+ if(!p.bar&&S.train.auto&&p.enough&&p.on>=PASS_MARK&&S.train.stage<STAGES.length-1){S.train.stage++;save()}
  runPass({count:T.count});
 }
 function renderTrain(){
@@ -73,12 +74,13 @@ function renderTrain(){
  if(!p){setHTML($('#trResult'),'');return}
  const pct=x=>Math.round(x*100)+'%',bars=[...new Set(p.pulledAt.map(t=>Math.floor(t/barSec()+1e-3)+1))];
  const msg=!p.enough?'I heard too little singing to score that pass. Sing up, or raise the mic sensitivity.'
-  :`<b>${pct(p.on)} on your line</b>, ${pct(p.pulled)} on the melody, ${pct(p.other)} elsewhere.${bars.length?` Pulled to the melody in bar${bars.length>1?'s':''} ${bars.join(', ')}.`:''}${p.on>=PASS_MARK?(p.stage===STAGES.length-1?' You held it with no help.':S.train.stage>p.stage?` Moving up to “${STAGES[S.train.stage].name}”.`:' Ready for the next step.'):''}`;
+  :`${p.bar?`From bar ${p.bar}: `:''}<b>${pct(p.on)} on your line</b>, ${pct(p.pulled)} on the melody, ${pct(p.other)} elsewhere.${bars.length?` Pulled to the melody in bar${bars.length>1?'s':''} ${bars.join(', ')}.`:''}${!p.bar&&p.on>=PASS_MARK?(p.stage===STAGES.length-1?' You held it with no help.':S.train.stage>p.stage?` Moving up to “${STAGES[S.train.stage].name}”.`:' Ready for the next step.'):''}`;
+ const up=!p.bar&&p.enough&&p.on>=PASS_MARK&&S.train.stage===p.stage&&STAGES[p.stage+1];
  setHTML($('#trLive'),msg);
- setHTML($('#trResult'),`<ul class="tips"><li class="${p.enough&&p.on>=PASS_MARK?'good':'warn'}">${msg}</li></ul><div class="chips">${passes.slice(-8).map((x,i,a)=>`<span class="pill" style="background:${x.enough&&x.on>=PASS_MARK?'#10b98133':'#f9731626'}">${passes.length-a.length+i+1}: ${x.enough?pct(x.on):'—'}</span>`).join('')}</div>`);
+ setHTML($('#trResult'),`<ul class="tips"><li class="${p.enough&&p.on>=PASS_MARK?'good':'warn'}">${msg}</li></ul>${up?`<button class="btn sm" data-stage="${p.stage+1}">Go to “${up.name}”</button>`:''}<div class="chips">${passes.slice(-8).map((x,i,a)=>`<span class="pill" style="background:${x.enough&&x.on>=PASS_MARK?'#10b98133':'#f9731626'}">${passes.length-a.length+i+1}: ${x.enough?pct(x.on):'—'}</span>`).join('')}</div>`);
 }
 function wireTrain(){
- const set=(k,v)=>{if(T.mode)stop();S.train[k]=v;renderTrain();save()};
+ const set=(k,v)=>{if(T.mode)stop();prac.beat=null;S.train[k]=v;renderTrain();save()};
  $('#trFrom').onchange=e=>{const r=trainRange(),v=+e.target.value;if(v>r.to)S.train.to=v;set('from',v)};
  $('#trTo').onchange=e=>{const r=trainRange(),v=+e.target.value;if(v<r.from)S.train.from=v;set('to',v===totalBars()?0:v)};
  $('#trAuto').onchange=e=>{S.train.auto=e.target.checked;save()};

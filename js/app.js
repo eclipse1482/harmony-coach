@@ -48,7 +48,7 @@ function useSong(state){
  const g=lib.global||{};
  S={...DEF(),prog:'',...g,...addMeter(state)};S.chords=[];
  if(song)URL.revokeObjectURL(song.url);
- song=null;sel=null;passes=[];playhead=0;TAKES.forEach(w=>buffers[w]=null);
+ song=null;sel=null;passes=[];playhead=0;prac.beat=prac.pick=null;TAKES.forEach(w=>buffers[w]=null);
  $('#fullReview').open=false;songStatus('');
  recompute();syncSettings();renderLayers();if(S.melody)autoFit(true);fitMode=true;fitView();
  const e=entry();if(e&&e.dirty===false)e.sign=songSign(e,songState()); // opening a song is not a change
@@ -105,11 +105,12 @@ function show(){
  if(v==='charts')showCharts(hash);else leaveCharts();
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
  if(['practice','edit'].includes(v)&&!T.mode)recompute();else renderPanels(); // the chart may have changed
+ if(v==='practice'&&!T.mode)playhead=practiceAt();
  scrollTo(0,0);
 }
 setStep=function(s){
  if(screenName()==='edit'){S.step=s==='review'?'harmony':s;renderSteps();followWords(true);save();scrollTo(0,0)}
- else if(S.harmony){toast('Take saved. Your review is ready.','ok');$('#takeBtn').scrollIntoView({block:'start'});save()}
+ else if(S.harmony){toast('Take saved. Your review is ready.','ok');$('#takeBox').open=true;$('#takeBox').scrollIntoView({block:'start'});save()}
 };
 followRun=function(){
  const run=!!T.mode;if(run===wasRunning)return;
@@ -120,12 +121,11 @@ followRun=function(){
 
 /* ---------- practice screen ---------- */
 const fold=d=>mod(d+6,12)-6; // difference in semitones, ignoring octaves
-function firstNote(){const r=trainRange(),a=(r.from-1)*barSec(),b=r.to*barSec();return sugg.find(n=>n.e>a+0.05&&n.s<b)||null}
 function renderCoach(){
- const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,n=now||next;
- const f=laneFit(p),mel=now&&overlapSeg(f.mel,now);
+ const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,f=laneFit(p),pick=pickedNote(p,f),n=pick?pick.n:now||next;
+ const mel=now&&overlapSeg(f.mel,now);
  let state='idle',say='';
- if(!run)say=lv==null?'':'Press Start when you are ready.';
+ if(!run)say='Drag the notes to move. Tap one to hear it.';
  else if(p.waiting)say='Get ready';
  else if(!now)say='Rest';
  else if(lv==null)say=live.db<S.set.gate?'Sing!':'…';
@@ -135,27 +135,25 @@ function renderCoach(){
   else if(mel&&Math.abs(fold(lv-mel.m))<=ON_NOTE){state='melody';say=`That's the melody. ${dir}`}
   else{state='off';say=dir}
  }
- el.dataset.state=state;
- setHTML($('#coLabel'),now?'Sing':run?'Coming up':'Start on');
+ el.dataset.state=state;$('#hearNote').classList.toggle('lead',!!pick&&!!pick.mel);
+ setHTML($('#coLabel'),pick?pick.mel?'Melody':'Your note':now?'Sing':run?'Coming up':p.t>p.from?'Next':'Start on');
  setHTML($('#coTarget'),n?noteName(n.m):'—');
- // Two separate facts: distance from the melody, and place in the chord.
- const c=n&&chordAt((n.s+n.e)/2),lead=n&&S.melody?overlapSeg(S.melody.segs,n):null;
- const inChord=m=>{const r=c&&roleIn(c,m);return r?`${roleLabel(r)} of the ${esc(c.name)} chord`:c?`not in the ${esc(c.name)} chord`:'&nbsp;'};
- const from=m=>lead?`<span style="color:${IVCOL[ivName(Math.round(m)-lead.m).cls]}">${vsMelody(Math.round(m)-lead.m)}</span>`:'&nbsp;';
- setHTML($('#coIv'),n?from(n.m):'&nbsp;');setHTML($('#coRole'),n?inChord(n.m):'&nbsp;');
- const you=lv!=null&&now;setHTML($('#coYouIv'),you?from(lv):'&nbsp;');setHTML($('#coYouRole'),you?inChord(Math.round(lv)):'&nbsp;');
+ const c=chordAt(Math.max(0,pick?(n.s+n.e)/2:p.waiting?T.from+0.02:p.t+0.02)),name=p.waiting?String(countNow()):c?esc(c.name):'—';
+ setHTML($('#coChordLbl'),p.waiting?'Count':'Chord');setHTML($('#coChord'),name);$('#coChord').classList.toggle('long',name.length>4);
  setHTML($('#coYou'),lv!=null?noteName(lv):'—');
- renderNext(p);
- setHTML($('#coSay'),say);
- $('#coProg').style.width=run?Math.max(0,Math.min(100,(playhead-p.from)/(p.to-p.from)*100))+'%':'0';
+ if(run)renderNext(p);else renderAbout(n,pick);
+ setHTML($('#coSay'),say);renderPlace(p);
+}
+/* While nothing runs: how far the note is from the melody, and its place in the chord. Two separate facts. */
+function renderAbout(n,pick){
+ const c=n&&chordAt((n.s+n.e)/2),lead=n&&!(pick&&pick.mel)&&S.melody?overlapSeg(S.melody.segs,n):null,r=c&&roleIn(c,n.m);
+ const about=[lead?`<span class="iv" style="color:${IVCOL[ivName(Math.round(n.m)-lead.m).cls]}">${vsMelody(Math.round(n.m)-lead.m)}</span>`:'',c?`<span>${r?`${roleLabel(r)} of the ${esc(c.name)} chord`:`not in the ${esc(c.name)} chord`}</span>`:''].filter(Boolean);
+ $('#coNext').classList.remove('soon');setHTML($('#coNext'),about.join('')||'&nbsp;');
 }
 /* The warning strip: which note is next, how far away it is, and how many beats are left. */
 function renderNext(p){
  const el=$('#coNext');let html,soon=false;
- if(!p.run){
-  const after=p.next&&nextChange(sugg,p.next.s,p.to).next;
-  html=after?`<span>Then <b>${noteName(after.m)}</b> ${after.m>p.next.m?'↑':'↓'} ${moveSize(after.m-p.next.m)}</span>`:'&nbsp;';
- }else if(!p.next)html='<span>Last note, hold it</span>';
+ if(!p.next)html='<span>Last note, hold it</span>';
  else{
   const beats=Math.max(1,Math.ceil(p.wait/p.beat-0.1)),d=p.now?p.next.m-p.now.m:0;soon=beats===1;
   html=`<span>${p.waiting?'First':'Next'} <b>${noteName(p.next.m)}</b>${d?` ${d>0?'↑':'↓'} ${moveSize(d)}`:''}</span><span class="cnt">${soon?'next beat':`in ${beats} beats`}<span class="dots" aria-hidden="true">${[4,3,2,1].map(i=>`<i class="${beats>=i?'on':''}"></i>`).join('')}</span></span>`;
@@ -169,8 +167,9 @@ function renderPractice(){
  $('#prEmpty').hidden=!!S.melody;$('#prBody').hidden=!S.melody;
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony line to practice.';$('#prFix').textContent='Finish setting up';
  const r=trainRange();
- $('#optSum').textContent=`${r.from===r.to?`Bar ${r.from}`:`Bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'} · change`;
- $('#goBtn').textContent=T.mode?'■ Stop':'▶ Start';$('#goBtn').classList.toggle('rec',!!T.mode);$('.gobar .startOn').hidden=!!T.mode;
+ const whole=r.from===1&&r.to===totalBars();
+ $('#optSum').textContent=`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;
+ renderGo();$('.gobar .startOn').hidden=!!T.mode;
  $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':isOwn(S.harmony)?'● Record another take':'● Record a take';
  $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
@@ -190,12 +189,12 @@ function renderKeys(){
 function renderQuickReview(){
  const a=isOwn(S.harmony)&&analysis;if(!a){setHTML($('#quickReview'),'');return}
  const p=x=>x==null?'—':Math.round(x*100)+'%',box=(l,v,d)=>`<div class="stat"><div class="lbl">${l}</div><div class="v">${v}</div><div class="d">${d}</div></div>`;
- setHTML($('#quickReview'),`<div class="stats">${box('Off the melody',p(a.indep),'Time on a note of your own')}${box('Fits the chords',p(a.chordPct),'Time on a chord note')}</div><ul class="tips">${coaching(a).slice(0,3).map(t=>`<li class="${t.k}">${t.t.replace('Loop those bars in <b>Hold your line</b>','Loop those bars above').replace('step 1 of Hold your line','step 1 above')}</li>`).join('')}</ul><div class="btnrow"><button class="btn sm" data-act="playH1">▶ Hear my take with the lead</button></div>`);
+ setHTML($('#quickReview'),`<div class="stats">${box('Off the melody',p(a.indep),'Time on a note of your own')}${box('Fits the chords',p(a.chordPct),'Time on a chord note')}</div><ul class="tips">${coaching(a).slice(0,3).map(t=>`<li class="${t.k}">${t.t.replace('Loop those bars in <b>Hold your line</b>','Loop those bars in <b>Practice settings</b>').replace('step 1 of Hold your line','step 1 in Practice settings')}</li>`).join('')}</ul><div class="btnrow"><button class="btn sm" data-act="playH1">▶ Hear my take with the lead</button></div>`);
 }
 const baseUi=uiTransport,baseReadout=readout,baseTrain=renderTrain,basePanels=renderPanels,baseSource=renderSource,baseNext=nextPass,baseOpen=openSong,baseStatus=songStatus,baseFind=findMelody;
 uiTransport=function(){
  baseUi();
- $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'■ Stop':'▶ Hear my line');
+ $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'❚❚ Pause':'▶ Hear my line');
  renderPractice();
 };
 readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCoach();if(v==='practice'||v==='edit')followWords();renderSing()};
@@ -206,7 +205,7 @@ renderPanels=function(){basePanels();if(screenName()==='edit')renderWords();rend
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();
- if(e&&p&&p.enough&&(!e.best||stage>e.best.stage||(stage===e.best.stage&&p.on>e.best.on))){e.best={stage,on:p.on};save()}
+ if(e&&p&&p.enough&&!p.bar&&(!e.best||stage>e.best.stage||(stage===e.best.stage&&p.on>e.best.on))){e.best={stage,on:p.on};save()}
 };
 
 /* ---------- adding a song ---------- */
@@ -262,7 +261,6 @@ async function start(){
  $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&stream){e.preventDefault();startTrain({at:pressedAt(e),count:countFirst()});sing.pressed=true}};
  $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countFirst()})};
  $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
- $('#hearNote').onclick=async()=>{const n=firstNote();if(!n||T.mode)return;await ensureAudio();tone(n.m,ac.currentTime+0.05,1.6,0.2,'triangle')};
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
  $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();
@@ -281,6 +279,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireLengths();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wirePractice();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);
