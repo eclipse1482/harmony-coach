@@ -4,7 +4,7 @@
 let screenLock=null,screenAsking=false,lastTouch=0;
 const IDLE_AFTER=10*60000; // a phone left lying on Practice may sleep after this long
 function screenNeeded(){
- if(T.mode||lnPlaying||singOpen()||$('#working').open||!$('#songAudio').paused){lastTouch=Date.now();return true}
+ if(T.mode||lnPlaying||singOpen()||rangeOpen()||$('#working').open||!$('#songAudio').paused){lastTouch=Date.now();return true}
  if(screenName()==='charts')return !!chOpen;
  return ['practice','edit'].includes(screenName())&&Date.now()-lastTouch<IDLE_AFTER;
 }

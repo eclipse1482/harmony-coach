@@ -61,7 +61,7 @@ function renderFit(){
  const above=S.part==='above',name=m=>SHARP[mod(m,12)]+(Math.floor(m/12)-1),out=sugg.out,can=sugg.own;
  const flip=can&&(S.flip||(out!=null&&(above?out>S.set.myHigh:out<S.set.myLow)));
  const text=out!=null?`This line goes ${out>S.set.myHigh?`up to ${name(out)}, above your top note ${name(S.set.myHigh)}`:`down to ${name(out)}, below your lowest note ${name(S.set.myLow)}`}.`:'';
- $$('.fitNote').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Change my range</button>':''}`)});
+ $$('.fitNote').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Check my range</button>':''}`)});
 }
 
 /* Start at the press, or after one bar of clicks. */
@@ -99,7 +99,7 @@ function init(){
   if(b.dataset.go){setStep(b.dataset.go);uiTransport();return}
   if(b.dataset.act){act(b.dataset.act);return}
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
-  if(b.dataset.fit==='range'){$('#settingsBtn').click();$('#myHigh').scrollIntoView({block:'center'});return}
+  if(b.dataset.fit==='range'){openRange();return}
   if(b.dataset.fit==='flip'){if(T.mode)stop();S.flip=!S.flip;recompute();if(fitMode)fitView();save();return}
   if(b.closest('.startOn')){S.set.startOn=b.dataset.v;syncStart();save();return}
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
@@ -158,7 +158,7 @@ function init(){
  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!T.mode){const x=e.clientX-cv.getBoundingClientRect().left;if(x>AX&&!pickNote(x,e.clientY-cv.getBoundingClientRect().top)){const spb=60/S.bpm;playhead=Math.max(0,Math.min(songDur(),Math.round(tOf(x)/spb)*spb));if(screenName()==='practice')movePractice(playhead)}}drag=null});
  cv.addEventListener('pointercancel',()=>drag=null);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(e.offsetX,e.deltaY<0?1.15:1/1.15)}else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();view.start=clampView(view.start+(e.deltaX||e.deltaY)/view.pps);follow=false;fitMode=false}},{passive:false});
- document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen())return;if(e.code==='Space'){e.preventDefault();if(screenName()==='practice')$('#goBtn').click();else play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
+ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen()||rangeOpen())return;if(e.code==='Space'){e.preventDefault();if(screenName()==='practice')$('#goBtn').click();else play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
  new ResizeObserver(()=>resize()).observe(cv);
  wireSongImport();wireTrain();
  $('#myLow').onchange=e=>setMyRange(+e.target.value,Math.max(+e.target.value+7,S.set.myHigh));
