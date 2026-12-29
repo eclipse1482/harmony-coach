@@ -113,7 +113,7 @@ function renderWords(){
  if(key===words.key)return;
  words.key=key;words.now=null;
  let spot=0;
- box.innerHTML=chartHTML(d.text,d.key,to,followsChart()?chartBars(d.text).bars:null,false);
+ box.innerHTML=chartHTML(d.text,d.key,to,followsChart()?chartBars(d.text).bars:null,S.bpb,false);
  box.querySelectorAll('.chart-chord').forEach(b=>b.dataset.spot=spot++);
  const {seq,links}=songLinks();
  words.links=(links||[]).map(i=>i==null?null:seq[i].spot);
@@ -153,7 +153,7 @@ function renderChartLink(){
  setHTML($('#sgPart'),'<option value="all">The whole chart</option>'+sections.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join(''));
  $('#sgPart').value=S.chartPart;$('#sgPartBox').hidden=sections.length<2;
  const sec=Math.round(songDur());
- $('#sgSum').textContent=`${S.chords.length} chords, ${sayBarCount(songBeats()/S.bpb)}, ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} at this tempo.${info.set?'':' How many bars each chord lasts is still a guess.'}`;
+ $('#sgSum').textContent=`${S.chords.length} chords, ${sayCounts(songBeats()/S.bpb,S.bpb)}, ${Math.floor(sec/60)}:${String(sec%60).padStart(2,'0')} at this tempo.${info.set?'':' How many bars each chord lasts is still a guess.'}`;
 }
 /* From a chart: open its song, or start one. */
 async function practiceChart(id){

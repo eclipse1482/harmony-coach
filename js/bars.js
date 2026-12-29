@@ -66,8 +66,31 @@ function repeatsOf(k,spots){
  const name=s=>s.section.toLowerCase().replace(/[\s\d]+.*$/,''),at=j=>j-spots.findIndex(s=>s.part===spots[j].part),me=spots[k];
  return me.section?spots.flatMap((s,j)=>j!==k&&s.name===me.name&&name(s)===name(me)&&at(j)===at(k)?[j]:[]):[];
 }
-const longer=b=>b<1?1:Math.floor(b)+1,shorter=b=>b>1?Math.max(1,Math.ceil(b)-1):Math.min(b,0.5);
-const sayBars=b=>b===0.5?'½':String(+b.toFixed(2)).replace(/^0/,''),sayBarCount=b=>`${sayBars(b)} ${b>1?'bars':'bar'}`;
+/* Lengths are set in counts of the time signature: four in a bar of 4/4, six in 6/8. One from before that, which falls between
+   two counts, stays until it is changed, and then goes to the next whole count. A little slack covers the rounding in the text. */
+const countsIn=(b,bpb)=>{const n=b*bpb;return Math.abs(n-Math.round(n))<0.01?Math.round(n):n};
+function stepCount(b,bpb,dir){
+ const n=countsIn(b,bpb);
+ return dir>0?Math.min(64,(Math.floor(n)+1)/bpb):n>1?(Math.ceil(n)-1)/bpb:b;
+}
+const FRACTIONS=[[1/4,'¼'],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[3/4,'¾']];
+function sayBars(b){
+ const whole=Math.floor(b+1e-3),f=FRACTIONS.find(x=>Math.abs(b-whole-x[0])<1e-3);
+ return f?(whole||'')+f[1]:String(+b.toFixed(2));
+}
+/* "2 bars and 1 count" */
+function sayCounts(b,bpb){
+ const n=countsIn(b,bpb),bars=Math.floor(n/bpb),rest=n-bars*bpb,say=(x,word)=>`${sayBars(x)} ${word}${x>1?'s':''}`;
+ return [bars&&say(bars,'bar'),rest>1e-6&&say(rest,'count')].filter(Boolean).join(' and ');
+}
+/* The time signature to count a chart in: {name,from}. Its song's comes first, because that is what is played, then the one the chart
+   gives. from is 'song', 'chart', or null when neither says and 4/4 is assumed. */
+function chartMeter(id,text){
+ const songs=lib.songs.filter(s=>s.chart===id),s=songs.find(s=>s.id===lib.current)||songs.find(s=>METERS.includes(s.meter));
+ if(s)return {name:s.id===lib.current?meterName():s.meter,from:'song'};
+ const own=readMeter(text).meter;return {name:own||'4/4',from:own?'chart':null};
+}
+const meterCounts=name=>+name.split('/')[0];
 
 /* A block for every bar, the last one partly filled when it is not a whole bar. Long ones get a number instead. */
 function barBlocks(bars){
@@ -82,8 +105,8 @@ const barsShown=()=>{try{return localStorage.getItem(BARS_SHOWN)!=='0'}catch(e){
 const barsEditing=()=>$('#viewCharts').dataset.mode==='edit';
 /* The chart on screen, as {full,key,to}. */
 function barsDoc(){
- if(barsEditing())return chDraft&&{full:joinBars(chDraft),key:chDraft.key,to:chDraft.key};
- const c=chartById(chOpen);return c&&{full:c.data.text,key:c.data.key,to:c.data.to};
+ if(barsEditing())return chDraft&&{id:chDraft.id,full:joinBars(chDraft),key:chDraft.key,to:chDraft.key};
+ const c=chartById(chOpen);return c&&{id:c.id,full:c.data.text,key:c.data.key,to:c.data.to};
 }
 function writeBars(bars,line){
  if(barsEditing()){draftStep();Object.assign(chDraft,{bars,line,changed:true});keepBase();renderDraft();return}
@@ -99,10 +122,11 @@ function renderBars(){
  const d=barsDoc(),info=d&&chartBars(d.full),edit=barsEditing(),on=!!info&&info.spots.length>0&&(edit||barsShown());
  $('#chBars').textContent=barsShown()?'Hide bars':'Show bars';
  if(!on||(barSel!=null&&barSel>=info.spots.length))barSel=null;
+ const meter=info&&chartMeter(d.id,info.text),bpb=meter&&meterCounts(meter.name);
  const strip=$(edit?'#chEdBars':'#chBarsInfo');strip.hidden=!on;
  if(on){
   const total=info.bars.reduce((a,b)=>a+b,0),sung=parseChart(info.text).some(l=>l.type==='words'&&l.parts.some(p=>p.chord));
-  setHTML(strip,`<p><b>${sayBarCount(+total.toFixed(1))} in all.</b> ${info.set?'Each block under a chord is one bar. Tap a chord to change it.':'Each block under a chord is one bar. They are a guess, so tap a chord to change it.'}</p>`
+  setHTML(strip,`<p><b>${sayCounts(total,bpb)} in all.</b> ${meter.from?`In ${meter.name}${meter.from==='song'&&(readMeter(info.text).meter||meter.name)!==meter.name?', like its song':''}, a bar is ${bpb} counts.`:'No time signature here, so a bar is 4 counts. A line like Time: 6/8 changes that.'} ${info.set?'Each block under a chord is one bar. Tap a chord to change it.':'Each block under a chord is one bar. They are a guess, so tap a chord to change it.'}</p>`
    +(sung&&!info.set?`<div class="linebars"><span>A line of words lasts</span><div class="seg">${[1,2,4].map(n=>`<button data-line="${n}" class="${n===info.line?'on':''}" aria-pressed="${n===info.line}">${n} bar${n>1?'s':''}</button>`).join('')}</div></div>`:'')
    +(info.set?'<button class="linkbtn" data-line="0">Start over with a guess</button>':''));
  }
@@ -110,9 +134,9 @@ function renderBars(){
  if(barSel==null)return;
  const b=info.bars[barSel],n=repeatsOf(barSel,info.spots).length;
  $(edit?'#chPreview':'#chBody').querySelector(`[data-bar="${barSel}"]`).classList.add('on');
- setHTML($('#barWhat'),`<b>${esc(moveChord(info.spots[barSel].name,d.key,d.to))}</b> lasts ${sayBarCount(b)}`);
+ setHTML($('#barWhat'),`<b>${esc(moveChord(info.spots[barSel].name,d.key,d.to))}</b> lasts ${sayCounts(b,bpb)}`);
  $$('#barTool [data-bars]').forEach(x=>{const me=+x.dataset.bars===b;x.classList.toggle('on',me);x.setAttribute('aria-pressed',me)});
- $('#barLess').disabled=shorter(b)===b;
+ $('#barLess').disabled=stepCount(b,bpb,-1)===b;$('#barMore').disabled=$('#barBar').disabled=b>=64;
  $('#barRep').hidden=!n;$('#barRepText').textContent=`Also in ${n} repeat${n>1?'s':''}`;$('#barAll').checked=barAll;
 }
 function pickBar(k){
@@ -132,8 +156,8 @@ function wireBars(){
   writeBars(null,+b.dataset.line||null);
  };
  $$('#barTool [data-bars]').forEach(b=>b.onclick=()=>setBars(+b.dataset.bars));
- const step=f=>()=>{const b=chartBars(barsDoc().full).bars[barSel];if(f(b)!==b)setBars(f(b))};
- $('#barLess').onclick=step(shorter);$('#barMore').onclick=step(longer);
+ const step=f=>()=>{const d=barsDoc(),{text,bars}=chartBars(d.full),b=bars[barSel],to=f(b,meterCounts(chartMeter(d.id,text).name));if(to!==b)setBars(to)};
+ $('#barLess').onclick=step((b,bpb)=>stepCount(b,bpb,-1));$('#barMore').onclick=step((b,bpb)=>stepCount(b,bpb,1));$('#barBar').onclick=step(b=>Math.min(64,b+1));
  $('#barAll').onchange=e=>{barAll=e.target.checked};$('#barDone').onclick=()=>pickBar(null);
  $('#chBars').onclick=()=>{try{localStorage.setItem(BARS_SHOWN,barsShown()?'0':'1')}catch(e){}renderChart()};
 }

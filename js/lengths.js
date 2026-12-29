@@ -69,11 +69,11 @@ function renderLengths(){
  $('#ownChords').hidden=!own;if(!own){lenSel=null;el.innerHTML='';return}
  if(lenSel!=null&&lenSel>=list.length)lenSel=null;
  const bars=i=>list[i].beats/S.bpb;
- el.innerHTML=`<div class="lens">${S.chords.map((c,i)=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(c.name)}, ${sayBarCount(bars(i))}">${esc(c.name)}<small>${sayBars(bars(i))}</small></button>`).join('')}</div>`
-  +(lenSel==null?'':`<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><button class="btn icon" data-len="-1" aria-label="Shorter"${shorter(bars(lenSel))===bars(lenSel)?' disabled':''}>−</button><span>${sayBarCount(bars(lenSel))}</span><button class="btn icon" data-len="1" aria-label="Longer">+</button></div>`);
+ el.innerHTML=`<div class="lens">${S.chords.map((c,i)=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(c.name)}, ${sayCounts(bars(i),S.bpb)}">${esc(c.name)}<small>${list[i].beats%S.bpb?sayCounts(bars(i),S.bpb):bars(i)}</small></button>`).join('')}</div>`
+  +(lenSel==null?'':`<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><span>${sayCounts(bars(lenSel),S.bpb)}</span>${[[-S.bpb,'−1 bar'],[-1,'−1 count'],[1,'+1 count'],[S.bpb,'+1 bar']].map(([by,text])=>`<button class="btn sm" data-len="${by}"${list[lenSel].beats+by<1?' disabled':''}>${text}</button>`).join('')}</div>`);
 }
-function changeLength(dir){
- const list=songList();list[lenSel].beats=Math.max(1,Math.round((dir>0?longer:shorter)(list[lenSel].beats/S.bpb)*S.bpb));
+function changeLength(by){
+ const list=songList();list[lenSel].beats=Math.max(1,list[lenSel].beats+by);
  S.barsSet=true;setProg(barsText(list,S.bpb));
 }
 /* Turns the chords of the song into a chart, with the same lengths. */
