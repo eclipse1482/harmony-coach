@@ -1,6 +1,5 @@
 'use strict';
 /* ---------- loop ---------- */
-const LISTEN=0.05; // a pitch is known this long after it was sung
 let frame=0,lastChordKey='';
 function tick(){
  requestAnimationFrame(tick);
@@ -17,7 +16,7 @@ function tick(){
  }
  if(T.mode){
   playhead=Math.max(T.from,songPos(now));
-  if(rec&&now>=T.t0){const t=songPos(now-rec.late-LISTEN);if(t>=T.from){rec.samples.push({t:+t.toFixed(3),m:live.raw==null?null:+live.raw.toFixed(2)});(rec.shown=rec.shown||[]).push({t,m:live.m})}}
+  if(rec&&now>=T.t0){const t=songPos(now-S.set.offsetMs/1000);if(t>=T.from){rec.samples.push({t:+t.toFixed(3),m:live.raw==null?null:+live.raw.toFixed(2)});(rec.shown=rec.shown||[]).push({t,m:live.m})}}
   const cd=$('#countdown');
   if(now<T.t0&&T.ci){$('#cdNum').textContent=countNow();$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
   if(now-T.t0>(T.to-T.from)/T.rate+0.25){playhead=T.to;if(T.mode==='train')nextPass();else stop()}

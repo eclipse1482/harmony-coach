@@ -310,8 +310,7 @@
  <label class="fld"><span>Mic sensitivity <b id="gateVal"></b></span><input type="range" class="gateCtl" min="0" max="100" step="2"></label>
  <div class="row2"><label class="fld"><span>Lowest note shown</span><select id="low"></select></label><label class="fld"><span>Highest note shown</span><select id="high"></select></label></div>
  <button type="button" class="btn sm" id="autoFit">Auto-fit range to my singing</button>
- <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">How late your voice reaches the app. At 0 the app works it out by itself. Move it only if new recordings still sound late (right) or early.</div></label>
- <p><button type="button" class="btn sm" id="lateBtn">Measure it with clicks</button></p><p class="tiny muted" id="lateSay" role="status"></p>
+ <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">If your pitch line looks late (to the right of where you sang it), move this right. Applies to new recordings. Bluetooth headphones usually need about 150–250 ms.</div></label>
  <div class="btnrow"><button type="button" class="btn sm" id="exportBtn">Save everything to a file</button><label class="btn sm">Load from a file<input type="file" id="importFile" hidden></label><button type="button" class="btn sm danger" id="resetBtn">Delete all songs</button></div>
  <div class="btnrow end"><button class="btn primary">Done</button></div>
 </form></dialog>
@@ -326,7 +325,6 @@
 <script src="js/keys.js?v=27"></script>
 <script src="js/sound.js?v=27"></script>
 <script src="js/voice.js?v=27"></script>
-<script src="js/timing.js?v=27"></script>
 <script src="js/audio.js?v=27"></script>
 <script src="js/analysis.js?v=27"></script>
 <script src="js/timeline.js?v=27"></script>

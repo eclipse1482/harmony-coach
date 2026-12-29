@@ -110,7 +110,6 @@ function show(){
  if(v==='edit'){$('#songTitle').value=entry().title;$('#howBox').open=!S.melody;renderSteps()}
  if(['practice','edit'].includes(v)&&!T.mode)recompute();else renderPanels(); // the chart may have changed
  if(v==='practice'&&!T.mode)playhead=practiceAt();
- if(v==='recordings')ensureAudio().then(lineUpOld).catch(e=>console.warn(e));
  scrollTo(0,0);
 }
 setStep=function(s){

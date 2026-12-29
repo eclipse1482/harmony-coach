@@ -50,7 +50,7 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs?S.set.offsetMs+' ms':`automatic, now ${Math.round(lateNow()*1000)} ms`;
+ $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
 

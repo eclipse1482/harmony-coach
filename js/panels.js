@@ -11,12 +11,28 @@ function renderSong(){
  if(document.activeElement!==$('#bpm')||!T.mode)$('#bpm').value=tempo();
  renderLengths();
 }
+/* One row for every chord of every bar up to the last sung note, with the notes sung over it: [{bar,first,c,notes,held}].
+   A note belongs to the chord at its middle. held: a longer note from before or after that is still sounding here. */
+function melodyRows(segs,chords,spb,bpb){
+ const rows=[],bar=spb*bpb,end=segs.length?segs[segs.length-1].e:0,mid=n=>(n.s+n.e)/2;
+ for(let b=0;b*bar<end;b++){
+  const parts=chords.filter(c=>c.start*spb<(b+1)*bar-0.01&&(c.start+c.beats)*spb>b*bar+0.01);
+  (parts.length?parts:[null]).forEach((c,i)=>{
+   const from=i||!c?Math.max(b*bar,c?c.start*spb:0):b*bar,to=c&&i<parts.length-1?(c.start+c.beats)*spb:(b+1)*bar;
+   const notes=segs.filter(n=>mid(n)>=from&&mid(n)<to),held=notes.length?null:segs.find(n=>Math.min(n.e,to)-Math.max(n.s,from)>0.15)||null;
+   rows.push({bar:b+1,first:!i,c:c||chords[chords.length-1]||null,notes,held});
+  });
+ }
+ return rows;
+}
+const ROLE_SAY={R:'its root, the note it is named after','3':'its 3rd','5':'its 5th','7':'its 7th','2':'its 9th','4':'its 4th, in a sus chord'};
 function renderMelSummary(){
  const el=$('#melSummary');if(!S.melody){el.innerHTML='';return}
- const barLen=60/S.bpm*S.bpb,by={};S.melody.segs.forEach(sg=>{const b=Math.floor(((sg.s+sg.e)/2)/barLen)+1;(by[b]=by[b]||[]).push(sg)});
- const nIn=S.melody.segs.filter(sg=>roleIn(chordAt((sg.s+sg.e)/2),sg.m)).length;
- el.innerHTML=`<div class="summary"><b>${S.melody.segs.length} melody notes</b> · ${nIn} land on chord tones. ${S.set.names==='num'?'Color shows the role in the chord':'Superscript = role in the chord'}; gray = passing note.</div>`+
- Object.keys(by).map(b=>{const c=chordAt((by[b][0].s+by[b][0].e)/2);return `<div class="barrow"><span class="bn">Bar ${b}</span><span class="cn">${c?esc(c.name):''}</span><span>${by[b].map(sg=>{const r=roleIn(chordAt((sg.s+sg.e)/2),sg.m);return `<span class="nchip" ${r?`style="border-color:${roleCol(r)};color:${roleCol(r)}"`:''}>${noteName(sg.m)}${r&&S.set.names!=='num'?`<sup>${r}</sup>`:''}</span>`}).join('')}</span></div>`}).join('')+
+ const rows=melodyRows(S.melody.segs,S.chords,60/S.bpm,S.bpb),used=new Set(),count=S.melody.segs.length;let fit=0;
+ const chip=(n,c,held)=>{const r=c?roleIn(c,n.m):null;used.add(r||'');if(r&&!held)fit++;return `<span class="nchip" ${r?`style="border-color:${roleCol(r)};color:${roleCol(r)}"`:''}>${noteName(n.m)}${held?' held':''}</span>`};
+ const list=rows.map(w=>`<div class="barrow"><span class="bn">${w.first?`Bar ${w.bar}`:''}</span><span class="cn">${w.c?esc(w.c.name):''}</span><span>${w.notes.map(n=>chip(n,w.c)).join('')||(w.held?chip(w.held,w.c,true):'<span class="tiny muted">no note</span>')}</span></div>`).join('');
+ const key=Object.keys(ROLE_SAY).sort((a,b)=>'R35724'.indexOf(a)-'R35724'.indexOf(b)).filter(r=>used.has(r)).map(r=>`<span><i style="background:${roleCol(r)}"></i>${ROLE_SAY[r]}</span>`).join('')+(used.has('')?'<span><i></i>not in the chord, which is fine for a passing note</span>':'');
+ el.innerHTML=`<h3>Your melody, bar by bar</h3><p class="muted">These are the notes the app heard you sing, next to the chord playing at that moment. ${fit} of ${count} are notes of that chord. The colors show which one:</p><p class="notekey tiny">${key}</p>${list}`+
  `<button class="btn primary wide" style="margin-top:12px" data-go="harmony">Next: sing a harmony →</button>`;
 }
 function renderSugg(){

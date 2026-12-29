@@ -95,7 +95,6 @@ function wireSound(){
  $$('.micbar').forEach(el=>{el.innerHTML='<div class="micinfo"><span class="micsay"></span><div class="meter"><b></b><i></i></div></div><button type="button" class="btn sm"></button>';el.querySelector('button').onclick=()=>turnMic(!micOn()||el.dataset.state==='dead')});
  $('#bleedOn').onclick=()=>{S.set.speaker=true;syncSettings();save();renderBleed();if(micOn())ensureMic(true);toast('Speaker mode is on. Turn it off in Settings when you use earbuds.','ok')};
  $('.micmini').onclick=e=>turnMic(!micOn()||e.currentTarget.dataset.state==='dead');
- $('#lateBtn').onclick=checkTiming;
  $('#bleedNo').onclick=()=>{S.set.noSpeaker=true;save();renderBleed()};
  if(navigator.mediaDevices)navigator.mediaDevices.addEventListener('devicechange',()=>bleed.clear()); // earbuds went in or out
 }

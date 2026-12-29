@@ -70,7 +70,7 @@ function renderRecs(){
    if(!t)return here&&(w==='melody'||S.melody&&(w==='harmony'||S.harmony))?`<div class="rcrow"><div class="info"><b>${TAKE_NAMES[w]}</b><div class="tiny muted">Not recorded in ${keyLabel(k)} yet</div></div><button class="btn sm" data-rcrec="${id}">● Record</button></div>`:'';
    const name=`${TAKE_CALLED[w]} in ${keyLabel(k)}`,on=k===recs.key&&recs.on.has(w),why=k===recs.key&&!on?ticked().map(x=>clash(x.t,t)).find(Boolean):'',close=howClose(t,w,k,set.melody);
    return `<div class="rcrow"><label class="info rctick"><input type="checkbox" data-rcon="${id}"${on?' checked':''}${why?' disabled':''} aria-label="Hear ${name}"><span><b><i style="background:${TAKE_COLORS[w]}"></i>${TAKE_NAMES[w]}</b><span class="tiny muted">${aboutTake(t,w,set.melody)}${why?`<br>Can't play with the others, because it is ${why}`:''}</span>${close?`<span class="tiny">${close}</span>`:''}</span></label>
-    <div class="rcbtns"><button class="btn sm" data-rcrec="${id}" aria-label="Record ${name} again">● Again</button><button class="btn sm danger" data-rcdel="${id}" aria-label="Delete ${name}">✕</button></div>${on?`<label class="rcvol"><span class="tiny muted">Volume</span><input type="range" min="0" max="150" step="5" value="${Math.round((t.vol??1)*100)}" data-rcvol="${id}" aria-label="Volume of the ${name}"></label>${t.src==='song'||!t.audio?'':`<div class="rcvol"><span class="tiny muted">Timing</span><button class="btn sm" data-rcmove="${id}" data-by="0.01" aria-label="${name} earlier">◀ Earlier</button><button class="btn sm" data-rcmove="${id}" data-by="-0.01" aria-label="${name} later">Later ▶</button><span class="tiny muted">${t.nudge?`${Math.abs(t.nudge)} ms ${t.nudge>0?'earlier':'later'}`:t.late!=null?'lined up':'as it came in'}</span></div>`}`:''}</div>`;
+    <div class="rcbtns"><button class="btn sm" data-rcrec="${id}" aria-label="Record ${name} again">● Again</button><button class="btn sm danger" data-rcdel="${id}" aria-label="Delete ${name}">✕</button></div>${on?`<label class="rcvol"><span class="tiny muted">Volume</span><input type="range" min="0" max="150" step="5" value="${Math.round((t.vol??1)*100)}" data-rcvol="${id}" aria-label="Volume of the ${name}"></label>`:''}</div>`;
   }).join('');
   return `<section class="card"><div class="rchead"><h2>Key of ${keyLabel(k)}</h2>${here?'<span class="pill">The song is in this key</span>':`<button class="btn sm" data-key="${k}">Switch to ${keyLabel(k)}</button>`}</div>${rows}</section>`;
  }).join(''));
@@ -159,14 +159,9 @@ function removeTake(k,w){
  const was=S[w];deleteTake(S,k,w);if(S[w]!==was)buffers[w]=null;
  recompute();save();renderRecs();toast('Recording deleted.','ok');
 }
-/* Moves a take by hand, for what the app could not measure. */
-function nudgeTake(k,w,by){
- const t=takesIn(S,k)[w],again=!!recs.play;if(!t)return;stopRecs();
- putEarlier(t,by*(t.bpm||S.bpm)/S.bpm);t.nudge=(t.nudge||0)+Math.round(by*1000);recompute();save();renderRecs();if(again)playRecs();
-}
 function wireRecs(){
  const list=$('#rcList'),el=$('#rcLane'),of=s=>{const [k,w]=s.split(':');return [+k,w]};
- list.addEventListener('click',e=>{const d=(e.target.closest('button')||{dataset:{}}).dataset;if(d.rcrec)recordAgain(...of(d.rcrec));else if(d.rcdel)removeTake(...of(d.rcdel));else if(d.rcmove)nudgeTake(...of(d.rcmove),+d.by)});
+ list.addEventListener('click',e=>{const d=(e.target.closest('button')||{dataset:{}}).dataset;if(d.rcrec)recordAgain(...of(d.rcrec));else if(d.rcdel)removeTake(...of(d.rcdel))});
  list.addEventListener('change',e=>{
   const id=e.target.dataset.rcon;if(!id)return;const [k,w]=of(id),again=!!recs.play;stopRecs();
   if(k!==recs.key){recs.key=k;recs.on=new Set([w]);recs.at=0;toast(`Now listening in ${keyLabel(k)}. Only recordings in the same key fit together.`)}
