@@ -82,3 +82,29 @@ test('chords in one column are read right whatever stands beside them',()=>{
  const part=n=>[n,...Array(4).fill('F#m\nsome made up words here\nEadd4\nand a few more words')].join('\n');
  assert.equal(text.replace(/\n+/g,'\n'),['My Song',part('VERSE 1'),part('CHORUS 2'),'Printed by nobody'].join('\n'));
 });
+
+/* Made-up pages with the layout of a printed chart: headings stand further in than the words, with a label before them and notes at the right. */
+const printed=()=>{
+ const items=[],put=(str,x,y,h=13)=>items.push({str,x,y,w:str.length*h*0.5,h});
+ const head=(x,y,label,name)=>{put(label,x+6,y+1,10);put(name,x+22,y,15)},fsm7=(x,y)=>{put('F',x,y);put('m',x+11,y);put('7',x+18,y+3,10)};
+ return {items,put,head,fsm7,read:()=>pageToText(items,612).replace(/\n+/g,'\n').split('\n')};
+};
+test('a right column that starts with a heading and notes stays out of the left one',()=>{
+ const p=printed();p.put('My Song',69,-72,23);p.put('Page: 1/2',500,-73,10);
+ 'I V1 C It V2 E'.split(' ').forEach((s,i)=>p.put(s,75+i*60,-112,10));
+ p.head(69,-147,'I','INTRO');p.put('Pads in',240,-161,12);p.put('A',69,-178);p.fsm7(110,-178);p.put('D',143,-178);
+ p.head(69,-215,'V1','VERSE 1');p.head(330,-147,'C','CHORUS');p.put('Band in',500,-161,12);p.put('Breakdown',485,-174,12);
+ for(let i=0;i<5;i++){p.put('A',86,-240-i*30);p.put('left words here',69,-251-i*30);p.fsm7(347,-193-i*30);p.put('right words here',330,-204-i*30)}
+ assert.deepEqual(p.read(),['My Song','INTRO','Pads in','A    F#m7 D','VERSE 1',...Array(5).fill(['   A','left words here']).flat(),
+  'CHORUS','Band in','Note: Breakdown',...Array(5).fill(['   F#m7','right words here']).flat()]);
+});
+test('a last page with a short right column and small print far below it',()=>{
+ const p=printed();p.put('My Song',69,-65,15);p.put('Page: 2/2',500,-63,10);
+ for(let i=0;i<4;i++)p.put(`left words ${i}`,69,-134-i*28);
+ p.head(69,-254,'O','OUTRO');p.put('A',69,-280);p.put('D',100,-280);
+ p.head(330,-98,'E','ENDING');p.put('A',330,-120);p.put('E',360,-120);
+ p.put('a product of nobody',132,-744,8);p.put('Writers: Nobody',455,-737,8);
+ const t=p.read();
+ assert.deepEqual(t.slice(0,9).map(s=>s.replace(/ +/g,' ')),['My Song','left words 0','left words 1','left words 2','left words 3','OUTRO','A D','ENDING','A E']);
+ assert.equal(t.length,11);
+});

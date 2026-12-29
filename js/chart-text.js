@@ -210,10 +210,12 @@ function splitColumns(lines,width){
   for(const it of l.items){const r=out[out.length-1];if(r&&it.x-r.e<1.2*l.h){r.e=Math.max(r.e,it.x+it.w);r.items.push(it)}else out.push({s:it.x,e:it.x+it.w,y:l.y,items:[it]})}
   return out;
  });
- const all=[runs.flatMap(r=>r.items)];if(runs.length<16)return all;
+ for(const r of runs)r.head=!!sectionName(dropBadge(r.items.map(i=>i.str.trim()).join(' ')));
+ const all=[runs.flatMap(r=>r.items)];if(runs.length<16&&!runs.some(r=>r.head))return all;
  const top=Math.max(...runs.map(r=>r.y)),height=top-Math.min(...runs.map(r=>r.y));
  // Small print at the foot of the page, with clear space above it, belongs to neither column.
- const ys=runs.map(r=>r.y).sort((a,b)=>a-b),gap=ys.findIndex((y,i)=>i&&y-ys[i-1]>42&&y-ys[0]<height*0.15),small=gap>0?ys[gap-1]:-Infinity;
+ const up=[...runs].sort((a,b)=>a.y-b.y),ys=up.map(r=>r.y),size=r=>Math.max(...r.items.map(i=>i.h)),usual=runs.map(size).sort((a,b)=>a-b)[runs.length>>1];
+ const gap=ys.findIndex((y,i)=>i&&y-ys[i-1]>42&&(y-ys[0]<height*0.15||(ys[i-1]-ys[0]<height*0.1&&up.slice(0,i).every(r=>size(r)<0.8*usual)))),small=gap>0?ys[gap-1]:-Infinity;
  let best=null;
  for(let x=width*0.35;x<=width*0.65;x+=width*0.01){
   const cross=runs.filter(r=>r.s<x&&r.e>x),head=cross.filter(r=>top-r.y<height*0.2),foot=cross.filter(r=>top-r.y>height*0.93);
@@ -222,18 +224,23 @@ function splitColumns(lines,width){
   const body=runs.filter(r=>r.y<above&&r.y>below),L=body.filter(r=>r.e<=x),R=body.filter(r=>r.s>=x);
   // In a real column many lines start at the same place.
   const starts=R.map(a=>R.filter(b=>Math.abs(b.s-a.s)<3)).sort((a,b)=>b.length-a.length)[0]||[],edge=starts.length;
-  if(L.length<8||R.length<6||edge<4)continue;
+  // A section heading with its lines under it is a column too, however short, as on the last page.
+  const titled=L.length>0&&R.some(r=>r.head&&R.some(o=>!o.head&&o.y<r.y));
+  if(!titled&&(runs.length<16||L.length<8||R.length<6||edge<4))continue;
   const room=Math.min(x-Math.max(...L.map(r=>r.e)),Math.min(...R.map(r=>r.s))-x);
-  // Things above the right column, such as the key and tempo in the corner, belong to the top of the page.
-  const first=Math.max(...starts.map(r=>r.y)),corner=R.filter(r=>r.y>first+2*r.items[0].h);
+  // The column starts at its first heading, which may stand further in than the words. Things above it, such as the key and tempo in the corner, belong to the top of the page.
+  const first=Math.max(...[...starts,...R.filter(r=>r.head)].map(r=>r.y)),corner=R.filter(r=>r.y>first+2*r.items[0].h);
   const high=corner.length?Math.min(...corner.map(r=>r.y))-1:Infinity,isTop=r=>r.y>=above||r.y>=high;
-  if(!best||room>best.room)best={room,parts:[runs.filter(isTop),L.filter(r=>!isTop(r)),R.filter(r=>!isTop(r)),runs.filter(r=>r.y<=below)]};
+  // Notes at the right edge of the left column start further left than the right column does.
+  const stray=R.filter(r=>!isTop(r)&&r.s<starts[0].s-3).length;
+  if(!best||stray<best.stray||(stray===best.stray&&room>best.room))best={room,stray,parts:[runs.filter(isTop),L.filter(r=>!isTop(r)),R.filter(r=>!isTop(r)),runs.filter(r=>r.y<=below)]};
  }
  return best?best.parts.filter(p=>p.length).map(p=>p.flatMap(r=>r.items)):all;
 }
 const PAGE_RE=/(?:^|\s+)page:?\s*\d+(?:\s*(?:of|\/)\s*\d+)?$/i;
 /* Some charts print a short label in a circle before each section ("V1 VERSE 1"), and the order of the song as a row of them. */
 const BADGE_RE=/^([A-Z][a-z]?\d{0,2})\s+(\S.*)$/;
+const dropBadge=s=>{const m=s.match(BADGE_RE);return m&&sectionName(m[2])?m[2]:s};
 const isSongMap=s=>{const w=s.split(/\s+/);return w.length>4&&w.every(x=>/^[A-Z][a-z]?\d{0,2}$/.test(x))&&!isChordLine(s)};
 function columnToText(lines,widthTo){
  // One string per line, and where each letter starts on the page.
@@ -245,10 +252,12 @@ function columnToText(lines,widthTo){
    str+=it.str;end=it.x+it.w;
   }
   const lead=str.length-str.trimStart().length;
-  const all=str.trimEnd(),line=all.trim().replace(PAGE_RE,''),badge=line.match(BADGE_RE),skip=lead+(badge&&sectionName(badge[2])?line.length-badge[2].length:0);
+  const all=str.trimEnd(),line=all.trim().replace(PAGE_RE,''),skip=lead+line.length-dropBadge(line).length;
   str=line.slice(skip-lead);
-  return {y:l.y,h:l.h,str,xs:xs.slice(skip,skip+str.length),end};
+  return {y:l.y,h:l.h,str,xs:xs.slice(skip,skip+str.length),end,badge:skip>lead};
  }).filter((r,i,a)=>r.str&&!isSongMap(r.str)&&!(/^\d(\s+\d)*$/.test(r.str)&&a[i+1]&&isSongMap(a[i+1].str)));
+ // Where headings have a label, "Breakdown" in smaller print under one says how to play that section. It doesn't start a new one.
+ rows.forEach((r,i)=>{const p=rows[i-1];if(p&&(p.badge||p.note)&&!r.badge&&r.h<0.95*(p.note||p.h)&&!isChordLine(r.str)){r.note=p.note||p.h;if(sectionName(r.str))r.str='Note: '+r.str}});
  const out=[];
  rows.forEach((r,i)=>{
   if(r.used)return;

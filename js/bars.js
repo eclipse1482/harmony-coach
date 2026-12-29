@@ -86,8 +86,8 @@ function barsDoc(){
  const c=chartById(chOpen);return c&&{full:c.data.text,key:c.data.key,to:c.data.to};
 }
 function writeBars(bars,line){
- if(barsEditing()){Object.assign(chDraft,{bars,line,changed:true});keepBase();renderDraft();return}
- const c=chartById(chOpen);putChart(chOpen,{...c.data,text:joinBars({text:splitBars(c.data.text).text,bars,line})});renderChart();
+ if(barsEditing()){draftStep();Object.assign(chDraft,{bars,line,changed:true});keepBase();renderDraft();return}
+ const c=chartById(chOpen);changeChart(chOpen,{...c.data,text:joinBars({text:splitBars(c.data.text).text,bars,line})},'Bar change');renderChart();
 }
 function setBars(value){
  const info=chartBars(barsDoc().full),bars=[...info.bars];
