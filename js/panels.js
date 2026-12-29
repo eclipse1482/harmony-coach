@@ -20,13 +20,13 @@ function renderMelSummary(){
  `<button class="btn primary wide" style="margin-top:12px" data-go="harmony">Next: sing a harmony →</button>`;
 }
 function renderSugg(){
- const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);seg('leadUp',S.leadUp?1:0);$('#myLow').value=S.set.myLow;$('#myHigh').value=S.set.myHigh;
+ const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);seg('leadUp',S.leadUp?1:0);$('#myLow').value=S.set.myLow;$('#myHigh').value=S.set.myHigh;renderFit();
  if(!sugg.length){el.innerHTML='<div class="emptybox">Record a melody (step 2) and a suggested harmony path will appear here and on the timeline.</div>';return}
  const spb=60/S.bpm,rows=[];
  sugg.forEach(n=>{const c=chordAt((n.s+n.e)/2),last=rows[rows.length-1];if(last&&last.c===c&&last.m===n.m){if(!last.mel.includes(n.mel))last.mel.push(n.mel);return}rows.push({bar:Math.floor(n.s/(spb*S.bpb))+1,c,m:n.m,role:n.role,mel:[n.mel],prev:last?last.m:null})});
  const mv={common:0,step:0,skip:0,leap:0};rows.forEach(r=>{if(r.prev!=null)mv[motion(r.m-r.prev).k]++});
  const tot=Object.values(mv).reduce((a,b)=>a+b,0);
- el.innerHTML=`<p class="tiny muted" style="margin:0 0 8px">Chosen to stay on chord notes ${S.part} the melody, prefer 3rds and 6ths, and move as little as possible between chords. ${sugg.shift?`The whole line is moved ${sugg.shift<0?'down':'up'} ${Math.abs(sugg.shift)===12?'an octave':'two octaves'} to fit your range. `:''}${tot?`${Math.round((mv.common+mv.step)/tot*100)}% of the time it keeps the same note or moves by a step.`:''}</p>
+ el.innerHTML=`<p class="tiny muted" style="margin:0 0 8px">Chosen to stay on chord notes ${S.part} the melody${sugg.shift?' as you would sing it in the lead\'s octave':''}, prefer 3rds and 6ths, and move as little as possible between chords. ${sugg.shift?`The whole line is moved ${sugg.shift<0?'down':'up'} ${Math.abs(sugg.shift)===12?'an octave':'two octaves'}${S.flip&&sugg.own?'':' to fit your range'}. `:''}${tot?`${Math.round((mv.common+mv.step)/tot*100)}% of the time it keeps the same note or moves by a step.`:''}</p>
  <p class="tiny muted" style="margin:0 0 8px"><b>In chord</b> is your note's place in the chord. <b>From melody</b> is how far you are from the lead, not counting extra octaves. <b>Move</b> is how far you go from your last note: a step is the next note over.</p>
  <table class="tbl"><tr><th>Bar</th><th>Chord</th><th>Lead</th><th>Sing</th><th>In chord</th><th>From melody</th><th>Move</th></tr>${rows.map(r=>{const m=r.prev!=null?motion(r.m-r.prev):null;return `<tr><td>${r.bar}</td><td><b>${r.c?esc(r.c.name):'—'}</b></td><td>${r.mel.map(noteName).join(' ')}</td><td><b style="color:#67e8f9">${noteName(r.m)}</b></td><td>${r.role&&r.role!=='d'?`<span class="pill" style="background:${roleCol(r.role)}33;color:${roleCol(r.role)}">${roleLabel(r.role)}</span>`:'—'}</td><td>${[...new Set(r.mel.map(x=>ivShort(r.m-x)))].join(', ')}</td><td>${m?`<span class="pill" style="background:${m.col}26;color:${m.col}">${r.m>r.prev?'↑ ':r.m<r.prev?'↓ ':''}${m.lbl}</span>`:'<span class="muted tiny">start</span>'}</td></tr>`}).join('')}</table>`;
 }

@@ -165,7 +165,7 @@ function renderNext(p){
 function renderPractice(){
  const e=entry();if(!e)return;
  $('#prTitle').textContent=e.title||'Untitled song';
- $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${S.part==='above'?'part above the melody':'part below the melody'}`;
+ $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${sayPart()}`;
  $('#prEmpty').hidden=!!S.melody;$('#prBody').hidden=!S.melody;
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony line to practice.';$('#prFix').textContent='Finish setting up';
  const r=trainRange();

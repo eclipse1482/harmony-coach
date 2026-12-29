@@ -54,6 +54,16 @@ function syncSettings(){
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
 
+/* What the line really does: "part above the melody, an octave lower". */
+const sayPart=()=>`part ${S.part} the melody${sugg.shift?`, ${Math.abs(sugg.shift)===12?'an octave':'two octaves'} ${sugg.shift<0?'lower':'higher'}`:''}`;
+/* Says when the line leaves the singer's range, and offers what can be done about it. */
+function renderFit(){
+ const above=S.part==='above',name=m=>SHARP[mod(m,12)]+(Math.floor(m/12)-1),out=sugg.out,can=sugg.own;
+ const flip=can&&(S.flip||(out!=null&&(above?out>S.set.myHigh:out<S.set.myLow)));
+ const text=out!=null?`This line goes ${out>S.set.myHigh?`up to ${name(out)}, above your top note ${name(S.set.myHigh)}`:`down to ${name(out)}, below your lowest note ${name(S.set.myLow)}`}.`:'';
+ $$('.fitNote').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Change my range</button>':''}`)});
+}
+
 /* Start at the press, or after one bar of clicks. */
 const countFirst=()=>S.set.startOn==='bar';
 function syncStart(){
@@ -89,12 +99,14 @@ function init(){
   if(b.dataset.go){setStep(b.dataset.go);uiTransport();return}
   if(b.dataset.act){act(b.dataset.act);return}
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
+  if(b.dataset.fit==='range'){$('#settingsBtn').click();$('#myHigh').scrollIntoView({block:'center'});return}
+  if(b.dataset.fit==='flip'){if(T.mode)stop();S.flip=!S.flip;recompute();if(fitMode)fitView();save();return}
   if(b.closest('.startOn')){S.set.startOn=b.dataset.v;syncStart();save();return}
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
    const id=b.parentElement.id,v=b.dataset.v;
    if(id==='mode'){S.mode=v;}
    else if(id==='pulse'){S.pulse=v;}
-   else if(id==='part'){S.part=v;}
+   else if(id==='part'){if(v!==S.part)S.flip=false;S.part=v;}
    else if(id==='guide'){S.guide=v;setBuses();}
    else if(id==='source'){S.source=v;}
    else if(id==='leadUp'){const up=v==='1';if(up!==S.leadUp){S.leadUp=up;for(const m of [S,...Object.values(S.keys)].map(x=>x.melody))if(m&&m.src!=='song')shiftTake(m,up?12:-12);if(S.melody){recompute();maybeFit()}}}
