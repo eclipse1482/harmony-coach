@@ -140,7 +140,7 @@ function renderCoach(){
  const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,own=onMelody(),f=laneFit(p),pick=pickedNote(p,f),n=pick?pick.n:now||next;
  const mel=now&&overlapSeg(f.mel,now);
  let state='idle',say='';
- if(!run)say=!own?'Drag the notes to move. Tap one to hear it.':S.melody?'Drag to move. Tap a note to hear or fix it.':'No melody yet. Press Record and sing it.';
+ if(!run)say=!own?'Drag to move. Tap a note to hear or change it.':S.melody?'Drag to move. Tap a note to hear or fix it.':'No melody yet. Press Record and sing it.';
  else if(p.waiting)say='Get ready';
  else if(!now)say='Rest';
  else if(lv==null)say=own&&!micOn()?'':live.db<S.set.gate?'Sing!':'…';
@@ -182,7 +182,7 @@ function renderPractice(){
  $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${onMelody()?`${totalBars()} bars`:sayPart()}`;
  const own=onMelody();$('#prEmpty').hidden=own||!!S.melody;$('#prBody').hidden=!own&&!S.melody;$('#melNext').hidden=$('#melBox').hidden=!S.melody;renderNoteBar();
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony to sing yet.';$('#prFix').textContent='Go to Melody';
- const r=trainRange();
+ const r=trainRange(),mine=sugg.filter(n=>n.was!=null).length;$('#harmAll').hidden=!mine;setHTML($('#harmAll span'),`You changed ${mine===1?'1 note':`${mine} notes`}.`);
  $('#partSum').textContent=sayPart().replace(/^part /,'');
  const whole=r.from===1&&r.to===totalBars();
  $('#optSum').textContent=own?'':`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;

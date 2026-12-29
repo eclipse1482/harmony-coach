@@ -53,6 +53,7 @@ function drawLane(){
   const [a,w]=block(n,n.m,bar,cur?(on?'#34d399':ink.now):warn?'#fbbf24':n.e<p.t?ink.past:ink.soft,cur?'#fff':null);
   lane.hit.push({n,a,w,y:Y(n.m)});
   const txt=noteLabel(n.m),tw=x.measureText(txt).width,lx=Math.max(a+4,p.run&&cur?nowX+12:0);
+  if(n.was!=null){x.beginPath();x.arc(a+w-5,Y(n.m)-bar/2,4,0,7);x.fillStyle='#fff';x.fill();x.strokeStyle='#0b1424';x.lineWidth=1.5;x.stroke()} // changed by the singer
   if(n.e<p.t)continue;
   if(bar>=13&&a+w-lx>tw+3){x.fillStyle='#08111f';x.fillText(txt,lx,Y(n.m)+0.5)}
   else if(!cur&&a>free){x.fillStyle=warn?'#fbbf24':ink.text;const above=Y(n.m)-bar/2-7;x.fillText(txt,a,above>TOP+4?above:Y(n.m)+bar/2+8);free=a+tw+4}
