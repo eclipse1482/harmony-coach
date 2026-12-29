@@ -38,14 +38,14 @@ function renderChartList(){
 }
 
 /* ---------- one chart ---------- */
-/* bar gives the number of bars for each printed chord, when they are shown: {k,bars,tap}. With tap they can be changed. */
+/* bar gives the number of bars for each printed chord, when they are shown: {k,bars,bpb,tap}. With tap they can be changed. */
 function lineHTML(l,from,to,bar){
  if(l.type==='section')return `<h3>${esc(l.text)}</h3>`;
  if(l.type==='note')return `<p class="chnote">${esc(l.text)}</p>`;
  if(l.type==='gap')return '<div class="chgap"></div>';
  const chord=c=>{
   const name=esc(moveChord(c,from,to)),n=bar&&bar(c);
-  return n?`<b class="chart-chord"${n.tap?` data-bar="${n.k}" role="button" tabindex="0"`:''} aria-label="${name}, ${sayBarCount(n.bars)}"><span>${name}</span>${barBlocks(n.bars)}</b>`:`<b class="chart-chord"><span>${name}</span></b>`;
+  return n?`<b class="chart-chord"${n.tap?` data-bar="${n.k}" role="button" tabindex="0"`:''} aria-label="${name}, ${sayCounts(n.bars,n.bpb)}"><span>${name}</span>${barBlocks(n.bars)}</b>`:`<b class="chart-chord"><span>${name}</span></b>`;
  };
  if(l.type==='chords')return `<div class="chl only">${l.parts.map(p=>chord(p.chord)+p.text.replace(/ /g,'\u00a0').replace(/\u00a0$/,' ')).join('')}</div>`;
  const wide=c=>{const n=bar&&bar(c,true);return Math.max(c.length,n?1.7*Math.ceil(n.bars>8?2:n.bars):0)}; // in letters, with the blocks
@@ -65,8 +65,8 @@ function lineHTML(l,from,to,bar){
  close();
  return `<div class="chl">${html}</div>`;
 }
-function chartHTML(text,from,to,bars,tap=true){
- let k=0;const bar=bars&&((c,peek)=>c.split(/[-–|]+/).some(chordIn)?{k,bars:bars[peek?k:k++],tap}:null);
+function chartHTML(text,from,to,bars,bpb,tap=true){
+ let k=0;const bar=bars&&((c,peek)=>c.split(/[-–|]+/).some(chordIn)?{k,bars:bars[peek?k:k++],bpb,tap}:null);
  return parseChart(text).map(l=>lineHTML(l,from,to,bar)).join('');
 }
 function keyOptions(sel){
@@ -79,7 +79,7 @@ function renderChart(){
  $('#chTitle').textContent=d.title||'Untitled chart';
  $('#chTo').innerHTML=keyOptions(d.to);
  $('#chWas').hidden=d.to===d.key;$('#chWas').textContent=`Back to ${d.key}`;
- $('#chBody').innerHTML=chartHTML(d.text,d.key,d.to,barsShown()?chartBars(d.text).bars:null);
+ $('#chBody').innerHTML=chartHTML(d.text,d.key,d.to,barsShown()?chartBars(d.text).bars:null,meterCounts(chartMeter(c.id,d.text).name));
  $('#chBody').style.fontSize=chartSize()+'px';renderBars();renderUndo();
 }
 const chartSize=()=>{let n=17;try{n=+localStorage.getItem(CHART_SIZE)||17}catch(e){}return Math.max(12,Math.min(32,n))};
@@ -108,7 +108,7 @@ function renderDraft(){
  const keys=[...new Set([chDraft.key,...CHART_KEYS.major,...CHART_KEYS.minor])];
  $('#chKey').innerHTML=keys.map(k=>`<option${k===chDraft.key?' selected':''}>${k}</option>`).join('');
  const any=!!chDraft.text.trim();
- $('#chPreview').innerHTML=any?chartHTML(chDraft.text,chDraft.key,chDraft.key,chartBars(joinBars(chDraft)).bars):'<p class="muted">Your chart will show here.</p>';
+ $('#chPreview').innerHTML=any?chartHTML(chDraft.text,chDraft.key,chDraft.key,chartBars(joinBars(chDraft)).bars,meterCounts(chartMeter(chDraft.id,chDraft.text).name)):'<p class="muted">Your chart will show here.</p>';
  $('#chNoChords').hidden=!any||chartChords(chDraft.text).length>0;
  $('#chDone').disabled=!any;renderBars();renderUndo();
 }

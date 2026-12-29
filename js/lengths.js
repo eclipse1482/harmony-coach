@@ -69,17 +69,11 @@ function renderLengths(){
  $('#ownChords').hidden=!own;if(!own){lenSel=null;el.innerHTML='';return}
  if(lenSel!=null&&lenSel>=list.length)lenSel=null;
  const bars=i=>list[i].beats/S.bpb;
- el.innerHTML=`<div class="lens">${S.chords.map((c,i)=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(c.name)}, ${sayBarCount(bars(i))}">${esc(c.name)}<small>${sayBars(bars(i))}</small></button>`).join('')}</div>`
-  +(lenSel==null?'':`<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><button class="btn icon" data-len="-1" aria-label="Shorter"${stepBeats(list[lenSel].beats,-1)===list[lenSel].beats?' disabled':''}>−</button><span>${sayBarCount(bars(lenSel))}</span><button class="btn icon" data-len="1" aria-label="Longer">+</button></div>`);
+ el.innerHTML=`<div class="lens">${S.chords.map((c,i)=>`<button class="lenchip${i===lenSel?' on':''}" data-chord="${i}" aria-pressed="${i===lenSel}" aria-label="${esc(c.name)}, ${sayCounts(bars(i),S.bpb)}">${esc(c.name)}<small>${list[i].beats%S.bpb?sayCounts(bars(i),S.bpb):bars(i)}</small></button>`).join('')}</div>`
+  +(lenSel==null?'':`<div class="lentools"><b>${esc(S.chords[lenSel].name)}</b><span>${sayCounts(bars(lenSel),S.bpb)}</span>${[[-S.bpb,'−1 bar'],[-1,'−1 count'],[1,'+1 count'],[S.bpb,'+1 bar']].map(([by,text])=>`<button class="btn sm" data-len="${by}"${list[lenSel].beats+by<1?' disabled':''}>${text}</button>`).join('')}</div>`);
 }
-/* A quarter of a bar more or less, in whole beats. Where a quarter is not a whole beat, such as in 3/4, it is the nearest one that differs. */
-function stepBeats(beats,dir){
- let b=beats/S.bpb,n=beats;
- while(n===beats){const to=(dir>0?longer:shorter)(b);if(to===b)break;b=to;n=Math.max(1,Math.round(b*S.bpb))}
- return n;
-}
-function changeLength(dir){
- const list=songList();list[lenSel].beats=stepBeats(list[lenSel].beats,dir);
+function changeLength(by){
+ const list=songList();list[lenSel].beats=Math.max(1,list[lenSel].beats+by);
  S.barsSet=true;setProg(barsText(list,S.bpb));
 }
 /* Turns the chords of the song into a chart, with the same lengths. */
