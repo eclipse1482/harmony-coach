@@ -161,3 +161,15 @@ label.btn.sm{display:inline-flex;align-items:center}
 .gobar .btn.micmini{flex:0 0 62px;width:62px;max-width:none;margin:0;padding:4px 2px;font-size:12px}
 @media (min-width:641px){.gobar{flex-direction:row;align-items:stretch}.gobar .startOn{flex:0 1 320px}.gobar #goBtn{flex:1;margin:0;max-width:none}}
 @media (max-width:640px){.gobar .startOn{flex-basis:112px}.gobar .startOn button{font-size:13px}}
+
+/* tabs */
+.songhead{min-width:0;flex:1}.songPick{font-size:20px;font-weight:800;width:auto;max-width:100%;padding:6px 8px;margin:0 0 3px -4px;text-overflow:ellipsis;background-color:var(--s2)}
+#workHead{grid-column:1/-1;margin:0}[data-view=edit]:not([data-step=melody]) #workHead,[data-view=practice] #workHead,.running #workHead{display:none}
+.songcard{flex-wrap:wrap}.songcard .songgo{flex:1 0 100%;display:flex;flex-wrap:wrap;gap:8px}.songgo .btn{flex:1 1 auto}.songcard.here{border-color:#67e8f988}
+#partBox .fld:first-of-type{margin-top:4px}
+@media (max-width:1020px){#workHead{order:-2}}
+@media (max-width:640px){.appbar .logo{display:none}.appbar{gap:8px}.appbar .tabs{flex:1;gap:2px;padding:3px}.appbar .tabs button{flex:1 1 auto;padding:7px 4px;font-size:14px}}
+@media (max-width:380px){.appbar{padding-left:8px;padding-right:8px;gap:5px}.appbar .tabs button{padding:7px 2px;font-size:12.5px}.songPick{font-size:18px}}
+.songcard{align-items:flex-start}.songcard .info{flex:1 1 calc(100% - 70px)!important}#srcSing details{margin:10px 0}#srcSing .btn.rec{margin:0 0 4px}
+[data-view=edit] .level .micbar .btn{display:none}
+@media (max-width:640px){.songcard .songgo{gap:6px}.songgo .btn.sm{padding:6px 7px;font-size:13px}}

@@ -21,7 +21,7 @@ function renderMelSummary(){
 }
 function renderSugg(){
  const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);seg('leadUp',S.leadUp?1:0);$('#myLow').value=S.set.myLow;$('#myHigh').value=S.set.myHigh;renderFit();
- if(!sugg.length){el.innerHTML='<div class="emptybox">Record a melody (step 2) and a suggested harmony path will appear here and on the timeline.</div>';return}
+ if(!sugg.length){el.innerHTML='<div class="emptybox">Record a melody and a suggested harmony path will appear here and on the timeline.</div>';return}
  const spb=60/S.bpm,rows=[];
  sugg.forEach(n=>{const c=chordAt((n.s+n.e)/2),last=rows[rows.length-1];if(last&&last.c===c&&last.m===n.m){if(!last.mel.includes(n.mel))last.mel.push(n.mel);return}rows.push({bar:Math.floor(n.s/(spb*S.bpb))+1,c,m:n.m,role:n.role,mel:[n.mel],prev:last?last.m:null})});
  const mv={common:0,step:0,skip:0,leap:0};rows.forEach(r=>{if(r.prev!=null)mv[motion(r.m-r.prev).k]++});
@@ -33,7 +33,7 @@ function renderSugg(){
 function renderReview(){
  const el=$('#reviewBody');
  if(!S.harmony&&S.harmony2){const a2=analyzeTake(S.harmony2),pc=x=>x==null?'—':Math.round(x*100)+'%';el.innerHTML=`<div class="summary"><b style="color:#c4b5fd">Harmony 2 is active independently.</b> Harmony 1 has been removed. You can keep H2, compare it with the melody, or record a new H1 without affecting H2.</div><div class="stats"><div class="stat"><div class="lbl">H2 on chord tones</div><div class="v">${pc(a2.chordPct)}</div></div><div class="stat"><div class="lbl">H2 own line</div><div class="v">${pc(a2.indep)}</div></div></div><div class="btnrow"><button class="btn rec sm" data-act="recHarmony">● Record new H1</button><button class="btn sm" data-act="playH2">▶ Melody + H2</button><button class="btn sm danger" id="delHar2">Delete Harmony 2</button></div>`;return}
- if(!S.harmony||!analysis){el.innerHTML=`<div class="emptybox">Record a harmony in step 3 to see how it compares with the melody and the chords.<br><button class="btn primary sm" data-go="harmony">Go to Harmony</button></div>`;return}
+ if(!S.harmony||!analysis){el.innerHTML=`<div class="emptybox">Record a harmony to see how it compares with the melody and the chords.<br><button class="btn primary sm" data-go="harmony">Go to Harmony</button></div>`;return}
  const a=analysis,a2=S.harmony2?analyzeTake(S.harmony2):null,pc=x=>x==null?'—':Math.round(x*100)+'%',col=(v,good)=>v==null?'#64748b':v>=good?'#10b981':v>=good-0.2?'#f97316':'#f43f5e';
  const tun=Math.max(0,1-a.cents/50);
  const cards=[
