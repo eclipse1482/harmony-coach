@@ -12,7 +12,7 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 2. **Practice**: press **Start** and sing the note shown. Your notes slide towards a fixed "now" line, higher notes sit higher, and a strip above counts down the beats to the next note. Notes can be shown as letters, scale numbers or do re mi. The card turns green on your line and red when you slip to the melody, in any octave. The lead gets louder and your guide fades as you improve.
    **Key**, in Practice settings, moves the whole song. Every recording keeps the key it was made in, and each key can have its own melody and takes. In a key without a recording you hear the notes moved over as guide tones.
    Drag the notes, or the slider under them, to go anywhere in the song. Tap a note to hear it, or a line of the words to go there. **Pause** keeps your place and **Start here** goes on from it, always after one bar of clicks. A pass that starts partway is scored, but does not move you up a step. The steps, bars, speed, sound, key and note names are in **Practice settings**.
-3. **Record a take**, on the Practice screen, gives you a review of the whole song.
+3. **Record**, next to Start, records you singing the whole song. Your review then opens on Recordings.
 
 **Recordings**, on a song's card and on Practice, lists every melody and harmony of the song by key. Tick the ones to hear together, set how loud each one is, and see their notes over each other. You can also record one again or delete it.
 

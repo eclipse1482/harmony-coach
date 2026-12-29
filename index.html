@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=27">
-<link rel="stylesheet" href="css/app.css?v=27">
+<link rel="stylesheet" href="css/styles.css?v=28">
+<link rel="stylesheet" href="css/app.css?v=28">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -41,7 +41,7 @@
    <div class="pos"><button class="btn icon" id="prHome" aria-label="Back to the beginning" title="Back to the beginning">⏮</button><input type="range" id="prPos" step="1" aria-label="Place in the song"><span class="tiny" id="prBar"></span></div>
   </div>
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
-  <div class="gobar"><button type="button" class="btn micmini"><i></i><span></span></button><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button class="btn primary" id="goBtn">▶ Start</button></div>
+  <div class="gobar"><button type="button" class="btn micmini"><i></i><span></span></button><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button type="button" class="btn recmini" id="takeBtn" aria-label="Record yourself singing the whole song"><i aria-hidden="true">●</i>Record</button><button class="btn primary" id="goBtn">▶ Start</button></div>
   <div id="trResult" role="status"></div>
   <div class="pair" id="hearLine"><button class="btn" data-act="hearSugg">▶ Hear my line</button></div>
   <details class="card" id="partBox"><summary>My part <span class="tiny muted" id="partSum"></span></summary>
@@ -62,14 +62,9 @@
    <div class="chips" id="prRecs"></div><p class="tiny muted" id="prKeyHint"></p>
    <div class="names"><span class="tiny muted" id="namesLbl">Show notes as</span><div class="seg" id="noteNames" role="group" aria-labelledby="namesLbl"><button data-v="abc">C D E</button><button data-v="num">1 2 3</button><button data-v="sol">Do Re Mi</button></div></div>
    <p class="tiny muted" id="namesHint" hidden></p>
+   <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(for recordings: your notes are worked out after you stop)</span></label>
+   <p class="tiny muted" id="gtrLive" hidden>With a guitar, the live colors can be wrong. Record yourself for a review you can trust more.</p>
    <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
-  </details>
-  <details class="card" id="takeBox"><summary>Record a take</summary><p class="muted tiny">Sing the whole song once with the lead. Your review appears here afterwards.</p>
-   <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(your notes are worked out after you stop)</span></label>
-   <p class="tiny muted" id="gtrLive" hidden>With a guitar, the live colors can be wrong. Record a take below for a review you can trust more.</p>
-   <button class="btn wide" id="takeBtn">● Record a take</button>
-   <div id="quickReview"></div>
-   <details id="fullReview"><summary>Note by note, and more parts</summary><div id="reviewBody"></div></details>
   </details>
   <button class="btn wide" id="detailsBtn" aria-expanded="false">Show details</button>
  </div>
@@ -82,6 +77,8 @@
   <div class="tiny muted" id="rcWhat"></div><button class="btn primary wide" id="rcPlay"></button></div>
  <div class="micbar"></div>
  <div id="rcList"></div>
+ <section class="card" id="rcReview" hidden><h2 id="rvTitle"></h2><div id="quickReview"></div>
+  <details id="fullReview"><summary>Note by note</summary><div id="reviewBody"></div></details></section>
  <p class="tiny muted">White lines are your voice, and dashed blocks are the line to sing. Each key keeps one melody and up to two harmonies. Recording again replaces the one in that key.</p>
 </section>
 
@@ -317,35 +314,35 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=27"></script>
-<script src="js/theory.js?v=27"></script>
-<script src="js/song-analysis.js?v=27"></script>
-<script src="js/state.js?v=27"></script>
-<script src="js/storage.js?v=27"></script>
-<script src="js/keys.js?v=27"></script>
-<script src="js/sound.js?v=27"></script>
-<script src="js/voice.js?v=27"></script>
-<script src="js/audio.js?v=27"></script>
-<script src="js/analysis.js?v=27"></script>
-<script src="js/timeline.js?v=27"></script>
-<script src="js/readout.js?v=27"></script>
-<script src="js/panels.js?v=27"></script>
-<script src="js/training.js?v=27"></script>
-<script src="js/song-import.js?v=27"></script>
-<script src="js/main.js?v=27"></script>
-<script src="js/learn.js?v=27"></script>
-<script src="js/lane.js?v=27"></script>
-<script src="js/chart-text.js?v=27"></script>
-<script src="js/charts.js?v=27"></script>
-<script src="js/words.js?v=27"></script>
-<script src="js/lengths.js?v=27"></script>
-<script src="js/bars.js?v=27"></script>
-<script src="js/practice.js?v=27"></script>
-<script src="js/recordings.js?v=27"></script>
-<script src="js/range.js?v=27"></script>
-<script src="js/sing.js?v=27"></script>
-<script src="js/screen.js?v=27"></script>
-<script src="js/share.js?v=27"></script>
-<script src="js/app.js?v=27"></script>
+<script src="js/meter.js?v=28"></script>
+<script src="js/theory.js?v=28"></script>
+<script src="js/song-analysis.js?v=28"></script>
+<script src="js/state.js?v=28"></script>
+<script src="js/storage.js?v=28"></script>
+<script src="js/keys.js?v=28"></script>
+<script src="js/sound.js?v=28"></script>
+<script src="js/voice.js?v=28"></script>
+<script src="js/audio.js?v=28"></script>
+<script src="js/analysis.js?v=28"></script>
+<script src="js/timeline.js?v=28"></script>
+<script src="js/readout.js?v=28"></script>
+<script src="js/panels.js?v=28"></script>
+<script src="js/training.js?v=28"></script>
+<script src="js/song-import.js?v=28"></script>
+<script src="js/main.js?v=28"></script>
+<script src="js/learn.js?v=28"></script>
+<script src="js/lane.js?v=28"></script>
+<script src="js/chart-text.js?v=28"></script>
+<script src="js/charts.js?v=28"></script>
+<script src="js/words.js?v=28"></script>
+<script src="js/lengths.js?v=28"></script>
+<script src="js/bars.js?v=28"></script>
+<script src="js/practice.js?v=28"></script>
+<script src="js/recordings.js?v=28"></script>
+<script src="js/range.js?v=28"></script>
+<script src="js/sing.js?v=28"></script>
+<script src="js/screen.js?v=28"></script>
+<script src="js/share.js?v=28"></script>
+<script src="js/app.js?v=28"></script>
 </body>
 </html>

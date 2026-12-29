@@ -84,6 +84,7 @@ function renderMic(pct){
  const mini=$('.micmini');if(mini.dataset.state!==state){mini.dataset.state=state;mini.setAttribute('aria-label',`${say}. ${on&&!dead?'Turn off':'Turn on'}`)}
  setHTML(mini.querySelector('span'),`🎤<br>${mic.busy?'…':dead?'No sound':on?'Mic on':'Mic off'}`);mini.querySelector('i').style.height=(on?pct(live.db):0)+'%';
  $$('.micbar').forEach(el=>{
+  if(!el.firstChild)return; // the first frame can come before the bars are filled
   if(el.dataset.state!==state)el.dataset.state=state;
   setHTML(el.querySelector('.micsay'),esc(say));setHTML(el.querySelector('button'),mic.busy?'Starting…':dead?'Try again':on?'Turn off':'🎤 Turn on microphone');
   el.querySelector('.meter b').style.width=(on?pct(live.db):0)+'%';el.querySelector('.meter i').style.left=pct(S.set.gate)+'%';
