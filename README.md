@@ -36,6 +36,8 @@ Set your vocal range in Settings, by hand or with **Find it by singing**, so the
 
 **Bars:** every block under a chord is one bar, and a half-filled block is half a bar. They light up as the bars pass while you sing. A chart doesn't say how long its chords last, so the bars start as a guess: say how many bars a line of words lasts, then tap a chord to change it, also in the repeats of that section. Chords you didn't touch keep their bars when you edit the chart or import it again. They are saved in the chart's text, as a last line such as `{bars: 2 2 1 .5}`.
 
+**Undo and redo** are the two arrows on a chart and while editing one, or Ctrl+Z and Ctrl+Shift+Z. They cover the text, chords, bars, key and name. A saved edit is one step on the chart. The steps last until the app is closed or reloaded, and start over when the chart changes on another device.
+
 **Sing it**, on a chart, makes a song from it. In step 1 of a song you can also pick a chart, or one of its sections. The song takes its words, chords and bars from the chart and follows later changes. Practice and the recording screen show the chart in the song's key and mark the chord being played. Songs from before charts keep their own chords, and step 1 can make a chart from them.
 
 A PDF needs real text in it, because a scan is only a picture. Compare the preview with the original before saving.
@@ -84,6 +86,7 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
 | `js/lengths.js` | Guesses how many bars each chord lasts |
 | `js/bars.js` | The bars in a chart: reading, saving and changing them |
+| `js/undo.js` | Undo and redo for charts |
 | `js/sing.js` | The recording screen |
 | `js/screen.js` | Keeps the screen on while it is needed |
 | `js/share.js` | Shares everything with the home server, and saves it to one file |

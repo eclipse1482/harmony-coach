@@ -53,6 +53,8 @@ summary{cursor:pointer;font-weight:700;padding:4px 0}details[open]>summary{margi
 .chrow,.chbtns,.chkey{display:flex;gap:8px;align-items:center}.chrow .btn{flex:none}
 input[type=password]{width:100%;background:#0a1424;border:1px solid var(--bd);border-radius:9px;padding:9px 10px;font-size:16px}
 .chbar{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;position:sticky;top:var(--barh,60px);z-index:20;background:var(--s1);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;margin-bottom:14px}
+.undo{display:flex;gap:5px}.undo .btn{display:grid;place-items:center;height:40px;padding:0}.undo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.chedhead{position:sticky;top:var(--barh,60px);z-index:20;background:var(--bg);padding:8px 16px;margin:-8px -16px 6px}.chedhead h1{margin-right:auto}
 .chkey select{width:auto;min-width:74px;font-weight:800;font-size:16px}.chkey .lbl{margin:0}.chsize{margin-left:auto}
 .chart{font-size:16px;line-height:1.35;overflow-wrap:anywhere}.chart h3{font-size:.85em;letter-spacing:.05em;text-transform:uppercase;color:var(--mu);margin:1.3em 0 .4em}.chart h3:first-child{margin-top:0}
 .chgap{height:.9em}.chl{margin-bottom:.35em;white-space:pre-wrap}.chl b{color:#67e8f9;font-weight:750}.chl.only{line-height:1.6}
@@ -86,7 +88,7 @@ input[type=password]{width:100%;background:#0a1424;border:1px solid var(--bd);bo
  .coach{padding:8px 10px}.next{margin:4px 0;padding:2px 10px;min-height:30px}#lane{height:calc(100vh - 292px);height:calc(100dvh - 292px);min-height:76px}.pos{margin-top:0}.say{margin-top:3px}.gobar{flex-direction:row}.gobar .startOn{flex:1}.gobar #goBtn{flex:1}.coach .note{font-size:34px}.gobar .btn{padding:9px}
 }
 label.btn.sm{display:inline-flex;align-items:center}
-@media (max-width:640px){.chkey .lbl{display:none}.chbar{gap:8px 6px;padding:8px}.chkey,.chsize{gap:5px}.chkey select{min-width:66px;padding:9px 4px}.chbar .btn.sm{padding:6px 9px}}
+@media (max-width:640px){.chkey .lbl{display:none}.chbar{gap:8px 6px;padding:8px}.chkey,.chsize{gap:5px}.chkey select{min-width:66px;padding:9px 4px}.chbar .btn.sm{padding:6px 9px}.chsize{width:100%}.chsize .undo{margin-right:auto}}
 @media (max-width:380px){.appbar .logo{display:none}.appbar{gap:6px}.appbar .tabs button{padding:7px 8px;font-size:13px}}
 @media (max-width:640px){.chbtns{gap:5px}#wordsBox{font-size:16px}[data-view=practice].running #wordsBox{max-height:7.4em}}
 .hearrow{margin:12px 0}.hearrow .toggles{flex-wrap:wrap}
