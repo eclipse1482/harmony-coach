@@ -153,10 +153,9 @@ function readChart(text){
 function pageToText(items,pageWidth,widthTo=(s,i)=>i/s.length,signAt=()=>null){
  items=items.filter(i=>i.str.trim()&&i.h>0).map(i=>({...i,str:pdfSigns(i.str)}));
  // Each column by itself, because words beside a chord line would hide that it is one.
- return splitColumns(groupLines(items),pageWidth).map(c=>{
-  addSigns(c,widthTo,signAt);
-  return columnToText(groupLines(c),widthTo);
- }).filter(Boolean).join('\n\n');
+ const columns=splitColumns(groupLines(items),pageWidth).map(c=>{addSigns(c,widthTo,signAt);return groupLines(c)});
+ const tagged=columns.some(c=>c.some(l=>hasTag(l.items)));
+ return columns.map(c=>columnToText(c,widthTo,tagged)).filter(Boolean).join('\n\n');
 }
 /* Sharps and flats from music fonts, and from symbol fonts that add F000 to every letter. */
 const pdfSigns=s=>plainSigns(s.replace(/[\uf021-\uf07e]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xf000)).replace(/[\ue262\ue10e\uff03\ufe5f]/g,'#').replace(/[\ue260\ue10d]/g,'b'));
@@ -210,7 +209,7 @@ function splitColumns(lines,width){
   for(const it of l.items){const r=out[out.length-1];if(r&&it.x-r.e<1.2*l.h){r.e=Math.max(r.e,it.x+it.w);r.items.push(it)}else out.push({s:it.x,e:it.x+it.w,y:l.y,items:[it]})}
   return out;
  });
- for(const r of runs)r.head=!!sectionName(dropBadge(r.items.map(i=>i.str.trim()).join(' ')));
+ for(const r of runs)r.head=hasTag(r.items)||!!sectionName(r.items.map(i=>i.str.trim()).join(' '));
  const all=[runs.flatMap(r=>r.items)];if(runs.length<16&&!runs.some(r=>r.head))return all;
  const top=Math.max(...runs.map(r=>r.y)),height=top-Math.min(...runs.map(r=>r.y));
  // Small print at the foot of the page, with clear space above it, belongs to neither column.
@@ -238,11 +237,14 @@ function splitColumns(lines,width){
  return best?best.parts.filter(p=>p.length).map(p=>p.flatMap(r=>r.items)):all;
 }
 const PAGE_RE=/(?:^|\s+)page:?\s*\d+(?:\s*(?:of|\/)\s*\d+)?$/i;
-/* Some charts print a short label in a circle before each section ("V1 VERSE 1"), and the order of the song as a row of them. */
-const BADGE_RE=/^([A-Z][a-z]?\d{0,2})\s+(\S.*)$/;
-const dropBadge=s=>{const m=s.match(BADGE_RE);return m&&sectionName(m[2])?m[2]:s};
+/* Some charts print a small tag in a circle before each section ("V1 VERSE 1"), and the order of the song as a row of them.
+   The tags are left out of the text, but on a page that has them they say what is a section and what is only a note. */
+function hasTag(items){
+ const [tag,...rest]=items,name=rest.map(i=>i.str.trim()).join(' ');
+ return rest.length>0&&/^[A-Z][a-z]?\d{0,2}$/.test(tag.str.trim())&&rest.every(i=>tag.h<0.8*i.h)&&(!!sectionName(name)||(/[A-Z]{3}/.test(name)&&!/[a-z]/.test(name)));
+}
 const isSongMap=s=>{const w=s.split(/\s+/);return w.length>4&&w.every(x=>/^[A-Z][a-z]?\d{0,2}$/.test(x))&&!isChordLine(s)};
-function columnToText(lines,widthTo){
+function columnToText(lines,widthTo,tagged){
  // One string per line, and where each letter starts on the page.
  const rows=lines.map(l=>{
   let str='',xs=[],end=null;
@@ -252,12 +254,12 @@ function columnToText(lines,widthTo){
    str+=it.str;end=it.x+it.w;
   }
   const lead=str.length-str.trimStart().length;
-  const all=str.trimEnd(),line=all.trim().replace(PAGE_RE,''),skip=lead+line.length-dropBadge(line).length;
+  const all=str.trimEnd(),line=all.trim().replace(PAGE_RE,''),tag=hasTag(l.items),skip=lead+(tag?line.match(/^\S+\s+/)[0].length:0);
   str=line.slice(skip-lead);
-  return {y:l.y,h:l.h,str,xs:xs.slice(skip,skip+str.length),end,badge:skip>lead};
+  return {y:l.y,h:l.h,str,xs:xs.slice(skip,skip+str.length),end,tag};
  }).filter((r,i,a)=>r.str&&!isSongMap(r.str)&&!(/^\d(\s+\d)*$/.test(r.str)&&a[i+1]&&isSongMap(a[i+1].str)));
- // Where headings have a label, "Breakdown" in smaller print under one says how to play that section. It doesn't start a new one.
- rows.forEach((r,i)=>{const p=rows[i-1];if(p&&(p.badge||p.note)&&!r.badge&&r.h<0.95*(p.note||p.h)&&!isChordLine(r.str)){r.note=p.note||p.h;if(sectionName(r.str))r.str='Note: '+r.str}});
+ // With tags, "Breakdown" without one says how to play its section, and a tagged name is a section even if it isn't a known one.
+ if(tagged)for(const r of rows){const known=sectionName(r.str);if(r.tag&&!known)r.str=`[${r.str}]`;else if(!r.tag&&known)r.str='Note: '+r.str}
  const out=[];
  rows.forEach((r,i)=>{
   if(r.used)return;

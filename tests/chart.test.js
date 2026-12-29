@@ -108,3 +108,13 @@ test('a last page with a short right column and small print far below it',()=>{
  assert.deepEqual(t.slice(0,9).map(s=>s.replace(/ +/g,' ')),['My Song','left words 0','left words 1','left words 2','left words 3','OUTRO','A D','ENDING','A E']);
  assert.equal(t.length,11);
 });
+test('the tags before sections say what is a section, and are left out',()=>{
+ const p=printed();
+ p.head(69,-100,'It','INTERLUDE');p.put('Breakdown',230,-114,12);p.put('A',69,-130);p.put('D',100,-130);
+ p.head(69,-170,'Sh','SHOUT');p.put('A',69,-200);p.put('words to shout',69,-211);
+ p.put('Breakdown',69,-240,15);p.put('D',69,-260);p.put('more words',69,-271); // as large as a heading, but without a tag
+ p.head(69,-310,'Bd','BREAKDOWN');p.put('E',69,-330);
+ const t=p.read();
+ assert.deepEqual(t.map(s=>s.replace(/ +/g,' ')),['INTERLUDE','Note: Breakdown','A D','[SHOUT]','A','words to shout','Note: Breakdown','D','more words','BREAKDOWN','E']);
+ assert.deepEqual(parseChart(t.join('\n')).filter(l=>l.type==='section').map(l=>l.text),['INTERLUDE','SHOUT','BREAKDOWN']);
+});
