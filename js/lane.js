@@ -63,4 +63,4 @@ function drawLane(){
  if(you!=null){x.beginPath();x.arc(nowX,Y(you),7.5,0,7);x.fillStyle='#fff';x.fill();x.lineWidth=3;x.strokeStyle={good:'#10b981',melody:'#f43f5e',off:'#fb923c'}[$('#coach').dataset.state]||'#64748b';x.stroke()}
 }
 const drawTimeline=draw;
-draw=function(){drawTimeline();if(screenName()==='practice')drawLane()};
+draw=function(){drawTimeline();if(screenName()==='practice'||singOpen())drawLane()};

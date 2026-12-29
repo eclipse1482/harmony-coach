@@ -106,6 +106,7 @@ function show(){
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
  if(['practice','edit'].includes(v)&&!T.mode)recompute();else renderPanels(); // the chart may have changed
  if(v==='practice'&&!T.mode)playhead=practiceAt();
+ if(v==='recordings')ensureAudio().then(lineUpOld).catch(e=>console.warn(e));
  scrollTo(0,0);
 }
 setStep=function(s){
@@ -200,7 +201,7 @@ uiTransport=function(){
  $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'❚❚ Pause':'▶ Hear my line');
  renderPractice();
 };
-readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCoach();if(v==='practice'||v==='edit')followWords();renderSing()};
+readout=function(){baseReadout();const v=screenName();if(v==='practice'||singOpen())renderCoach();if(v==='practice'||v==='edit'||singOpen())followWords();renderSing()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
@@ -261,7 +262,7 @@ async function start(){
  $('#prKey').onchange=e=>setKey(+e.target.value);$('#prKeyDn').onclick=()=>setKey(mod(S.key-1,12));$('#prKeyUp').onclick=()=>setKey(mod(S.key+1,12));
  $('#prFix').onclick=()=>{S.step='melody';go('edit')};
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
- $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&stream){e.preventDefault();startTrain({at:pressedAt(e),count:countHere()});sing.pressed=true}};
+ $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&micOn()){e.preventDefault();startTrain({at:pressedAt(e),count:countHere()});sing.pressed=true}};
  $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countHere()})};
  $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};

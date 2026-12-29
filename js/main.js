@@ -50,7 +50,7 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
+ $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs?S.set.offsetMs+' ms':`automatic, now ${Math.round(lateNow()*1000)} ms`;
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
 
@@ -136,7 +136,6 @@ function init(){
  $$('[data-hear]').forEach(b=>b.onclick=()=>toggleHear(b.dataset.hear));
  $('#zIn').onclick=()=>zoomAt(AX+(VW-AX)/2,1.35);$('#zOut').onclick=()=>zoomAt(AX+(VW-AX)/2,1/1.35);
  $('#zFit').onclick=()=>{fitMode=true;view.start=-0.1;const d=songDur();view.pps=Math.max(12,(VW-AX-12)/d);fitMode=false};
- $('#micBtn').onclick=async()=>{await ensureMic(!!stream)};
  // settings
  $('#settingsBtn').onclick=async()=>{syncSettings();$('#dlg').showModal();try{const ds=await navigator.mediaDevices.enumerateDevices();$('#dev').innerHTML='<option value="">System default input</option>'+ds.filter(d=>d.kind==='audioinput').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join('');$('#dev').value=S.set.deviceId}catch(e){}};
  $('#dev').onchange=e=>{S.set.deviceId=e.target.value;save();if(stream)ensureMic(true)};

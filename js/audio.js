@@ -23,7 +23,7 @@ function toggleHear(k){
  setBuses();if(k==='lead')seg('guide',S.guide);uiTransport();save();
 }
 async function ensureMic(force){
- if(stream&&!force)return true;
+ if(micOn()&&!force)return true;
  await ensureAudio();
  // Noise suppression is made for speech: it takes long, steady notes for noise and fades them out.
  const get=async useDev=>{const a={echoCancellation:S.set.speaker,noiseSuppression:false,autoGainControl:!!S.set.autoGain,channelCount:1};if(useDev&&S.set.deviceId)a.deviceId={exact:S.set.deviceId};return navigator.mediaDevices.getUserMedia({audio:a})};
@@ -33,9 +33,8 @@ async function ensureMic(force){
   try{stream=await get(true)}catch(e){if(S.set.deviceId&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){S.set.deviceId='';stream=await get(false)}else throw e}
   if(srcNode)srcNode.disconnect();
   srcNode=ac.createMediaStreamSource(stream);analyser=ac.createAnalyser();analyser.fftSize=2048;srcNode.connect(analyser);tbuf=new Float32Array(analyser.fftSize);
-  bleed.clear();$('#micBtn').textContent='Mic on';$('#micBtn').classList.remove('primary');
-  return true;
- }catch(e){toast('Microphone unavailable: '+(e.message||e.name)+'. Allow microphone access in your browser.','warn');return false}
+  bleed.clear();micNews();return true;
+ }catch(e){closeMic();micProblem(e);return false}
 }
 function detect(b,sr){
  let ss=0;for(let i=0;i<b.length;i++)ss+=b[i]*b[i];
@@ -124,8 +123,8 @@ async function startTransport(mode,o={}){
  T.t0=t0+ci;T.ci=ci;
  for(let b=0;b<counts;b++)countClick(t0+b*beat,(b+startBeat())%S.bpb,0.3);
  scheduleSong(o);
- if(mode==='rec'){rec={which:o.which,samples:[]};const rs=o.armed??startRecorder();rec.recLead=T.t0-rs+S.set.offsetMs/1000}
- else if(mode==='train')rec={which:'train',samples:[]};
+ if(mode==='rec'){const rs=o.armed??startRecorder(),clicked=S.click||T.count,late=lateNow(clicked||S.pad||(o.melody&&S.guide!=='off'));rec={which:o.which,samples:[],late,clicked,bpm:S.bpm,bpb:S.bpb,end:T.to,recLead:T.t0-rs+late}}
+ else if(mode==='train')rec={which:'train',samples:[],late:lateNow()};
  playhead=from;follow=true;
  if(from===0)view.start=clampView(-0.1);
  uiTransport();
@@ -158,7 +157,8 @@ function finishRec(){
  if(mr&&mr.state!=='inactive'){
   mr.onstop=async()=>{
    try{
-    const ab=await new Blob(mr._ch,{type:mr.mimeType||'audio/webm'}).arrayBuffer(),bytes=ab.slice(0),buf=await decodeAudio(ab);
+    const ab=await new Blob(mr._ch,{type:mr.mimeType||'audio/webm'}).arrayBuffer(),bytes=ab.slice(0),buf=await decodeAudio(ab),more=measureLate(r,buf);
+    if(guitar){r.recLead+=more;r.late+=more}else if(more){putEarlier(take,more);if(everyTake(S).includes(take)){recompute();save()}}
     if(guitar)await guitarTake(r,buf,bytes);
     else if(S[r.which]===take){checkSound(take,buf);setBuffer(r.which,buf,bytes)}
     else if(everyTake(S).includes(take)){const id=newId();take.audio=id;await put(fileKey(id),{bytes});save()}
@@ -189,7 +189,7 @@ async function guitarTake(r,buf,bytes){
 /* Which part of the song a take is of, to know what fits together. */
 const songPart=()=>`${S.chart||''}/${S.chart?S.chartPart??'own':''}/${totalBars()}`;
 function keepTake(r,samples,segs){
- const take=S[r.which]={samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key,at:Date.now(),of:songPart(),mic:r.mic};setBuffer(r.which,null);
+ const take=S[r.which]={samples,segs,recLead:r.recLead,bpm:S.bpm,late:+r.late.toFixed(4),shift:0,key:S.key,at:Date.now(),of:songPart(),mic:r.mic};setBuffer(r.which,null);
  if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
  recompute();maybeFit();save();
  if(r.which==='melody'){toast(`Melody captured: ${segs.length} notes. Now sing a harmony against it.`,'ok');setStep('harmony')}

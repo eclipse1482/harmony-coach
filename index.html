@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=25">
-<link rel="stylesheet" href="css/app.css?v=25">
+<link rel="stylesheet" href="css/styles.css?v=26">
+<link rel="stylesheet" href="css/app.css?v=26">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -41,7 +41,7 @@
    <div class="pos"><button class="btn icon" id="prHome" aria-label="Back to the beginning" title="Back to the beginning">⏮</button><input type="range" id="prPos" step="1" aria-label="Place in the song"><span class="tiny" id="prBar"></span></div>
   </div>
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
-  <div class="gobar"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button class="btn primary" id="goBtn">▶ Start</button></div>
+  <div class="gobar"><button type="button" class="btn micmini"><i></i><span></span></button><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button class="btn primary" id="goBtn">▶ Start</button></div>
   <div id="trResult" role="status"></div>
   <div class="pair" id="hearLine"><button class="btn" data-act="hearSugg">▶ Hear my line</button><button class="btn" data-nav="recordings">Recordings</button></div>
   <details class="card" id="optBox"><summary>Practice settings <span class="tiny muted" id="optSum"></span></summary>
@@ -74,6 +74,7 @@
  <div class="coach" id="rcListen"><canvas id="rcLane" role="img" aria-label="The notes of the ticked recordings. Drag to move, tap a note to hear it."></canvas>
   <div class="pos"><button class="btn icon" id="rcHome" aria-label="Back to the beginning">⏮</button><input type="range" id="rcPos" class="posbar" min="0" max="1000" aria-label="Place in the recording"><span class="tiny muted" id="rcTime"></span></div>
   <div class="tiny muted" id="rcWhat"></div><button class="btn primary wide" id="rcPlay"></button></div>
+ <div class="micbar"></div>
  <div id="rcList"></div>
  <p class="tiny muted">White lines are your voice, and dashed blocks are the line to sing. Each key keeps one melody and up to two harmonies. Recording again replaces the one in that key.</p>
 </section>
@@ -165,7 +166,7 @@
   <div class="cell"><span class="lbl">In the chord</span><div class="val" id="roRole">—</div><div class="tiny muted" id="roRoleHint">&nbsp;</div></div>
   <div class="cell"><span class="lbl">Vs melody</span><div class="val" id="roVs">—</div><div class="tiny muted" id="roVsHint">&nbsp;</div></div>
   <div class="cell"><span class="lbl">Your target</span><div class="val" id="roTarget">—</div><div class="tiny muted" id="roTargetHint">&nbsp;</div></div>
-  <div class="cell level"><span class="lbl">Mic level</span><div class="meter"><b id="lvl"></b><i id="gateMark"></i></div><span class="tiny muted" id="lvlHint">Mic off</span><button class="btn sm primary" id="micBtn">Enable mic</button></div>
+  <div class="cell level"><span class="lbl">Microphone</span><div class="micbar"></div></div>
  </div>
 
  <div class="trlive" id="trLive" hidden></div>
@@ -256,6 +257,7 @@
   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
   <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(your notes are worked out after you stop)</span></label>
   <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
+  <div class="micbar"></div>
   <button class="btn rec wide" data-act="recMelody">● Record melody</button>
   </div>
   <div id="melSummary"></div><p class="tiny muted" id="melKey"></p>
@@ -286,7 +288,7 @@
   </div>
   <div class="onlyharm"><div class="next" id="singThen"></div><div id="laneSing"></div></div>
   <div class="singopts"><div class="toggles"><span class="tiny muted">Play</span><button class="tog onlyharm" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div><label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too</label></div>
-  <p class="tiny" id="singMic"></p><div class="singgo"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button id="singGo">Start<small id="singHint"></small></button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
+  <div class="micbar"></div><p class="tiny" id="singMic"></p><div class="singgo"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button id="singGo"><span id="singGoText">Start</span><small id="singHint"></small></button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
  </div>
 </dialog>
 
@@ -308,42 +310,44 @@
  <label class="fld"><span>Mic sensitivity <b id="gateVal"></b></span><input type="range" class="gateCtl" min="0" max="100" step="2"></label>
  <div class="row2"><label class="fld"><span>Lowest note shown</span><select id="low"></select></label><label class="fld"><span>Highest note shown</span><select id="high"></select></label></div>
  <button type="button" class="btn sm" id="autoFit">Auto-fit range to my singing</button>
- <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">If your pitch line looks late (to the right of where you sang it), move this right. Applies to new recordings. Bluetooth headphones usually need about 150–250 ms.</div></label>
+ <label class="fld" style="margin-top:14px"><span>Timing offset <b id="offVal"></b></span><input type="range" id="off" min="-200" max="400" step="10"><div class="tiny muted">How late your voice reaches the app. At 0 the app works it out by itself. Move it only if new recordings still sound late (right) or early.</div></label>
+ <p><button type="button" class="btn sm" id="lateBtn">Measure it with clicks</button></p><p class="tiny muted" id="lateSay" role="status"></p>
  <div class="btnrow"><button type="button" class="btn sm" id="exportBtn">Save everything to a file</button><label class="btn sm">Load from a file<input type="file" id="importFile" hidden></label><button type="button" class="btn sm danger" id="resetBtn">Delete all songs</button></div>
  <div class="btnrow end"><button class="btn primary">Done</button></div>
 </form></dialog>
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=25"></script>
-<script src="js/theory.js?v=25"></script>
-<script src="js/song-analysis.js?v=25"></script>
-<script src="js/state.js?v=25"></script>
-<script src="js/storage.js?v=25"></script>
-<script src="js/keys.js?v=25"></script>
-<script src="js/sound.js?v=25"></script>
-<script src="js/voice.js?v=25"></script>
-<script src="js/audio.js?v=25"></script>
-<script src="js/analysis.js?v=25"></script>
-<script src="js/timeline.js?v=25"></script>
-<script src="js/readout.js?v=25"></script>
-<script src="js/panels.js?v=25"></script>
-<script src="js/training.js?v=25"></script>
-<script src="js/song-import.js?v=25"></script>
-<script src="js/main.js?v=25"></script>
-<script src="js/learn.js?v=25"></script>
-<script src="js/lane.js?v=25"></script>
-<script src="js/chart-text.js?v=25"></script>
-<script src="js/charts.js?v=25"></script>
-<script src="js/words.js?v=25"></script>
-<script src="js/lengths.js?v=25"></script>
-<script src="js/bars.js?v=25"></script>
-<script src="js/practice.js?v=25"></script>
-<script src="js/recordings.js?v=25"></script>
-<script src="js/range.js?v=25"></script>
-<script src="js/sing.js?v=25"></script>
-<script src="js/screen.js?v=25"></script>
-<script src="js/share.js?v=25"></script>
-<script src="js/app.js?v=25"></script>
+<script src="js/meter.js?v=26"></script>
+<script src="js/theory.js?v=26"></script>
+<script src="js/song-analysis.js?v=26"></script>
+<script src="js/state.js?v=26"></script>
+<script src="js/storage.js?v=26"></script>
+<script src="js/keys.js?v=26"></script>
+<script src="js/sound.js?v=26"></script>
+<script src="js/voice.js?v=26"></script>
+<script src="js/timing.js?v=26"></script>
+<script src="js/audio.js?v=26"></script>
+<script src="js/analysis.js?v=26"></script>
+<script src="js/timeline.js?v=26"></script>
+<script src="js/readout.js?v=26"></script>
+<script src="js/panels.js?v=26"></script>
+<script src="js/training.js?v=26"></script>
+<script src="js/song-import.js?v=26"></script>
+<script src="js/main.js?v=26"></script>
+<script src="js/learn.js?v=26"></script>
+<script src="js/lane.js?v=26"></script>
+<script src="js/chart-text.js?v=26"></script>
+<script src="js/charts.js?v=26"></script>
+<script src="js/words.js?v=26"></script>
+<script src="js/lengths.js?v=26"></script>
+<script src="js/bars.js?v=26"></script>
+<script src="js/practice.js?v=26"></script>
+<script src="js/recordings.js?v=26"></script>
+<script src="js/range.js?v=26"></script>
+<script src="js/sing.js?v=26"></script>
+<script src="js/screen.js?v=26"></script>
+<script src="js/share.js?v=26"></script>
+<script src="js/app.js?v=26"></script>
 </body>
 </html>

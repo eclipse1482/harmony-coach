@@ -1,5 +1,6 @@
 'use strict';
 /* ---------- loop ---------- */
+const LISTEN=0.05; // a pitch is known this long after it was sung
 let frame=0,lastChordKey='';
 function tick(){
  requestAnimationFrame(tick);
@@ -16,7 +17,7 @@ function tick(){
  }
  if(T.mode){
   playhead=Math.max(T.from,songPos(now));
-  if(rec&&now>=T.t0){const t=songPos(now-S.set.offsetMs/1000);if(t>=T.from){rec.samples.push({t:+t.toFixed(3),m:live.raw==null?null:+live.raw.toFixed(2)});(rec.shown=rec.shown||[]).push({t,m:live.m})}}
+  if(rec&&now>=T.t0){const t=songPos(now-rec.late-LISTEN);if(t>=T.from){rec.samples.push({t:+t.toFixed(3),m:live.raw==null?null:+live.raw.toFixed(2)});(rec.shown=rec.shown||[]).push({t,m:live.m})}}
   const cd=$('#countdown');
   if(now<T.t0&&T.ci){$('#cdNum').textContent=countNow();$('#cdLabel').textContent=T.mode==='rec'?'Recording in':'Get ready';cd.classList.add('on')}else cd.classList.remove('on');
   if(now-T.t0>(T.to-T.from)/T.rate+0.25){playhead=T.to;if(T.mode==='train')nextPass();else stop()}
@@ -53,9 +54,7 @@ function readout(){
   setHTML($('#roTargetHint'),lr==null?'Sing to compare':lr===sg.m?'<span style="color:#6ee7b7">✓ On target</span>':sameNote(lr,sg.m)?'<span style="color:#6ee7b7">✓ Right note, other octave</span>':(lr<sg.m?'↑ up ':'↓ down ')+Math.abs(sg.m-lr)+' semitone'+(Math.abs(sg.m-lr)>1?'s':''));
  }else{setHTML($('#roTarget'),'—');setHTML($('#roTargetHint'),sugg.length?'No melody note here':'Appears after melody')}
  const pct=v=>Math.max(0,Math.min(100,(v+80)/70*100));
- $('#lvl').style.width=(analyser?pct(live.db):0)+'%';$('#gateMark').style.left=pct(S.set.gate)+'%';
- const srcName=stream?(stream.getAudioTracks()[0]?.label||'Microphone'):'';
- setHTML($('#lvlHint'),!analyser?'Mic off':live.db<S.set.gate?(T.mode==='rec'?'<span style="color:#fdba74">Too quiet: sing up</span>':'Waiting for voice'):'<span style="color:#6ee7b7">Hearing you</span>');
+ renderMic(pct);
  const spb=60/S.bpm,beat=Math.floor(playhead/spb+1e-6);
  setHTML($('#tTime'),`Bar ${Math.floor(beat/S.bpb)+1} · beat ${beat%S.bpb+1} &nbsp; ${fmt(playhead)} / ${fmt(songDur())}`);
 }

@@ -6,13 +6,14 @@ const singOpen=()=>$('#sing').open;
 async function openSing(which){
  if(T.mode)stop();
  if(which!=='melody'&&!S.melody){toast('Record a melody first.','warn');return}
- if(!(await ensureMic())||singOpen())return;
+ if(singOpen())return;
  await ensureAudio();
- sing.which=which;playhead=0;arm();
+ sing.which=which;playhead=0;
  $('#sing').showModal();
  if(which!=='melody')$('#laneSing').append($('#lane'));
  $('#sing').dataset.kind=which==='melody'?'melody':'harmony';
  renderWords();renderSing();$('#singGo').focus({preventScroll:true});
+ if(micOn())arm();else turnMic(true);
 }
 /* The part from before the start isn't kept for long: a new recording begins every minute. */
 function arm(){
@@ -26,6 +27,7 @@ const pressedAt=e=>ac.currentTime-Math.min(0.25,Math.max(0,(performance.now()-e.
 function startSing(e){
  const count=countFirst();
  if(T.mode||!singOpen())return;
+ if(!micOn()||!mediaRec){turnMic(true);return} // the button asks for the microphone first
  clearInterval(sing.timer);
  startTransport('rec',{which:sing.which,armed:sing.at,at:pressedAt(e),count,melody:sing.which!=='melody',harmony:sing.which==='harmony2'&&!!S.harmony});
 }
@@ -52,6 +54,7 @@ function renderSing(){
  if(!singOpen())return;
  const run=T.mode==='rec',waiting=run&&ac.currentTime<T.t0,el=$('#sing');el.dataset.state=waiting?'count':run?'run':'ready';
  const spb=60/S.bpm,t=run&&!waiting?playhead:0,i=S.chords.indexOf(chordAt(t+0.01)),c=S.chords[i],n=S.chords[i+1];
+ setHTML($('#singGoText'),run||micOn()?'Start':mic.busy?'Starting…':'🎤 Turn on microphone');$('#singGo').classList.toggle('needmic',!run&&!micOn());
  if(!run){const m=sayMic();setHTML($('#singMic'),esc(m.text));$('#singMic').classList.toggle('warn',m.warn)}
  setHTML($('#singTitle'),esc((entry()||{}).title||'Untitled song'));
  const tail=run&&!waiting&&t>=songDur()-1e-3,left=Math.max(1,Math.ceil((T.to-t)/(spb*feltCounts())-0.1)); // the extra bar at the end
