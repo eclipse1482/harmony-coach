@@ -95,8 +95,8 @@ test('a right column that starts with a heading and notes stays out of the left 
  p.head(69,-147,'I','INTRO');p.put('Pads in',240,-161,12);p.put('A',69,-178);p.fsm7(110,-178);p.put('D',143,-178);
  p.head(69,-215,'V1','VERSE 1');p.head(330,-147,'C','CHORUS');p.put('Band in',500,-161,12);p.put('Breakdown',485,-174,12);
  for(let i=0;i<5;i++){p.put('A',86,-240-i*30);p.put('left words here',69,-251-i*30);p.fsm7(347,-193-i*30);p.put('right words here',330,-204-i*30)}
- assert.deepEqual(p.read(),['My Song','INTRO','Pads in','A    F#m7 D','VERSE 1',...Array(5).fill(['   A','left words here']).flat(),
-  'CHORUS','Band in','Note: Breakdown',...Array(5).fill(['   F#m7','right words here']).flat()]);
+ assert.deepEqual(p.read(),['My Song','INTRO','Note: Pads in','A    F#m7 D','VERSE 1',...Array(5).fill(['   A','left words here']).flat(),
+  'CHORUS','Note: Band in','Note: Breakdown',...Array(5).fill(['   F#m7','right words here']).flat()]);
 });
 test('a last page with a short right column and small print far below it',()=>{
  const p=printed();p.put('My Song',69,-65,15);p.put('Page: 2/2',500,-63,10);
@@ -117,4 +117,11 @@ test('the tags before sections say what is a section, and are left out',()=>{
  const t=p.read();
  assert.deepEqual(t.map(s=>s.replace(/ +/g,' ')),['INTERLUDE','Note: Breakdown','A D','[SHOUT]','A','words to shout','Note: Breakdown','D','more words','BREAKDOWN','E']);
  assert.deepEqual(parseChart(t.join('\n')).filter(l=>l.type==='section').map(l=>l.text),['INTERLUDE','SHOUT','BREAKDOWN']);
+});
+test('notes under a heading are all notes, and never words to sing',()=>{
+ const l=parseChart('Interlude\nNote: Breakdown\nNote: Full band\nA  D\nNote: softly\nD\nsome words');
+ assert.deepEqual(l.map(x=>x.type),['section','note','note','chords','note','words']);
+ assert.deepEqual(l.filter(x=>x.type==='note').map(x=>x.text),['Breakdown','Full band','softly']);
+ const p=printed();p.head(69,-100,'C1','CHORUS 1');p.put('More layers',230,-114,12);p.put('first words without a chord',69,-130);p.put('A',69,-150);p.put('more words',69,-161);p.put('Printed by nobody',69,-175,8);
+ assert.deepEqual(p.read(),['CHORUS 1','Note: More layers','first words without a chord','A','more words','Printed by nobody']);
 });

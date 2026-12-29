@@ -41,6 +41,7 @@ function renderChartList(){
 /* bar gives the number of bars for each printed chord, when they are shown: {k,bars,tap}. With tap they can be changed. */
 function lineHTML(l,from,to,bar){
  if(l.type==='section')return `<h3>${esc(l.text)}</h3>`;
+ if(l.type==='note')return `<p class="chnote">${esc(l.text)}</p>`;
  if(l.type==='gap')return '<div class="chgap"></div>';
  const chord=c=>{
   const name=esc(moveChord(c,from,to)),n=bar&&bar(c);
