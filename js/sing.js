@@ -52,6 +52,7 @@ function renderSing(){
  if(!singOpen())return;
  const run=T.mode==='rec',waiting=run&&ac.currentTime<T.t0,el=$('#sing');el.dataset.state=waiting?'count':run?'run':'ready';
  const spb=60/S.bpm,t=run&&!waiting?playhead:0,i=S.chords.indexOf(chordAt(t+0.01)),c=S.chords[i],n=S.chords[i+1];
+ if(!run){const m=sayMic();setHTML($('#singMic'),esc(m.text));$('#singMic').classList.toggle('warn',m.warn)}
  setHTML($('#singTitle'),esc((entry()||{}).title||'Untitled song'));
  const tail=run&&!waiting&&t>=songDur()-1e-3,left=Math.max(1,Math.ceil((T.to-t)/(spb*feltCounts())-0.1)); // the extra bar at the end
  $('#singBar').classList.toggle('tail',tail);

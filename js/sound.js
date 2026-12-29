@@ -36,6 +36,14 @@ function micInfo(){
  return {name:(t.label||'').slice(0,80),rate:s.sampleRate||null,ec:!!s.echoCancellation,ns:!!s.noiseSuppression,gain:!!s.autoGainControl};
 }
 const CALL_MIC=/bluetooth|hands.?free|buds|airpods/i;
+/* Which microphone is open, and why it may sound like a phone call. */
+function sayMic(){
+ const i=micInfo();if(!i)return {text:'',warn:false};
+ const bt=CALL_MIC.test(i.name),low=i.rate&&i.rate<=16000,name=!i.name||/^default$/i.test(i.name)?'your device\'s default':i.name;
+ if(bt||low)return {warn:true,text:`${bt?i.name:'This microphone'} has phone call quality. Pick another microphone in Settings.`};
+ if(i.ec)return {warn:true,text:'Speaker mode is on. It can make held notes fade. With earbuds, turn it off in Settings.'};
+ return {warn:false,text:`Microphone: ${name}`};
+}
 function checkSound(take,buf){
  const gaps=countGaps(buf.getChannelData(0),buf.sampleRate);take.gaps=gaps;
  if(gaps<2)return;
