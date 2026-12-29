@@ -156,13 +156,20 @@ function fitShift(notes,lo,hi){
 /* Moves a take by semitones, or rescales its timing by a factor. */
 function shiftTake(t,semi){if(!t||!semi)return;t.segs.forEach(x=>x.m+=semi);t.samples.forEach(x=>{if(x.m!=null)x.m=+(x.m+semi).toFixed(2)});t.shift=(t.shift||0)+semi}
 function retimeTake(t,f){if(!t)return;t.segs.forEach(x=>{x.s=+(x.s*f).toFixed(4);x.e=+(x.e*f).toFixed(4)});t.samples.forEach(x=>x.t=+(x.t*f).toFixed(4))}
-/* The harmony is worked out next to the melody, then the whole line moves by octaves to where it fits the singer best.
-   With a female lead and a lower voice, "a 3rd above" becomes a 6th below: same harmony note, comfortable octave. */
+/* The harmony is worked out next to the melody. When the melody is in the singer's own octave, the line stays on the side that was
+   picked, also where it leaves the singer's range: path.out then has its highest or lowest note, and S.flip moves it an octave over.
+   When the lead sings in another octave, the whole line moves by octaves to where it fits the singer best. With a female lead and a
+   lower voice, "a 3rd above" becomes a 6th below: same harmony note, comfortable octave. */
 function suggestLine(segs){
  if(!segs||!segs.length)return [];
- return [0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
+ const L=S.set.myLow,H=S.set.myHigh,own=!S.leadUp&&fitShift(segs,L,H)===0;
+ const path=own?harmonyAt(segs,S.flip?(S.part==='above'?-12:12):0,!S.flip):[0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
+ const hi=Math.max(...path.map(n=>n.m)),lo=Math.min(...path.map(n=>n.m));
+ path.own=own;path.out=hi-H>L-lo?(hi>H?hi:null):lo<L?lo:null;
+ return path;
 }
-function harmonyAt(segs,shift){
+/* With side, every note stays on the side of the melody that was picked. */
+function harmonyAt(segs,shift,side){
  const above=S.part==='above',L=S.set.myLow,H=S.set.myHigh,outside=q=>q<L?3+L-q:q>H?3+q-H:0;
  const cand=segs.map(sg=>{
   const c=chordAt((sg.s+sg.e)/2),m=sg.m,list=[];
@@ -175,7 +182,7 @@ function harmonyAt(segs,shift){
    if(role==='7'||role==='2'||role==='4')cost+=0.8;
    list.push({p:p+shift,cost:cost+outside(p+shift),role});
    // The same note an octave away is allowed when it saves a big jump.
-   for(const q of [p+shift-12,p+shift+12])if(q>=L&&q<=H)list.push({p:q,cost:cost+2.5,role});
+   if(!side)for(const q of [p+shift-12,p+shift+12])if(q>=L&&q<=H)list.push({p:q,cost:cost+2.5,role});
   }
   if(!list.length){const p=diatonic(m,above?2:-2);list.push({p:p+shift,cost:4+outside(p+shift),role:c?roleIn(c,p):null})}
   return list;

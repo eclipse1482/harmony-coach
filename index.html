@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=16">
-<link rel="stylesheet" href="css/app.css?v=16">
+<link rel="stylesheet" href="css/styles.css?v=18">
+<link rel="stylesheet" href="css/app.css?v=18">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -28,12 +28,13 @@
  <div id="prBody">
   <div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 No guide</button></div>
   <p class="tiny muted" id="trTip"></p>
+  <div class="fitNote" hidden></div>
   <div class="coach" id="coach" data-state="idle">
    <div class="coachrow"><div><span class="lbl" id="coLabel">Start on</span><div class="note" id="coTarget">—</div><div class="sub iv" id="coIv">&nbsp;</div><div class="sub" id="coRole">&nbsp;</div></div><div><span class="lbl">You</span><div class="note you" id="coYou">—</div><div class="sub iv" id="coYouIv">&nbsp;</div><div class="sub" id="coYouRole">&nbsp;</div></div></div>
    <div class="next" id="coNext">&nbsp;</div>
    <canvas id="lane" role="img" aria-label="Your notes moving towards the now line"></canvas>
    <div class="key" aria-hidden="true"><span><i class="mine"></i>your line</span><span><i class="lead"></i>melody</span><span><i class="voice"></i>your voice</span></div>
-   <div id="wordsHere"><div id="words" hidden><div class="chart" id="wordsBox" tabindex="0" aria-label="Words and chords"></div><p class="tiny muted" id="wordsHint" hidden>These words can't follow along, because the chart's chords are different from this song's chords. In step 1 of the song, press Use its chords.</p></div></div>
+   <div id="wordsHere"><div id="words" hidden><div class="chart" id="wordsBox" tabindex="0" aria-label="Words and chords"></div><p class="tiny muted" id="wordsHint" hidden>These words can't follow along, because the chart's chords are different from this song's chords. In step 1 of the song, press Use the chart's chords.</p></div></div>
    <div class="say" id="coSay"></div>
    <div class="prog"><b id="coProg"></b></div>
   </div>
@@ -250,6 +251,7 @@
  <section class="step" data-panel="harmony">
   <h2>My part</h2>
   <div class="fld"><span>Harmony part</span><div class="seg" id="part"><button data-v="above">Above the melody</button><button data-v="below">Below the melody</button></div></div>
+  <div class="fitNote" hidden></div>
   <div class="fld" id="leadFld"><span>The lead singer sings</span><div class="seg" id="leadUp"><button data-v="0">In my octave</button><button data-v="1">An octave higher</button></div><div class="tiny muted" style="margin-top:6px">Pick "An octave higher" for a female lead you follow an octave down. The melody then plays as a guide tone where that singer would sing it.</div></div>
   <p class="fld"><span id="rangeText"></span> <button class="btn sm" id="rangeBtn">Change</button></p>
   <button class="btn wide" data-act="hearSugg">▶ Hear my line</button>
@@ -291,30 +293,30 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=16"></script>
-<script src="js/theory.js?v=16"></script>
-<script src="js/song-analysis.js?v=16"></script>
-<script src="js/state.js?v=16"></script>
-<script src="js/storage.js?v=16"></script>
-<script src="js/keys.js?v=16"></script>
-<script src="js/audio.js?v=16"></script>
-<script src="js/analysis.js?v=16"></script>
-<script src="js/timeline.js?v=16"></script>
-<script src="js/readout.js?v=16"></script>
-<script src="js/panels.js?v=16"></script>
-<script src="js/training.js?v=16"></script>
-<script src="js/song-import.js?v=16"></script>
-<script src="js/main.js?v=16"></script>
-<script src="js/learn.js?v=16"></script>
-<script src="js/lane.js?v=16"></script>
-<script src="js/chart-text.js?v=16"></script>
-<script src="js/charts.js?v=16"></script>
-<script src="js/words.js?v=16"></script>
-<script src="js/lengths.js?v=16"></script>
-<script src="js/bars.js?v=16"></script>
-<script src="js/sing.js?v=16"></script>
-<script src="js/screen.js?v=16"></script>
-<script src="js/share.js?v=16"></script>
-<script src="js/app.js?v=16"></script>
+<script src="js/meter.js?v=18"></script>
+<script src="js/theory.js?v=18"></script>
+<script src="js/song-analysis.js?v=18"></script>
+<script src="js/state.js?v=18"></script>
+<script src="js/storage.js?v=18"></script>
+<script src="js/keys.js?v=18"></script>
+<script src="js/audio.js?v=18"></script>
+<script src="js/analysis.js?v=18"></script>
+<script src="js/timeline.js?v=18"></script>
+<script src="js/readout.js?v=18"></script>
+<script src="js/panels.js?v=18"></script>
+<script src="js/training.js?v=18"></script>
+<script src="js/song-import.js?v=18"></script>
+<script src="js/main.js?v=18"></script>
+<script src="js/learn.js?v=18"></script>
+<script src="js/lane.js?v=18"></script>
+<script src="js/chart-text.js?v=18"></script>
+<script src="js/charts.js?v=18"></script>
+<script src="js/words.js?v=18"></script>
+<script src="js/lengths.js?v=18"></script>
+<script src="js/bars.js?v=18"></script>
+<script src="js/sing.js?v=18"></script>
+<script src="js/screen.js?v=18"></script>
+<script src="js/share.js?v=18"></script>
+<script src="js/app.js?v=18"></script>
 </body>
 </html>

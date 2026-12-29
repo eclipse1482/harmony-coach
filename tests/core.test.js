@@ -31,6 +31,15 @@ test('harmony for a high female lead lands in a low voice range, on chord tones,
  }
 });
 test('harmony stays next to the melody when that already fits',()=>{setup();const h=suggestLine(line([55,55,57,57]));assert.equal(h.shift,0);assert.ok(h.every(n=>n.m>55))});
+test('above stays above and below stays below when the melody is in your own octave',()=>{
+ const notes=[56,59,61,64,61,59]; // the melody goes high enough that a line above leaves the range
+ for(const [part,flip,side] of [['above',false,1],['below',false,-1],['above',true,-1],['below',true,1]]){
+  setup({part,flip,prog:'A | E'});const h=suggestLine(line(notes));
+  h.forEach((n,i)=>assert.ok(Math.sign(n.m-notes[i])===side,`${part} ${flip}: ${n.m} with ${notes[i]}`));
+  assert.equal(h.own,true);assert.equal(h.shift,flip?-12*(part==='above'?1:-1):0);
+  if(part==='above')assert.equal(h.out==null,flip);
+ }
+});
 test('takes follow tempo and key changes and come back unchanged',()=>{
  const t={segs:line([60,62]),samples:[{t:1,m:60.1},{t:2,m:null}]},was=JSON.stringify(t.segs);
  retimeTake(t,60/90);assert.ok(Math.abs(t.segs[1].s-4*60/90)<1e-3);retimeTake(t,90/60);
