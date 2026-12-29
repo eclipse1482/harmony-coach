@@ -52,12 +52,14 @@ function renderSing(){
  const run=T.mode==='rec',waiting=run&&ac.currentTime<T.t0,el=$('#sing');el.dataset.state=waiting?'count':run?'run':'ready';
  const spb=60/S.bpm,t=run&&!waiting?playhead:0,i=S.chords.indexOf(chordAt(t+0.01)),c=S.chords[i],n=S.chords[i+1];
  setHTML($('#singTitle'),esc((entry()||{}).title||'Untitled song'));
- setHTML($('#singBar'),`Bar ${Math.min(totalBars(),Math.floor(t/barSec()+1e-3)+1)} of ${totalBars()}`);
- $('#singProg').style.width=Math.min(100,t/songDur()*100)+'%';
+ const tail=run&&!waiting&&t>=songDur()-1e-3,left=Math.max(1,Math.ceil((T.to-t)/(spb*feltCounts())-0.1)); // the extra bar at the end
+ $('#singBar').classList.toggle('tail',tail);
+ setHTML($('#singBar'),tail?'● Still recording':`Bar ${Math.min(totalBars(),Math.floor(t/barSec()+1e-3)+1)} of ${totalBars()}`);
+ $('#singProg').style.width=Math.min(100,t/(run?T.to:songDur())*100)+'%';
  setHTML($('#singChord'),waiting?String(countNow()):c?esc(c.name):'—');
  const beats=n?Math.max(1,Math.ceil((n.start*spb-t)/(spb*feltCounts())-0.1)):0;
- setHTML($('#singNext'),waiting?'Get ready':n?`Then <b>${esc(n.name)}</b> ${beats===1?'next beat':`in ${beats} beats`}`:c?t>=songDur()?'Hold the last note':'Last chord':'&nbsp;');
- $('#singNext').classList.toggle('soon',run&&!waiting&&beats===1);
+ setHTML($('#singNext'),waiting?'Get ready':n?`Then <b>${esc(n.name)}</b> ${beats===1?'next beat':`in ${beats} beats`}`:c?tail?`Hold the last note, ${left===1?'1 beat':`${left} beats`} left`:'Last chord':'&nbsp;');
+ $('#singNext').classList.toggle('soon',tail||run&&!waiting&&beats===1);
  const v=live.m,s=steadyCents(v);let state='none',say=analyser&&live.db<S.set.gate?(run&&!waiting?'Sing up':'Waiting for your voice'):'…',x=null;
  if(sing.which==='melody'){
   if(s){x=s.off/0.5;state=Math.abs(s.off)<=IN_TUNE?'good':'off';say=state==='good'?'In tune':s.off<0?'A little low ↑':'A little high ↓'}

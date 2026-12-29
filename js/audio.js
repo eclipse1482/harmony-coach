@@ -85,7 +85,7 @@ function scheduleSong(o){
  const bandAudio=leadAudio&&hears('lead')&&S.melody.kind==='mix'; // the song already has its own chords
  setBuses();
  if(!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:c===S.chords[S.chords.length-1]&&to>songDur()+0.01?to:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
- for(let b=Math.ceil(from/spb-1e-6);b*spb<Math.min(to,songDur())-1e-6;b++)countClick(at(b*spb),b,0.18,bus.click);
+ for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)countClick(at(b*spb),b,0.18,bus.click);
  if(o.melody&&S.melody&&leadVol>0){
   if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol,bus.lead);
   else each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle',bus.lead));
