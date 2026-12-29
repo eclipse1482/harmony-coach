@@ -119,13 +119,13 @@ function init(){
  });
  $('#key').onchange=e=>setKey(+e.target.value,true);
  $('#bpm').onchange=e=>setBpm(e.target.value);
- $('#bpmDn').onclick=()=>setBpm(tempo()-1);
- $('#bpmUp').onclick=()=>setBpm(tempo()+1);
+ $('#bpmDn').onclick=()=>setBpm(nextTempo(-1));
+ $('#bpmUp').onclick=()=>setBpm(nextTempo(1));
  $('#meter').innerHTML=METERS.map(m=>`<option>${m}</option>`).join('');$('#meter').onchange=e=>setMeter(e.target.value);
  let taps=[];$('#bpmTap').onclick=e=>{
   const t=e.timeStamp;if(taps.length&&t-taps[taps.length-1]>2500)taps=[];
   taps.push(t);if(taps.length>9)taps.shift();
-  if(taps.length>=4)setBpm(Math.round(60000*(taps.length-1)/(t-taps[0])));
+  if(taps.length>=4)setBpm(Math.round(120000*(taps.length-1)/(t-taps[0]))/2);
  };
  $('#delMel').onclick=()=>{if(S.melody&&confirm('Delete the melody take?')){S.melody=null;sel=null;setBuffer('melody',null);recompute();save()}};
  $('#tHome').onclick=()=>{if(T.mode)stop();playhead=0;if(screenName()==='practice')movePractice(0);view.start=clampView(-0.1);follow=true};

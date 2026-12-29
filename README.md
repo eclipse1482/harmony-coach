@@ -18,7 +18,7 @@ Open `index.html` by double-clicking it. There is nothing to install or build. O
 
 The **Learn** page explains intervals, chords and band tips, with examples to play.
 
-**Time:** each song has a time signature and a tempo, in step 1. In 6/8, 9/8 and 12/8 the tempo counts the big beats, or every eighth note if that is what your chart gives. **Tap** sets the tempo from at least four taps.
+**Time:** each song has a time signature and a tempo, in step 1. In 6/8, 9/8 and 12/8 the tempo counts the big beats, or every eighth note if that is what your chart gives. − and + change the tempo by a half, and you can type any number, such as 73.5. **Tap** sets the tempo from at least four taps, to the nearest half.
 
 **Recording** opens its own screen, with the lyrics, the chord, your note and whether you are in tune. Nothing starts until you press the big **Start** button, and the song then starts at the very moment of the press. That lets you line it up with a recording you hear in your earbuds. If you would rather hear one bar of clicks first, choose **Count in 1 bar** above the button, here or on Practice. The app remembers it. **Start over** throws the try away. After the last bar it keeps listening for one more bar, with the click still going and **Still recording** on the screen, so a held last note is not cut off. For the melody, "in tune" means close to the nearest note. For a harmony take, it means close to your line.
 

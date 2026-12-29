@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=30">
-<link rel="stylesheet" href="css/app.css?v=30">
+<link rel="stylesheet" href="css/styles.css?v=33">
+<link rel="stylesheet" href="css/app.css?v=33">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -244,7 +244,7 @@
   </div>
   <div class="row2">
    <label class="fld"><span>Time signature</span><select id="meter"></select></label>
-   <div class="fld"><span>Tempo (BPM)</span><div class="stepper"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="20" max="500" step="any" aria-label="Tempo"><button id="bpmUp" aria-label="Faster">+</button><button id="bpmTap" title="Tap along with the song, at least four times">Tap</button></div></div>
+   <div class="fld"><span>Tempo (BPM)</span><div class="stepper"><button id="bpmDn" aria-label="Slower">−</button><input id="bpm" type="number" min="20" max="500" step="any" inputmode="decimal" aria-label="Tempo"><button id="bpmUp" aria-label="Faster">+</button><button id="bpmTap" title="Tap along with the song, at least four times">Tap</button></div></div>
   </div>
   <div class="fld" id="pulseFld" hidden><span>The tempo counts</span><div class="seg" id="pulse"><button data-v="big"></button><button data-v="small"></button></div></div>
     <div class="fld" id="barsFld"><span>No chart? Guess one chord per bar</span><label class="inl"><input type="number" id="songBars" min="1" max="64" value="8" aria-label="Bars to guess"> bars</label> <button class="btn sm" data-act="guessChords" id="guessBtn">Guess the chords</button></div>
@@ -296,35 +296,35 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=30"></script>
-<script src="js/theory.js?v=30"></script>
-<script src="js/song-analysis.js?v=30"></script>
-<script src="js/state.js?v=30"></script>
-<script src="js/storage.js?v=30"></script>
-<script src="js/keys.js?v=30"></script>
-<script src="js/sound.js?v=30"></script>
-<script src="js/voice.js?v=30"></script>
-<script src="js/audio.js?v=30"></script>
-<script src="js/analysis.js?v=30"></script>
-<script src="js/timeline.js?v=30"></script>
-<script src="js/readout.js?v=30"></script>
-<script src="js/panels.js?v=30"></script>
-<script src="js/training.js?v=30"></script>
-<script src="js/song-import.js?v=30"></script>
-<script src="js/main.js?v=30"></script>
-<script src="js/learn.js?v=30"></script>
-<script src="js/lane.js?v=30"></script>
-<script src="js/chart-text.js?v=30"></script>
-<script src="js/charts.js?v=30"></script>
-<script src="js/words.js?v=30"></script>
-<script src="js/lengths.js?v=30"></script>
-<script src="js/bars.js?v=30"></script>
-<script src="js/practice.js?v=30"></script>
-<script src="js/recordings.js?v=30"></script>
-<script src="js/range.js?v=30"></script>
-<script src="js/sing.js?v=30"></script>
-<script src="js/screen.js?v=30"></script>
-<script src="js/share.js?v=30"></script>
-<script src="js/app.js?v=30"></script>
+<script src="js/meter.js?v=33"></script>
+<script src="js/theory.js?v=33"></script>
+<script src="js/song-analysis.js?v=33"></script>
+<script src="js/state.js?v=33"></script>
+<script src="js/storage.js?v=33"></script>
+<script src="js/keys.js?v=33"></script>
+<script src="js/sound.js?v=33"></script>
+<script src="js/voice.js?v=33"></script>
+<script src="js/audio.js?v=33"></script>
+<script src="js/analysis.js?v=33"></script>
+<script src="js/timeline.js?v=33"></script>
+<script src="js/readout.js?v=33"></script>
+<script src="js/panels.js?v=33"></script>
+<script src="js/training.js?v=33"></script>
+<script src="js/song-import.js?v=33"></script>
+<script src="js/main.js?v=33"></script>
+<script src="js/learn.js?v=33"></script>
+<script src="js/lane.js?v=33"></script>
+<script src="js/chart-text.js?v=33"></script>
+<script src="js/charts.js?v=33"></script>
+<script src="js/words.js?v=33"></script>
+<script src="js/lengths.js?v=33"></script>
+<script src="js/bars.js?v=33"></script>
+<script src="js/practice.js?v=33"></script>
+<script src="js/recordings.js?v=33"></script>
+<script src="js/range.js?v=33"></script>
+<script src="js/sing.js?v=33"></script>
+<script src="js/screen.js?v=33"></script>
+<script src="js/share.js?v=33"></script>
+<script src="js/app.js?v=33"></script>
 </body>
 </html>
