@@ -130,7 +130,7 @@ function lightBars(k,t){
 /* Marks the chord being played and keeps its line in view. */
 function followWords(jump){
  if(!words.key||!words.links||!words.links.length)return;
- const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()||screenName()==='edit'?0:(trainRange().from-1)*barSec(),i=S.chords.indexOf(chordAt(t+0.02));
+ const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()||screenName()==='edit'?0:practiceAt(),i=S.chords.indexOf(chordAt(t+0.02));
  let k=i;while(k>=0&&words.links[k]==null)k--;
  const spot=k<0?null:words.links[k];lightBars(k,t);if(spot===words.now&&!jump)return;
  words.now=spot;

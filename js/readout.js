@@ -22,7 +22,7 @@ function tick(){
  if(++frame%4===0)readout();
 }
 /* The count of the bar during a count-in. */
-function countNow(){const spb=60/S.bpm/T.rate,all=Math.round(T.ci/spb);return Math.max(0,all-Math.ceil((T.t0-ac.currentTime)/spb-1e-3))%S.bpb+1}
+function countNow(){const spb=60/S.bpm/T.rate,all=Math.round(T.ci/spb);return Math.max(0,all-Math.ceil((T.t0-ac.currentTime)/spb-1e-3)+startBeat())%S.bpb+1}
 function setHTML(el,h){if(el._h!==h){el.innerHTML=h;el._h=h}}
 function readout(){
  const lv=live.m;
