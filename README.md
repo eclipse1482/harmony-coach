@@ -26,7 +26,7 @@ The **Learn** page explains intervals, chords and band tips, with examples to pl
 
 **Playing guitar while you sing:** turn on **I'm playing guitar too** before you record. The notes are then worked out from the recording after you stop, which takes a moment. Keep the mic closer to your mouth than to the guitar: where only the guitar plays, extra notes can appear. The live note display still hears both.
 
-Set your vocal range in Settings so the harmony fits your voice. A part above the melody stays above it, and the app tells you when it goes past your range. When the lead sings in another octave, the whole line moves to where it fits you.
+Set your vocal range in Settings, by hand or with **Find it by singing**, so the harmony fits your voice. A part above the melody stays above it, and the app tells you when it goes past your range. When the lead sings in another octave, the whole line moves to where it fits you.
 
 ## Chord charts
 
@@ -75,6 +75,9 @@ Each device keeps its own full copy, sends changes when it can, and the newest c
 | `js/chart-text.js` | Reads chord charts, changes their key, turns PDF text into lines |
 | `js/charts.js` | Charts screens |
 | `js/practice.js` | Moving through the song on Practice: drag, tap, pause and go on |
+| `js/voice.js` | Calms the live picture of the voice, without touching what is saved |
+| `js/sound.js` | Listening level of a recording, and a check for gaps in the sound |
+| `js/range.js` | Finds the singer's range from held notes |
 | `js/words.js` | Links a song to its chart, and follows along on Practice |
 | `js/lengths.js` | Guesses how many bars each chord lasts |
 | `js/bars.js` | The bars in a chart: reading, saving and changing them |

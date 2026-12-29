@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=22">
-<link rel="stylesheet" href="css/app.css?v=22">
+<link rel="stylesheet" href="css/styles.css?v=24">
+<link rel="stylesheet" href="css/app.css?v=24">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -27,6 +27,7 @@
  <div id="prEmpty" class="emptybox" hidden><span id="prEmptyText"></span><br><button class="btn primary" id="prFix"></button></div>
  <div id="prBody">
   <div class="fitNote" hidden></div>
+  <div class="fitNote" id="bleedNote" hidden><p>The microphone hears the app's own sound, so your voice can look jumpy. Earbuds are best. Without them, use Speaker mode.</p><button class="btn sm" id="bleedOn">Turn on Speaker mode</button><button class="btn sm" id="bleedNo">No thanks</button></div>
   <div class="coach" id="coach" data-state="idle">
    <div id="wordsHere"><div id="words" hidden><div class="chart" id="wordsBox" tabindex="0" aria-label="Words and chords"></div><p class="tiny muted" id="wordsHint" hidden>These words can't follow along, because the chart's chords are different from this song's chords. In step 1 of the song, press Use the chart's chords.</p></div></div>
    <div class="coachrow">
@@ -276,16 +277,25 @@
   </div>
   <div class="onlyharm"><div class="next" id="singThen"></div><div id="laneSing"></div></div>
   <div class="singopts"><div class="toggles"><span class="tiny muted">Play</span><button class="tog onlyharm" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div><label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too</label></div>
-  <div class="singgo"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button id="singGo">Start<small id="singHint"></small></button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
+  <p class="tiny" id="singMic"></p><div class="singgo"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button id="singGo">Start<small id="singHint"></small></button><button class="btn rec" id="singStop">■ Stop</button><button class="btn" id="singAgain">↺ Start over</button></div>
  </div>
+</dialog>
+
+<dialog id="rangeDlg" aria-labelledby="rgTitle">
+ <div class="viewhead"><h2 id="rgTitle"></h2><button type="button" class="btn icon" id="rgClose" aria-label="Close">✕</button></div>
+ <p id="rgText"></p>
+ <div id="rgListen"><div class="note" id="rgNow">—</div><div class="prog"><b id="rgHold"></b></div><p id="rgGot" role="status"></p></div>
+ <div id="rgResult" hidden><div class="rgend"><span class="lbl">Lowest</span><button type="button" class="btn icon" data-end="low" data-by="-1" aria-label="Lowest note down">−</button><button type="button" class="rgnote" data-end="low" aria-label="Hear the lowest note"><b id="rgLow"></b> 🔈</button><button type="button" class="btn icon" data-end="low" data-by="1" aria-label="Lowest note up">+</button></div><div class="rgend"><span class="lbl">Highest</span><button type="button" class="btn icon" data-end="high" data-by="-1" aria-label="Highest note down">−</button><button type="button" class="rgnote" data-end="high" aria-label="Hear the highest note"><b id="rgHigh"></b> 🔈</button><button type="button" class="btn icon" data-end="high" data-by="1" aria-label="Highest note up">+</button></div><p class="err" id="rgTight" hidden>The two notes are too close together. Lower the first one, raise the second, or start again.</p></div>
+ <div class="rgbtns"><button type="button" class="btn" id="rgBack">Start again</button><button type="button" class="btn primary" id="rgNext">Next</button><button type="button" class="btn primary" id="rgSave">Save</button></div>
+ <button type="button" class="linkbtn" id="rgHand">Pick the notes by hand instead</button>
 </dialog>
 
 <dialog id="dlg"><form method="dialog" class="dlg">
  <h2>Settings</h2>
-  <div class="fld"><span>My comfortable range</span><div class="row2"><select id="myLow" aria-label="Lowest comfortable note"></select><select id="myHigh" aria-label="Highest comfortable note"></select></div><div class="tiny muted" style="margin-top:6px">Harmony targets move by octaves to stay in this range.</div></div>
+  <div class="fld"><span>My comfortable range</span><div class="row2"><select id="myLow" aria-label="Lowest comfortable note"></select><select id="myHigh" aria-label="Highest comfortable note"></select></div><div class="tiny muted" style="margin-top:6px">Harmony targets move by octaves to stay in this range.</div><button type="button" class="btn sm" id="findRange" style="margin-top:8px">🎤 Find it by singing</button></div>
  <label class="fld"><span>Audio input: phone or PC microphone</span><select id="dev"><option value="">System default input</option></select><div class="tiny muted" style="margin-top:6px">No input is preferred or limited. On a phone, this list uses the phone microphone. On a PC, it uses any built-in, USB, interface, webcam or headset microphone exposed by the browser.</div></label>
- <label class="check"><input type="checkbox" id="agc"> Auto gain (helps when singing quietly)</label>
- <label class="check"><input type="checkbox" id="speaker"> Speaker mode: echo cancellation for playing the melody through a speaker instead of headphones</label>
+ <label class="check"><input type="checkbox" id="agc"> Auto gain. It turns the microphone up and down by itself, so recordings can sound uneven. Leave it off unless you are too quiet.</label>
+ <label class="check"><input type="checkbox" id="speaker"> Speaker mode: for singing without earbuds. The microphone then leaves out what the app plays. Turn it off when you use earbuds.</label>
  <label class="fld"><span>Mic sensitivity <b id="gateVal"></b></span><input type="range" class="gateCtl" min="0" max="100" step="2"></label>
  <div class="row2"><label class="fld"><span>Lowest note shown</span><select id="low"></select></label><label class="fld"><span>Highest note shown</span><select id="high"></select></label></div>
  <button type="button" class="btn sm" id="autoFit">Auto-fit range to my singing</button>
@@ -296,31 +306,34 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=22"></script>
-<script src="js/theory.js?v=22"></script>
-<script src="js/song-analysis.js?v=22"></script>
-<script src="js/state.js?v=22"></script>
-<script src="js/storage.js?v=22"></script>
-<script src="js/keys.js?v=22"></script>
-<script src="js/audio.js?v=22"></script>
-<script src="js/analysis.js?v=22"></script>
-<script src="js/timeline.js?v=22"></script>
-<script src="js/readout.js?v=22"></script>
-<script src="js/panels.js?v=22"></script>
-<script src="js/training.js?v=22"></script>
-<script src="js/song-import.js?v=22"></script>
-<script src="js/main.js?v=22"></script>
-<script src="js/learn.js?v=22"></script>
-<script src="js/lane.js?v=22"></script>
-<script src="js/chart-text.js?v=22"></script>
-<script src="js/charts.js?v=22"></script>
-<script src="js/words.js?v=22"></script>
-<script src="js/lengths.js?v=22"></script>
-<script src="js/bars.js?v=22"></script>
-<script src="js/practice.js?v=22"></script>
-<script src="js/sing.js?v=22"></script>
-<script src="js/screen.js?v=22"></script>
-<script src="js/share.js?v=22"></script>
-<script src="js/app.js?v=22"></script>
+<script src="js/meter.js?v=24"></script>
+<script src="js/theory.js?v=24"></script>
+<script src="js/song-analysis.js?v=24"></script>
+<script src="js/state.js?v=24"></script>
+<script src="js/storage.js?v=24"></script>
+<script src="js/keys.js?v=24"></script>
+<script src="js/sound.js?v=24"></script>
+<script src="js/voice.js?v=24"></script>
+<script src="js/audio.js?v=24"></script>
+<script src="js/analysis.js?v=24"></script>
+<script src="js/timeline.js?v=24"></script>
+<script src="js/readout.js?v=24"></script>
+<script src="js/panels.js?v=24"></script>
+<script src="js/training.js?v=24"></script>
+<script src="js/song-import.js?v=24"></script>
+<script src="js/main.js?v=24"></script>
+<script src="js/learn.js?v=24"></script>
+<script src="js/lane.js?v=24"></script>
+<script src="js/chart-text.js?v=24"></script>
+<script src="js/charts.js?v=24"></script>
+<script src="js/words.js?v=24"></script>
+<script src="js/lengths.js?v=24"></script>
+<script src="js/bars.js?v=24"></script>
+<script src="js/practice.js?v=24"></script>
+<script src="js/range.js?v=24"></script>
+<script src="js/sing.js?v=24"></script>
+<script src="js/screen.js?v=24"></script>
+<script src="js/share.js?v=24"></script>
+<script src="js/app.js?v=24"></script>
 </body>
 </html>

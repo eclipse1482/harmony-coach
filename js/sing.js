@@ -47,10 +47,12 @@ function steadyCents(m){
  const v=sing.cents.reduce((a,b)=>a+b)/sing.cents.length;return {note:Math.round(v),off:v-Math.round(v)};
 }
 const IN_TUNE=0.2;
+const singSettle=settle();
 function renderSing(){
  if(!singOpen())return;
  const run=T.mode==='rec',waiting=run&&ac.currentTime<T.t0,el=$('#sing');el.dataset.state=waiting?'count':run?'run':'ready';
  const spb=60/S.bpm,t=run&&!waiting?playhead:0,i=S.chords.indexOf(chordAt(t+0.01)),c=S.chords[i],n=S.chords[i+1];
+ if(!run){const m=sayMic();setHTML($('#singMic'),esc(m.text));$('#singMic').classList.toggle('warn',m.warn)}
  setHTML($('#singTitle'),esc((entry()||{}).title||'Untitled song'));
  const tail=run&&!waiting&&t>=songDur()-1e-3,left=Math.max(1,Math.ceil((T.to-t)/(spb*feltCounts())-0.1)); // the extra bar at the end
  $('#singBar').classList.toggle('tail',tail);
@@ -70,6 +72,7 @@ function renderSing(){
   if(v!=null&&target&&(p.now||!run)){x=(at-target.m)/2;state=Math.abs(at-target.m)<=ON_NOTE?'good':'off';say=state==='good'?'On your line':at<target.m?'Go up ↑':'Go down ↓';if(p.now&&$('#coach').dataset.state==='melody'){state='melody';say="That's the melody"}}
   else if(run&&!waiting&&!p.now)say='Rest';
  }
+ [state,say]=singSettle([state,say]);
  setHTML($('#singNote'),v==null?'—':noteName(sing.which==='melody'&&s?s.note:v));
  el.dataset.tune=state;setHTML($('#singSay'),say);
  $('#singNeedle').style.opacity=x==null?0:1;if(x!=null)$('#singNeedle').style.left=50+Math.max(-1,Math.min(1,x))*46+'%';

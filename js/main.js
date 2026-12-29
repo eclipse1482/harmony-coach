@@ -7,9 +7,9 @@ function act(a){
  else if(a==='recHarmony2')openSing('harmony2');
  else if(a==='practice'){if(T.mode==='practice')stop();else startTransport('practice',{melody:true})}
  else if(a==='hearSugg'){if(T.mode==='play'&&T.sugg){stop();return}const here=screenName()==='practice';if(T.mode)stop();startTransport('play',{melody:true,sugg:true,from:here?practiceAt():0,to:here?practiceRange().to:undefined}).then(()=>{T.sugg=true;uiTransport()})}
- else if(a==='playBoth'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
- else if(a==='playH1'){playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
- else if(a==='playH2'){playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
+ else if(a==='playBoth'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:true})}
+ else if(a==='playH1'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
+ else if(a==='playH2'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
  else if(a==='train'){if(T.mode==='train')stop();else startTrain()}
  else if(a==='songSource'){S.source='song';renderSource();setStep('melody')}
  else if(a==='findMelody')findMelody();
@@ -50,7 +50,7 @@ function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');
 const gateToSens=db=>Math.round((-25-db)*2),sensToGate=p=>-25-p/2;
 function syncSettings(){
  const sens=gateToSens(S.set.gate);$$('.gateCtl').forEach(i=>i.value=sens);$('#gateVal').textContent=sens+'%';
- $('#agc').checked=S.set.agc;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
+ $('#agc').checked=!!S.set.autoGain;$$('.gtrCtl').forEach(i=>i.checked=!!S.set.guitar);$('#gtrLive').hidden=!S.set.guitar;syncStart();$('#speaker').checked=S.set.speaker;$('#off').value=S.set.offsetMs;$('#offVal').textContent=S.set.offsetMs+' ms';
  $('#low').value=S.set.low;$('#high').value=S.set.high;
 }
 
@@ -61,7 +61,7 @@ function renderFit(){
  const above=S.part==='above',name=m=>SHARP[mod(m,12)]+(Math.floor(m/12)-1),out=sugg.out,can=sugg.own;
  const flip=can&&(S.flip||(out!=null&&(above?out>S.set.myHigh:out<S.set.myLow)));
  const text=out!=null?`This line goes ${out>S.set.myHigh?`up to ${name(out)}, above your top note ${name(S.set.myHigh)}`:`down to ${name(out)}, below your lowest note ${name(S.set.myLow)}`}.`:'';
- $$('.fitNote').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Change my range</button>':''}`)});
+ $$('.fitNote:not(#bleedNote)').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Check my range</button>':''}`)});
 }
 
 /* Start at the press, or after one bar of clicks. */
@@ -99,7 +99,7 @@ function init(){
   if(b.dataset.go){setStep(b.dataset.go);uiTransport();return}
   if(b.dataset.act){act(b.dataset.act);return}
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
-  if(b.dataset.fit==='range'){$('#settingsBtn').click();$('#myHigh').scrollIntoView({block:'center'});return}
+  if(b.dataset.fit==='range'){openRange();return}
   if(b.dataset.fit==='flip'){if(T.mode)stop();S.flip=!S.flip;recompute();if(fitMode)fitView();save();return}
   if(b.closest('.startOn')){S.set.startOn=b.dataset.v;syncStart();save();return}
   if(b.parentElement&&b.parentElement.classList.contains('seg')&&b.dataset.v){
@@ -140,7 +140,7 @@ function init(){
  // settings
  $('#settingsBtn').onclick=async()=>{syncSettings();$('#dlg').showModal();try{const ds=await navigator.mediaDevices.enumerateDevices();$('#dev').innerHTML='<option value="">System default input</option>'+ds.filter(d=>d.kind==='audioinput').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join('');$('#dev').value=S.set.deviceId}catch(e){}};
  $('#dev').onchange=e=>{S.set.deviceId=e.target.value;save();if(stream)ensureMic(true)};
- $('#agc').onchange=e=>{S.set.agc=e.target.checked;save();if(stream)ensureMic(true)};
+ $('#agc').onchange=e=>{S.set.autoGain=e.target.checked;save();if(stream)ensureMic(true)};
  $$('.gtrCtl').forEach(i=>i.onchange=e=>{S.set.guitar=e.target.checked;syncSettings();save()});$('#working').addEventListener('cancel',e=>e.preventDefault());
  $('#speaker').onchange=e=>{S.set.speaker=e.target.checked;save();if(stream)ensureMic(true)};
  $$('.gateCtl').forEach(i=>i.oninput=e=>{S.set.gate=sensToGate(+e.target.value);syncSettings();save()});
@@ -158,7 +158,7 @@ function init(){
  cv.addEventListener('pointerup',e=>{if(drag&&!drag.moved&&!T.mode){const x=e.clientX-cv.getBoundingClientRect().left;if(x>AX&&!pickNote(x,e.clientY-cv.getBoundingClientRect().top)){const spb=60/S.bpm;playhead=Math.max(0,Math.min(songDur(),Math.round(tOf(x)/spb)*spb));if(screenName()==='practice')movePractice(playhead)}}drag=null});
  cv.addEventListener('pointercancel',()=>drag=null);
  cv.addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey){e.preventDefault();zoomAt(e.offsetX,e.deltaY<0?1.15:1/1.15)}else if(e.shiftKey||Math.abs(e.deltaX)>Math.abs(e.deltaY)){e.preventDefault();view.start=clampView(view.start+(e.deltaX||e.deltaY)/view.pps);follow=false;fitMode=false}},{passive:false});
- document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen())return;if(e.code==='Space'){e.preventDefault();if(screenName()==='practice')$('#goBtn').click();else play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
+ document.addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select')||$('#dlg').open||singOpen()||rangeOpen())return;if(e.code==='Space'){e.preventDefault();if(screenName()==='practice')$('#goBtn').click();else play()}else if(e.key==='r'||e.key==='R')$('#tRec').click();else if(e.key==='Home')$('#tHome').click()});
  new ResizeObserver(()=>resize()).observe(cv);
  wireSongImport();wireTrain();
  $('#myLow').onchange=e=>setMyRange(+e.target.value,Math.max(+e.target.value+7,S.set.myHigh));
