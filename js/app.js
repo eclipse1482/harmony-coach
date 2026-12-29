@@ -97,24 +97,28 @@ function renderSongs(){
 const screenName=()=>document.body.dataset.view;
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){
- const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash==='harmony'?'practice':hash;const tab=v;if(v==='melody')v='edit';if(!['songs','practice','edit','recordings','learn','charts'].includes(v))v='songs';
+ const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash==='harmony'?'practice':hash;const step=v==='melody'?'melody':v==='practice'?'harmony':'song';if(v==='melody')v='practice'; // Melody and Harmony share one screen
+ if(!['songs','practice','edit','recordings','learn','charts'].includes(v))v='songs';
  if(['practice','edit','recordings'].includes(v)&&!entry())v='songs';
- if(T.mode&&(v!==screenName()||v==='edit'&&S.step!==(tab==='melody'?'melody':'song')))stop();
+ if(T.mode&&(v!==screenName()||v==='practice'&&S.step!==step))stop();
  lnStop();stopRecs();
  document.body.dataset.view=v;
- if(v==='practice')S.step='harmony';if(v==='edit')S.step=tab==='melody'?'melody':'song'; // the melody and the song setup share one screen
- const at=v==='edit'&&S.step==='melody'?'melody':['edit','recordings'].includes(v)?'songs':v;$$('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.nav===at);b.setAttribute('aria-current',b.dataset.nav===at?'page':'false')});
+ if(['practice','edit'].includes(v))S.step=step;
+ sel=prac.pick=null;renderSteps();
+ const at=v==='practice'&&step==='melody'?'melody':['edit','recordings'].includes(v)?'songs':v;$$('#tabs button').forEach(b=>{b.classList.toggle('on',b.dataset.nav===at);b.setAttribute('aria-current',b.dataset.nav===at?'page':'false')});
  renderSongPick();
  if(v==='songs'){renderSongs();renderShare()}
  if(v==='charts')showCharts(hash);else leaveCharts();
- if(v==='edit'){$('#songTitle').value=entry().title;$('#howBox').open=!S.melody;renderSteps()}
+ if(v==='edit'){$('#songTitle').value=entry().title}
  if(['practice','edit'].includes(v)&&!T.mode)recompute();else renderPanels(); // the chart may have changed
  if(v==='practice'&&!T.mode)playhead=practiceAt();
  scrollTo(0,0);
 }
-setStep=function(s){
- if(screenName()==='edit'){renderPanels();followWords(true);save()} // stay, to listen to it first
- else if(sing.which==='melody'){renderRecs();save();toast('Recording saved.','ok')}
+setStep=function(){
+ if(sing.which==='melody'){ // stay, to listen to it first
+  if(screenName()==='recordings')renderRecs();else{movePractice(0);renderPanels();followWords(true)}
+  save();toast('Recording saved.','ok');
+ }
  else{save();recs.on=null;recs.at=0;if(screenName()==='recordings')renderRecs();else go('recordings');showReview();toast('Recording saved. Here is your review.','ok')} // a harmony, from Harmony or Recordings
 };
 const goStep=s=>go(s==='song'?'edit':s==='melody'?'melody':'practice');
@@ -126,30 +130,29 @@ function renderSongPick(){
 followRun=function(){
  const run=!!T.mode;if(run===wasRunning)return;
  wasRunning=run;document.body.classList.toggle('running',run);
- if(screenName()==='edit'){if(narrow()&&S.step==='melody'){if(run){backTo=scrollY;$('.stage').scrollIntoView({block:'start'})}else scrollTo(0,backTo)}}
- else if(run&&!document.body.classList.contains('details'))scrollTo(0,0);
+ if(run&&!document.body.classList.contains('details'))scrollTo(0,0);
 };
 
 /* ---------- practice screen ---------- */
 const fold=d=>mod(d+6,12)-6; // difference in semitones, ignoring octaves
 const coachSettle=settle();
 function renderCoach(){
- const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,f=laneFit(p),pick=pickedNote(p,f),n=pick?pick.n:now||next;
+ const el=$('#coach'),lv=live.m,p=coachNow(),{run,now,next}=p,own=onMelody(),f=laneFit(p),pick=pickedNote(p,f),n=pick?pick.n:now||next;
  const mel=now&&overlapSeg(f.mel,now);
  let state='idle',say='';
- if(!run)say='Drag the notes to move. Tap one to hear it.';
+ if(!run)say=!own?'Drag the notes to move. Tap one to hear it.':S.melody?'Drag to move. Tap a note to hear or fix it.':'No melody yet. Press Record and sing it.';
  else if(p.waiting)say='Get ready';
  else if(!now)say='Rest';
- else if(lv==null)say=live.db<S.set.gate?'Sing!':'…';
+ else if(lv==null)say=own&&!micOn()?'':live.db<S.set.gate?'Sing!':'…';
  else{
   const at=coachVoice(p,f),dir=`${at>now.m?'Go down':'Go up'} to ${noteLabel(now.m)}`;
-  if(Math.abs(at-now.m)<=ON_NOTE){state='good';say='On your line'}
+  if(Math.abs(own?fold(lv-now.m):at-now.m)<=ON_NOTE){state='good';say=own?'On the melody':'On your line'}
   else if(mel&&Math.abs(fold(lv-mel.m))<=ON_NOTE){state='melody';say=`That's the melody. ${dir}`}
   else{state='off';say=dir}
  }
  if(run)[state,say]=coachSettle([state,say]);
- el.dataset.state=state;$('#hearNote').classList.toggle('lead',!!pick&&!!pick.mel);
- setHTML($('#coLabel'),pick?pick.mel?'Melody':'Your note':now?'Sing':run?'Coming up':p.t>p.from?'Next':'Start on');
+ el.dataset.state=state;el.classList.toggle('nomel',own&&!S.melody);$('#hearNote').classList.toggle('lead',own||!!pick&&!!pick.mel);
+ setHTML($('#coLabel'),pick?own||pick.mel?'Melody':'Your note':now?'Sing':run?'Coming up':p.t>p.from?'Next':'Start on');
  setHTML($('#coTarget'),n?noteName(n.m):'—');
  const c=chordAt(Math.max(0,pick?(n.s+n.e)/2:p.waiting?T.from+0.02:p.t+0.02)),name=p.waiting?String(countNow()):c?esc(c.name):'—';
  setHTML($('#coChordLbl'),p.waiting?'Count':'Chord');setHTML($('#coChord'),name);$('#coChord').classList.toggle('long',name.length>4);
@@ -159,7 +162,7 @@ function renderCoach(){
 }
 /* While nothing runs: how far the note is from the melody, and its place in the chord. Two separate facts. */
 function renderAbout(n,pick){
- const c=n&&chordAt((n.s+n.e)/2),lead=n&&!(pick&&pick.mel)&&S.melody?overlapSeg(S.melody.segs,n):null,r=c&&roleIn(c,n.m);
+ const c=n&&chordAt((n.s+n.e)/2),lead=n&&!onMelody()&&!(pick&&pick.mel)&&S.melody?overlapSeg(S.melody.segs,n):null,r=c&&roleIn(c,n.m);
  const about=[lead?`<span class="iv" style="color:${IVCOL[ivName(Math.round(n.m)-lead.m).cls]}">${vsMelody(Math.round(n.m)-lead.m)}</span>`:'',c?`<span>${r?`${roleLabel(r)} of the ${esc(c.name)} chord`:`not in the ${esc(c.name)} chord`}</span>`:''].filter(Boolean);
  $('#coNext').classList.remove('soon');setHTML($('#coNext'),about.join('')||'&nbsp;');
 }
@@ -176,15 +179,14 @@ function renderNext(p){
 function renderPractice(){
  const e=entry();if(!e)return;
  $('#prTitle').textContent=e.title||'Untitled song';renderSongPick();
- $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${sayPart()}`;
- $('#prEmpty').hidden=!!S.melody;$('#prBody').hidden=!S.melody;
+ $('#prMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${onMelody()?`${totalBars()} bars`:sayPart()}`;
+ const own=onMelody();$('#prEmpty').hidden=own||!!S.melody;$('#prBody').hidden=!own&&!S.melody;$('#melNext').hidden=$('#melBox').hidden=!S.melody;renderNoteBar();
  $('#prEmptyText').textContent='This song has no melody yet, so there is no harmony to sing yet.';$('#prFix').textContent='Go to Melody';
  const r=trainRange();
  $('#partSum').textContent=sayPart().replace(/^part /,'');
  const whole=r.from===1&&r.to===totalBars();
- $('#optSum').textContent=`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;
+ $('#optSum').textContent=own?'':`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;
  renderGo();
- $('#takeBtn').hidden=!!T.mode;
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
  $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
  renderBleed();renderKeys();renderWords();renderCoach();
@@ -212,11 +214,11 @@ uiTransport=function(){
  $$('[data-act="hearSugg"]').forEach(b=>b.textContent=T.mode==='play'&&T.sugg?'❚❚ Pause':'▶ Hear my line');
  renderPractice();
 };
-readout=function(){baseReadout();const v=screenName();if(v==='practice'||singOpen())renderCoach();if(v==='practice'||v==='edit'||singOpen())followWords();renderSing()};
+readout=function(){baseReadout();const v=screenName();if(v==='practice'||singOpen())renderCoach();if(v==='practice'||singOpen())followWords();renderSing()};
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();$('#mlMeta').textContent=`${pcName(S.key)} ${S.mode} · ${sayTempo()} · ${totalBars()} bars`;if(screenName()==='recordings')renderRecs();if(screenName()==='edit')renderWords();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: sing harmony →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();if(screenName()==='recordings')renderRecs();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();
@@ -227,7 +229,8 @@ nextPass=function(){
 renderSource=function(){
  baseSource();
  const file=S.source==='song';
- $('#findBox').hidden=!file;$('#barsFld').hidden=!file||!song||songOpt.kind!=='mix'||!!songChart();
+ const fb=$('#findBox');fb.hidden=!file;if(!fromSong())fb.open=true;const spot=$('#findTop'),up=file&&!S.melody;if(up!==spot.contains(fb))up?spot.append(fb):$('#melBox').after(fb); // the first thing to do when there is no melody
+$('#barsFld').hidden=!file||!song||songOpt.kind!=='mix'||!!songChart();
  $('#findText').textContent=song?`Searches ${song.name} for the lead vocal, starting at bar 1.`:fromSong()?'The melody is already found. To search again, choose the file in the song setup.':'Choose a song file in the song setup first.';
  $('#findBtn').disabled=!song||songBusy;
 };
@@ -241,7 +244,7 @@ openSong=async function(file){
 };
 findMelody=async function(){
  const before=S.melody;await baseFind();
- if(S.melody!==before&&!S.harmony)toast('Melody found. Check it on the timeline, then go to Harmony.','ok');
+ if(S.melody!==before&&!S.harmony)toast('Melody found. Press Play to check it, then go to Harmony.','ok');
 };
 
 /* ---------- start ---------- */
@@ -274,9 +277,9 @@ async function start(){
  $('#prFix').onclick=()=>go('melody');
  $$('.songPick').forEach(el=>el.onchange=async()=>{const ok=await openSongById(el.value);renderSongPick();if(ok)show()});
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
- $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&micOn()){e.preventDefault();startTrain({at:pressedAt(e),count:countHere()});sing.pressed=true}};
- $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countHere()})};
- $('#takeBtn').onclick=()=>act('recHarmony');
+ $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&micOn()&&!onMelody()){e.preventDefault();goPress({at:pressedAt(e)});sing.pressed=true}};
+ $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}goPress()};
+ $('#takeBtn').onclick=()=>act(onMelody()?'recMelody':'recHarmony');
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
  $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};
  $('#rangeBtn').onclick=()=>$('#settingsBtn').click();

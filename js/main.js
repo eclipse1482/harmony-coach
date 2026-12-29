@@ -42,7 +42,7 @@ function loadDemo(){
  const take=s=>({samples:s,segs:segment(s),recLead:0,bpm:72,shift:0,key:0});
  S.melody=take(mel);S.harmony=take(har);S.harmony2=take(har2);clearBuffers();sel=null;
  S.guide='tone';playhead=0;fitMode=true;
- recompute();autoFit(true);fitView();setStep('review');save();
+ recompute();autoFit(true);fitView();save();
  toast('Three-part demo loaded: melody, Harmony 1 and Harmony 2. Toggle the voice layers to study each line.','ok');
 }
 function toast(msg,kind){const t=$('#toast');t.className='toast on '+(kind||'');t.innerHTML=msg;clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),4200)}
@@ -74,19 +74,20 @@ function syncStart(){
 /* ---------- fixing melody notes ---------- */
 /* Tap a melody note on the timeline to select it, then move or delete it. */
 function pickNote(x,y){
+ if(!onMelody())return false; // notes are fixed on Melody
  const was=sel;sel=null;
  if(S.layers.melody&&S.melody)sel=S.melody.segs.find(n=>x>=xOf(n.s)-2&&x<=xOf(n.e)+2&&Math.abs(y-yOf(n.m))<=Math.max(7,laneH()/2))||null;
- if(was!==sel)renderNoteBar();
+ prac.pick=sel?{n:sel}:null;if(was!==sel)renderNoteBar();if(sel)hearOne(sel);
  return !!sel;
 }
 function editNote(d){
  if(!sel||!S.melody||T.mode)return;
- if(d==null){S.melody.segs=S.melody.segs.filter(n=>n!==sel);sel=null}
- else{sel.m+=d;sel.c=0}
+ if(d==null){S.melody.segs=S.melody.segs.filter(n=>n!==sel);sel=prac.pick=null}
+ else{sel.m+=d;sel.c=0;hearOne(sel)}
  S.melody.edited=true;
  recompute();save();
 }
-function renderNoteBar(){const el=$('#noteBar');el.hidden=!sel;if(sel)$('#noteName').textContent='Melody note '+noteName(sel.m)}
+function renderNoteBar(){const el=$('#noteBar');el.hidden=!sel||!onMelody()||!!T.mode;$('#coach').classList.toggle('fixing',!el.hidden);if(sel)$('#noteName').textContent=noteName(sel.m)}
 function setMyRange(lo,hi){S.set.myLow=Math.max(28,lo);S.set.myHigh=Math.min(96,hi);recompute();maybeFit();save()}
 
 /* ---------- wiring ---------- */

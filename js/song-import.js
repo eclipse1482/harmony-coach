@@ -64,11 +64,11 @@ function findMelody(){
   S.melody={samples,segs,recLead:start,bpm:S.bpm,shift:0,key:S.key,src:'song',kind,name:song.name};sel=null;
   await setBuffer('melody',song.buf,await song.file.arrayBuffer());S.guide='voice';passes=[];playhead=0;
   recompute();autoFit(true);if(fitMode)fitView();save();
-  songStatus(`Found ${segs.length} notes. Press Play to check them against the song. Tap a wrong note on the timeline to move or delete it.`);
+  songStatus(`Found ${segs.length} notes. Press Play to check them against the song. Tap a wrong note to move or delete it.`);
  });
 }
 function renderSource(){
- seg('source',S.source);$('#srcSing').hidden=S.source!=='sing';$('#srcSong').hidden=S.source!=='song';
+ seg('source',S.source);$('#srcSong').hidden=S.source!=='song';
  $('#songTools').hidden=!song;seg('songKind',songOpt.kind);seg('songLead',songOpt.lead);
  $('#songKindTip').textContent=songOpt.kind==='mix'?'Works best when the lead is loud and centered. Expect to fix some notes.':'The most accurate option: a track with only the lead vocal on it.';
  $('#guessBtn').hidden=$('#barsFld').hidden=songOpt.kind!=='mix';

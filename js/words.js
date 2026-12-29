@@ -102,10 +102,10 @@ function findChart(){
  if(c){S.chart=c.id;S.chartAt=0;S.chartPart=null;save()}
 }
 
-/* ---------- the panel on Practice, and beside the timeline while the melody is recorded ---------- */
+/* ---------- the panel on Practice, and on the recording screen ---------- */
 function renderWords(){
- const c=songChart(),box=$('#wordsBox'),edit=screenName()==='edit',home=$(singOpen()?'#wordsSing':edit?'#wordsRec':'#wordsHere');
- if($('#words').parentElement!==home){home.append($('#words'));$(edit?'#wordsAddRec':'#wordsAddHere').append($('#wordsAdd'));words.key=null}
+ const c=songChart(),box=$('#wordsBox'),home=$(singOpen()?'#wordsSing':'#wordsHere');
+ if($('#words').parentElement!==home){home.append($('#words'));words.key=null}
  setHTML($('#wordsPick'),'<option value="">Choose a chart</option>'+chartList().map(x=>`<option value="${x.id}">${esc(x.data.title)}</option>`).join(''));$('#wordsPick').value='';
  document.body.classList.toggle('haswords',!!c);$('#words').hidden=!c;$('#wordsAdd').hidden=!!c||!chartList().length;
  if(!c){words.key=null;return}
@@ -130,7 +130,7 @@ function lightBars(k,t){
 /* Marks the chord being played and keeps its line in view. */
 function followWords(jump){
  if(!words.key||!words.links||!words.links.length)return;
- const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()||screenName()==='edit'?0:practiceAt(),i=S.chords.indexOf(chordAt(t+0.02));
+ const t=T.mode&&ac&&ac.currentTime>=T.t0?playhead:T.mode?T.from:singOpen()?0:practiceAt(),i=S.chords.indexOf(chordAt(t+0.02));
  let k=i;while(k>=0&&words.links[k]==null)k--;
  const spot=k<0?null:words.links[k];lightBars(k,t);if(spot===words.now&&!jump)return;
  words.now=spot;
