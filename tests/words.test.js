@@ -51,7 +51,22 @@ test('any chord lengths survive being written as a chord line',()=>{
 const REPEATS='Verse 1\nG   C\nla la\n\nChorus\nG  D\nla la\n\nVerse 2\nG   C\nla la\n\nChorus\nG  D\nla la';
 test('a length changes in every repeat of the section',()=>{
  const {spots}=chartBars(REPEATS);assert.deepEqual(repeatsOf(1,spots),[5]);assert.deepEqual(repeatsOf(6,spots),[2]);
- assert.deepEqual([0.25,0.5,1,1.5,3].map(longer),[1,1,2,2,4]);assert.deepEqual([0.25,0.5,1,1.5,3].map(shorter),[0.25,0.5,0.5,1,2]);
+ assert.deepEqual([0.25,1/3,0.3333,0.75,1,2.25,64].map(longer),[0.5,0.5,0.5,1,1.25,2.5,64]);assert.deepEqual([0.2,0.25,1/3,0.6667,1,2.25,3].map(shorter),[0.2,0.25,0.25,0.5,0.75,2,2.75]);
+ assert.deepEqual([0.25,1/3,0.5,0.6667,0.75,1,2.25,10.5,0.2].map(sayBars),['¼','⅓','½','⅔','¾','1','2¼','10½','.2']);
+});
+test('quarter bars reach the song, on the nearest beat and without drifting',()=>{
+ const beats=(bpb,bars)=>{const seq=chartSequence('G C D Em','G','G');return barsToBeats(seq,{spots:chartSpots(seq),bars},0,4,bpb).map(c=>c.beats)};
+ assert.deepEqual(beats(4,[2.25,0.75,0.25,1.75]),[9,3,1,7]);
+ assert.deepEqual(beats(3,[0.25,0.75,2.25,0.75]),[1,2,7,2]);
+ assert.deepEqual(beats(6,[0.25,0.75,1.25,0.75]),[2,4,8,4]);
+ for(const [bpb,den] of [[2,4],[3,4],[4,4],[5,4],[6,8],[9,8],[12,8]]){
+  use({prog:'A',bpb,den});let n=1;const up=[1];
+  while(n<bpb*3){const to=stepBeats(n,1);assert.ok(to>n);n=to;up.push(n)}
+  assert.ok(up.includes(bpb)&&up.includes(2*bpb));
+  const least=Math.max(1,Math.round(bpb/4));
+  while(n>least){const to=stepBeats(n,-1);assert.ok(to<n);n=to}
+  assert.equal(n,least);assert.equal(stepBeats(n,-1),n);
+ }
 });
 test('lengths are kept in the text of a chart, and never show up as words',()=>{
  const bars=Array.from({length:30},(_,i)=>[1,2,0.5,1/3][i%4]),full=joinBars({text:LONG,bars,line:4});

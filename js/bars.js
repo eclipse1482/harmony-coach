@@ -66,8 +66,14 @@ function repeatsOf(k,spots){
  const name=s=>s.section.toLowerCase().replace(/[\s\d]+.*$/,''),at=j=>j-spots.findIndex(s=>s.part===spots[j].part),me=spots[k];
  return me.section?spots.flatMap((s,j)=>j!==k&&s.name===me.name&&name(s)===name(me)&&at(j)===at(k)?[j]:[]):[];
 }
-const longer=b=>b<1?1:Math.floor(b)+1,shorter=b=>b>1?Math.max(1,Math.ceil(b)-1):Math.min(b,0.5);
-const sayBars=b=>b===0.5?'½':String(+b.toFixed(2)).replace(/^0/,''),sayBarCount=b=>`${sayBars(b)} ${b>1?'bars':'bar'}`;
+/* The next quarter of a bar up or down, so a third of a bar goes to a half or a quarter. */
+const longer=b=>Math.min(64,(Math.floor(b*4+1e-3)+1)/4),shorter=b=>Math.max(Math.min(b,0.25),(Math.ceil(b*4-1e-3)-1)/4);
+const FRACTIONS=[[1/4,'¼'],[1/3,'⅓'],[1/2,'½'],[2/3,'⅔'],[3/4,'¾']];
+function sayBars(b){
+ const whole=Math.floor(b+1e-3),f=FRACTIONS.find(x=>Math.abs(b-whole-x[0])<1e-3);
+ return f?(whole||'')+f[1]:String(+b.toFixed(2)).replace(/^0/,'');
+}
+const sayBarCount=b=>`${sayBars(b)} ${b>1?'bars':'bar'}`;
 
 /* A block for every bar, the last one partly filled when it is not a whole bar. Long ones get a number instead. */
 function barBlocks(bars){
@@ -102,7 +108,7 @@ function renderBars(){
  const strip=$(edit?'#chEdBars':'#chBarsInfo');strip.hidden=!on;
  if(on){
   const total=info.bars.reduce((a,b)=>a+b,0),sung=parseChart(info.text).some(l=>l.type==='words'&&l.parts.some(p=>p.chord));
-  setHTML(strip,`<p><b>${sayBarCount(+total.toFixed(1))} in all.</b> ${info.set?'Each block under a chord is one bar. Tap a chord to change it.':'Each block under a chord is one bar. They are a guess, so tap a chord to change it.'}</p>`
+  setHTML(strip,`<p><b>${sayBarCount(total)} in all.</b> ${info.set?'Each block under a chord is one bar. Tap a chord to change it.':'Each block under a chord is one bar. They are a guess, so tap a chord to change it.'}</p>`
    +(sung&&!info.set?`<div class="linebars"><span>A line of words lasts</span><div class="seg">${[1,2,4].map(n=>`<button data-line="${n}" class="${n===info.line?'on':''}" aria-pressed="${n===info.line}">${n} bar${n>1?'s':''}</button>`).join('')}</div></div>`:'')
    +(info.set?'<button class="linkbtn" data-line="0">Start over with a guess</button>':''));
  }
