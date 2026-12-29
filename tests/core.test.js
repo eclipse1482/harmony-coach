@@ -82,6 +82,11 @@ test('finds the lead melody, alone and in a band mix, plus tempo, key and chords
  }
 });
 
+test('finds a tempo with a half in it',async()=>{
+ setup({key:7});const [L,R]=fakeSong([71,74,76,72,74,69,71,74],[0,4,5,3],73.5,true);
+ assert.equal((await analyzeBacking(L,R)).bpm,73.5);
+});
+
 test('every sound example on the Learn page matches what the page says',()=>{
  globalThis.document={addEventListener(){}};
  vm.runInThisContext(fs.readFileSync(path.join(__dirname,'../js/learn.js'),'utf8').replace("'use strict';",'')+';globalThis.setLn=(s,d)=>{lnSize=s;lnDir=d};',{filename:'learn.js'});

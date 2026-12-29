@@ -8,6 +8,12 @@ test('the tempo of 6/8 counts big beats or every eighth note',()=>{
  use({bpb:6,den:8,bpm:216});assert.equal(tempo(),72);assert.equal(meterName(),'6/8');S.pulse='small';assert.equal(tempo(),216);
  use({bpb:3,bpm:90});assert.equal(tempo(),90);assert.equal(beatGroup(),1);
 });
+test('the tempo goes up and down by halves',()=>{
+ use({bpm:73});assert.equal(nextTempo(1),73.5);assert.equal(nextTempo(-1),72.5);
+ use({bpm:73.5});assert.equal(nextTempo(1),74);assert.equal(nextTempo(-1),73);
+ use({bpm:73.3});assert.equal(nextTempo(1),73.5);assert.equal(nextTempo(-1),73);
+ use({bpb:6,den:8,bpm:220.5});assert.equal(tempo(),73.5);assert.equal(nextTempo(1),74);
+});
 test('songs from before time signatures sound the same',()=>{
  use(addMeter({bpb:6,bpm:140,den:undefined}));assert.equal(meterName(),'6/8');assert.equal(tempo(),140);
  use(addMeter({bpb:3,bpm:80,den:undefined}));assert.equal(meterName(),'3/4');assert.equal(tempo(),80);
@@ -21,5 +27,7 @@ test('chords that share a bar change on the big beats',()=>{
 test('a chart can name its time and tempo',()=>{
  assert.deepEqual(readMeter('Artist\nKey: G | Tempo: 72 | Time: 6/8\n\nG   C'),{meter:'6/8',bpm:72});
  assert.deepEqual(readMeter('{time: 12/8}\n140 bpm'),{meter:'12/8',bpm:140});
+ assert.equal(readMeter('Key: G | Tempo: 73.5 | Time: 4/4').bpm,73.5);assert.equal(readMeter('{tempo: 73.5}').bpm,73.5);
+ assert.equal(readMeter('73.5 BPM').bpm,73.5);assert.equal(readMeter('Tempo - 73,5').bpm,73.5);assert.equal(readMeter('Tempo: 72, 4/4').bpm,72);assert.equal(readMeter('Tempo: 72.').bpm,72);
  assert.deepEqual(readMeter('Written 6/8/2004\nG 6/8 of us'),{meter:null,bpm:null});
 });

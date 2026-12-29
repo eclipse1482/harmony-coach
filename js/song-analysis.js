@@ -140,10 +140,11 @@ function estimateTempo(flux){
   const s=(ac(lag)+ac(lag*2)+ac(lag*4))*pref;if(s>bs){bs=s;best=bpm}
  }
  if(best==null)return null;
- // Longer spans pin the tempo down more exactly. Recorded songs are nearly always at a whole-number tempo.
+ // Longer spans pin the tempo down more exactly. Recorded songs are nearly always at a whole-number tempo, and some at a half.
  let fine=best;bs=-1;
  for(let bpm=best-0.6;bpm<=best+0.6;bpm+=0.05){const lag=60*SA_FPS/bpm;let s=0;for(const k of [4,8,16,32])if(lag*k<n*0.7)s+=ac(lag*k);if(s>bs){bs=s;fine=bpm}}
- return Math.abs(fine-Math.round(fine))<=0.2?Math.round(fine):+fine.toFixed(1);
+ const half=Math.round(fine*2)/2;
+ return Math.abs(fine-Math.round(fine))<=0.2?Math.round(fine):Math.abs(fine-half)<=0.15?half:+fine.toFixed(1);
 }
 function estimateKey(chroma){
  const tot=new Array(12).fill(0);chroma.forEach(c=>c.forEach((v,i)=>tot[i]+=v));
