@@ -169,7 +169,7 @@ function renderPractice(){
  const r=trainRange();
  const whole=r.from===1&&r.to===totalBars();
  $('#optSum').textContent=`${STAGES[S.train.stage].name} · ${whole?'whole song':r.from===r.to?`bar ${r.from}`:`bars ${r.from} to ${r.to}`} · ${S.train.rate===1?'full speed':Math.round(S.train.rate*100)+'% speed'}`;
- renderGo();$('.gobar .startOn').hidden=!!T.mode;
+ renderGo();
  $('#takeBtn').textContent=T.mode==='rec'?'■ Stop recording':isOwn(S.harmony)?'● Record another take':'● Record a take';
  $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
@@ -258,8 +258,8 @@ async function start(){
  $('#prKey').onchange=e=>setKey(+e.target.value);$('#prKeyDn').onclick=()=>setKey(mod(S.key-1,12));$('#prKeyUp').onclick=()=>setKey(mod(S.key+1,12));
  $('#prFix').onclick=()=>{S.step='melody';go('edit')};
  $('#songTitle').oninput=e=>{const s=entry();if(s){s.title=e.target.value.trim();save()}};
- $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&stream){e.preventDefault();startTrain({at:pressedAt(e),count:countFirst()});sing.pressed=true}};
- $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countFirst()})};
+ $('#goBtn').onpointerdown=e=>{sing.pressed=false;if(!T.mode&&!e.button&&ac&&stream){e.preventDefault();startTrain({at:pressedAt(e),count:countHere()});sing.pressed=true}};
+ $('#goBtn').onclick=()=>{if(sing.pressed){sing.pressed=false;return}if(T.mode)stop();else startTrain({count:countHere()})};
  $('#takeBtn').onclick=()=>{if(T.mode==='rec')stop();else act('recHarmony')};
  $('#detailsBtn').onclick=e=>{const on=document.body.classList.toggle('details');e.target.textContent=on?'Hide details':'Show details';e.target.setAttribute('aria-expanded',on);if(on)$('.stage').scrollIntoView({block:'start',behavior:'smooth'})};
  $('#whatMean').onclick=()=>{go('learn');setTimeout(()=>$('#lnIv').scrollIntoView({block:'start'}),60)};

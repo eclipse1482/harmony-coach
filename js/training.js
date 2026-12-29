@@ -63,7 +63,7 @@ function nextPass(){
  const p=scorePass(rec?rec.samples:[],sugg,S.melody.segs,T.from,T.to);p.stage=S.train.stage;passes.push(p);
  if(T.from>practiceRange().from+0.01)p.bar=Math.floor(T.from/barSec()+1e-3)+1; // started partway, so it does not count as a full pass
  if(!p.bar&&S.train.auto&&p.enough&&p.on>=PASS_MARK&&S.train.stage<STAGES.length-1){S.train.stage++;save()}
- runPass({count:T.count});
+ runPass({count:countFirst()});
 }
 function renderTrain(){
  const r=trainRange(),n=totalBars(),opt=Array.from({length:n},(_,i)=>`<option value="${i+1}">Bar ${i+1}</option>`).join('');

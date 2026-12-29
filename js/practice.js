@@ -17,7 +17,13 @@ async function hearOne(n){
  scheduled.forEach(x=>{try{x.stop(0)}catch(e){}});scheduled=[];
  tone(n.m,ac.currentTime+0.03,Math.max(0.6,Math.min(1.6,n.e-n.s)),0.2,'triangle');
 }
-function renderGo(){$('#goBtn').textContent=T.mode?'❚❚ Pause':practiceAt()>practiceRange().from+0.01?'▶ Start here':'▶ Start'}
+const partway=()=>practiceAt()>practiceRange().from+0.01;
+/* From partway there is always a bar of clicks first, whatever the start choice says. */
+const countHere=()=>countFirst()||partway();
+function renderGo(){
+ setHTML($('#goBtn'),T.mode?'❚❚ Pause':partway()?'▶ Start here<small>after 1 bar of clicks</small>':'▶ Start');
+ $('.gobar .startOn').hidden=!!T.mode||partway();
+}
 /* The slider under the notes. */
 function renderPlace(p){
  const el=$('#prPos'),r=practiceRange(),g=beatSec(),bar=Math.min(totalBars(),Math.floor(Math.max(0,p.t)/barSec()+1e-3)+1);
