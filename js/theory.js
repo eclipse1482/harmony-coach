@@ -164,10 +164,28 @@ function retimeTake(t,f){if(!t)return;t.segs.forEach(x=>{x.s=+(x.s*f).toFixed(4)
    picked, also where it leaves the singer's range: path.out then has its highest or lowest note, and S.flip moves it an octave over.
    When the lead sings in another octave, the whole line moves by octaves to where it fits the singer best. With a female lead and a
    lower voice, "a 3rd above" becomes a 6th below: same harmony note, comfortable octave. */
+/* A harmony note the singer changed is kept on the melody note it goes with, once for each part: {d: how far from the melody
+   before the line moves by octaves, c: the chord it was picked for}. So it moves along with a new key or tempo, and goes with
+   the melody note. When the chord or the melody note is different, the app's own note is back. */
+const chordSign=(c,m)=>c?c.tones.map(t=>mod(t.pc-m,12)).sort((a,b)=>a-b).join():'';
+function changedNote(sg,c,shift){const h=(sg.own||{})[S.part];return h&&h.c===chordSign(c,sg.m)?sg.m+h.d+shift:null}
+/* p is the note to sing, or null for the app's own. */
+function changeNote(sg,p,shift){
+ const own={...sg.own};delete own[S.part];
+ if(p!=null)own[S.part]={d:p-shift-sg.m,c:chordSign(chordAt((sg.s+sg.e)/2),sg.m)};
+ if(Object.keys(own).length)sg.own=own;else delete sg.own;
+}
+/* Up to four notes of the chord to pick from, close to the app's own note and not the melody. */
+function noteChoices(n){
+ const c=chordAt((n.s+n.e)/2),home=n.was??n.m,scale=scalePcs(),list=[];
+ for(let p=home-9;p<=home+9;p++)if(p===home||(c?roleIn(c,p):scale.includes(mod(p,12)))&&!sameNote(p,n.mel)&&p>=S.set.myLow&&p<=S.set.myHigh)list.push(p);
+ return list.sort((a,b)=>Math.abs(a-home)-Math.abs(b-home)).slice(0,4).sort((a,b)=>a-b);
+}
 function suggestLine(segs){
  if(!segs||!segs.length)return [];
  const L=S.set.myLow,H=S.set.myHigh,own=!S.leadUp&&fitShift(segs,L,H)===0;
  const path=own?harmonyAt(segs,S.flip?(S.part==='above'?-12:12):0,true):[0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
+ path.forEach((n,i)=>{const c=chordAt((n.s+n.e)/2),p=changedNote(segs[i],c,path.shift);if(p!=null&&p!==n.m){n.was=n.m;n.m=p;n.role=c?roleIn(c,p):null}});
  const hi=Math.max(...path.map(n=>n.m)),lo=Math.min(...path.map(n=>n.m));
  path.own=own;path.out=hi-H>L-lo?(hi>H?hi:null):lo<L?lo:null;
  return path;

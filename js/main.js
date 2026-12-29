@@ -87,7 +87,7 @@ function editNote(d){
  S.melody.edited=true;
  recompute();save();
 }
-function renderNoteBar(){const el=$('#noteBar');el.hidden=!sel||!onMelody()||!!T.mode;$('#coach').classList.toggle('fixing',!el.hidden);if(sel)$('#noteName').textContent=noteName(sel.m)}
+function renderNoteBar(){const el=$('#noteBar');el.hidden=!sel||!onMelody()||!!T.mode;renderHarmBar();$('#coach').classList.toggle('fixing',!el.hidden||!$('#harmBar').hidden);if(sel)$('#noteName').textContent=noteName(sel.m)}
 function setMyRange(lo,hi){S.set.myLow=Math.max(28,lo);S.set.myHigh=Math.min(96,hi);recompute();maybeFit();save()}
 
 /* ---------- wiring ---------- */

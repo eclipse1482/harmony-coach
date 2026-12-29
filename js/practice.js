@@ -36,6 +36,29 @@ function goPress(at){
 }
 /* The melody note that Up, Down and Delete work on. */
 function pickMelody(n){if(sel!==n){sel=n;renderNoteBar()}}
+/* Changing one note of the harmony. Tapping it shows a few notes of the chord, half steps, and the way back. */
+function pickedHarmony(){const k=prac.pick;return screenName()==='practice'&&!onMelody()&&!T.mode&&k&&!k.mel&&sugg.includes(k.n)?k.n:null}
+function renderHarmBar(){
+ const n=pickedHarmony(),el=$('#harmBar');el.hidden=!n;if(!n)return;
+ setHTML($('#harmPicks'),noteChoices(n).map(p=>`<button class="btn sm${p===n.m?' on':''}" data-note="${p}" aria-pressed="${p===n.m}">${noteName(p)}</button>`).join(''));
+ const back=$('#harmBack');back.hidden=n.was==null;if(n.was!=null){back.textContent='↺';back.setAttribute('aria-label',`Back to ${letterName(n.was)}, the app's note`);back.title=back.getAttribute('aria-label')}
+}
+/* The melody notes that carry the changes. Notes moved here from another key are made again from their recording, so that one changes as well. */
+function harmonyHomes(){
+ const m=S.melody,from=m&&m.moved!=null&&!m.edited&&sourceFor(S,'melody',S.key);
+ return [m,from&&from.take].filter(Boolean).map(t=>t.segs);
+}
+function setHarmony(p){
+ const n=pickedHarmony();if(!n)return;
+ const i=sugg.indexOf(n),home=n.was??n.m;p=p==null||p===home?null:Math.max(28,Math.min(96,p));
+ const [here,...rest]=harmonyHomes();changeNote(here[i],p,sugg.shift);
+ for(const segs of rest)if(segs[i]){if(here[i].own)segs[i].own=copyTake(here[i].own);else delete segs[i].own}
+ passes=[];recompute();prac.pick={n:sugg[i],mel:false};renderPractice();save();hearOne(sugg[i]);
+}
+function undoHarmony(){
+ for(const segs of harmonyHomes())for(const sg of segs)changeNote(sg,null,0);
+ prac.pick=null;passes=[];recompute();save();toast("Your line is the app's own again.",'ok');
+}
 /* The slider under the notes. */
 function renderPlace(p){
  const el=$('#prPos'),r=practiceRange(),g=beatSec(),bar=Math.min(totalBars(),Math.floor(Math.max(0,p.t)/barSec()+1e-3)+1);
@@ -85,9 +108,13 @@ function wirePractice(){
   if(T.mode){stop();return}
   const b=el.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,off=h=>Math.abs(h.y-y);
   const h=(lane.hit||[]).filter(h=>x>=h.a-8&&x<=h.a+h.w+8&&off(h)<=24).sort((a,b)=>off(a)-off(b))[0];
-  if(h){prac.pick={n:h.n,mel:h.mel};if(onMelody())pickMelody(h.n);renderCoach();hearOne(h.n)}
+  if(h){prac.pick={n:h.n,mel:h.mel};prac.tapped=performance.now();if(onMelody())pickMelody(h.n);renderCoach();renderNoteBar();hearOne(h.n)}
  });
  el.addEventListener('pointercancel',()=>{if(drag&&drag.t!=null)movePractice(practiceAt());drag=null});
+ // The buttons can appear right under the finger that tapped the note, and that same tap must not press one.
+ $$('.coach .notebar').forEach(b=>b.addEventListener('click',e=>{if(performance.now()-prac.tapped<300)e.stopPropagation()},true));
+ $('#harmBar').addEventListener('click',e=>{const b=e.target.closest('button'),n=pickedHarmony();if(b&&n)setHarmony(b.id==='harmBack'?null:b.dataset.note?+b.dataset.note:n.m+ +b.dataset.harm)});
+ $('#harmAll button').onclick=undoHarmony;
  $('#prPos').oninput=e=>{const v=+e.target.value;if(T.mode)stop();movePractice(v*beatSec())};
  $('#prHome').onclick=()=>{if(T.mode)stop();movePractice(0)};
  $('#hearNote').onclick=()=>{if(T.mode)return;const p=coachNow(),k=pickedNote(p,laneFit(p)),n=k?k.n:p.next;if(n)hearOne(n)};

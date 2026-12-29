@@ -117,3 +117,17 @@ test('the last chord rings on for one bar, so a held note still has a harmony',(
  setup({prog:'C | G'});assert.equal(chordAt(7.9).name,'G');assert.equal(chordAt(9).name,'G');assert.equal(chordAt(12.1),null);assert.equal(chordAt(-1),null);
  const h=suggestLine([{s:4,e:8,m:59},{s:8.2,e:11,m:59}]);assert.ok(h.every(n=>roleIn(S.chords[1],n.m)));
 });
+test('a changed harmony note stays through a new key, tempo, range and part, and goes when its chord or melody note changes',()=>{
+ setup({part:'below'});const mel=line([67,71,72,69]),was=suggestLine(mel).map(n=>n.m);
+ const n=suggestLine(mel)[1],pick=noteChoices(n).find(p=>p!==n.m);assert.ok(roleIn(chordAt(n.s+1),pick)&&!sameNote(pick,71));
+ changeNote(mel[1],pick,0);
+ const got=()=>suggestLine(mel).map(n=>n.m),want=was.map((m,i)=>i===1?pick:m);
+ assert.deepEqual(got(),want);assert.equal(suggestLine(mel)[1].was,was[1]);assert.ok(noteChoices(suggestLine(mel)[1]).includes(was[1]));
+ S.part='above';assert.equal(suggestLine(mel)[1].was,undefined);S.part='below';
+ const up=JSON.parse(JSON.stringify(mel)).map(x=>({...x,m:x.m+2}));S.key=2;S.chords=parseProg('D | A | Bm | G').chords;S.set.myHigh=80;
+ assert.equal(suggestLine(up)[1].m,pick+2);S.key=0;S.chords=parseProg('C | G | Am | F').chords;
+ S.set.myHigh=55;const low=suggestLine(mel);assert.ok(low.shift<0);assert.equal(low[1].m,pick+low.shift);S.set.myHigh=80;
+ S.chords=parseProg('C | Em | Am | F').chords;assert.equal(suggestLine(mel)[1].was,undefined);
+ S.chords=parseProg('C | G | Am | F').chords;mel[1].m=74;assert.equal(suggestLine(mel)[1].was,undefined);mel[1].m=71;
+ changeNote(mel[1],null,0);assert.deepEqual(got(),was);assert.equal(mel[1].own,undefined);
+});

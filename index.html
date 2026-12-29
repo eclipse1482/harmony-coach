@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=29">
-<link rel="stylesheet" href="css/app.css?v=29">
+<link rel="stylesheet" href="css/styles.css?v=30">
+<link rel="stylesheet" href="css/app.css?v=30">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -40,6 +40,7 @@
    <div id="laneHere"><canvas id="lane" role="img" aria-label="The notes moving towards the now line. Drag to move through the song."></canvas></div>
    <div class="say" id="coSay"></div>
    <div class="notebar" id="noteBar" hidden><b id="noteName"></b><button class="btn sm" data-act="noteUp">▲ Up</button><button class="btn sm" data-act="noteDown">▼ Down</button><button class="btn sm danger" data-act="noteDel" aria-label="Delete note">Delete</button></div>
+   <div class="notebar" id="harmBar" role="group" aria-label="Change this harmony note" hidden><span id="harmPicks"></span><button class="btn sm" data-harm="1" aria-label="Up a half step">▲</button><button class="btn sm" data-harm="-1" aria-label="Down a half step">▼</button><button class="btn sm" id="harmBack"></button></div>
    <div class="pos"><button class="btn icon" id="prHome" aria-label="Back to the beginning" title="Back to the beginning">⏮</button><input type="range" id="prPos" step="1" aria-label="Place in the song"><span class="tiny" id="prBar"></span></div>
   </div>
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
@@ -54,6 +55,7 @@
   <div class="fld" id="leadFld"><span>The lead singer sings</span><div class="seg" id="leadUp"><button data-v="0">In my octave</button><button data-v="1">An octave higher</button></div><div class="tiny muted" style="margin-top:6px">Pick "An octave higher" for a female lead you follow an octave down. The melody then plays as a guide tone where that singer would sing it.</div></div>
   <p class="fld"><span id="rangeText"></span> <button class="btn sm" id="rangeBtn">Change</button></p>
   <details><summary>See every note</summary><div id="suggList"></div></details>
+  <p class="fld" id="harmAll" hidden><span></span> <button class="btn sm">Undo all changes</button></p>
   </details>
   <details class="card" id="optBox"><summary><span class="honly">Practice settings</span><span class="monly">Melody settings</span> <span class="tiny muted" id="optSum"></span></summary>
    <div class="honly"><div class="fld"><span>How much help</span><div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 No guide</button></div></div>
@@ -294,35 +296,35 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=29"></script>
-<script src="js/theory.js?v=29"></script>
-<script src="js/song-analysis.js?v=29"></script>
-<script src="js/state.js?v=29"></script>
-<script src="js/storage.js?v=29"></script>
-<script src="js/keys.js?v=29"></script>
-<script src="js/sound.js?v=29"></script>
-<script src="js/voice.js?v=29"></script>
-<script src="js/audio.js?v=29"></script>
-<script src="js/analysis.js?v=29"></script>
-<script src="js/timeline.js?v=29"></script>
-<script src="js/readout.js?v=29"></script>
-<script src="js/panels.js?v=29"></script>
-<script src="js/training.js?v=29"></script>
-<script src="js/song-import.js?v=29"></script>
-<script src="js/main.js?v=29"></script>
-<script src="js/learn.js?v=29"></script>
-<script src="js/lane.js?v=29"></script>
-<script src="js/chart-text.js?v=29"></script>
-<script src="js/charts.js?v=29"></script>
-<script src="js/words.js?v=29"></script>
-<script src="js/lengths.js?v=29"></script>
-<script src="js/bars.js?v=29"></script>
-<script src="js/practice.js?v=29"></script>
-<script src="js/recordings.js?v=29"></script>
-<script src="js/range.js?v=29"></script>
-<script src="js/sing.js?v=29"></script>
-<script src="js/screen.js?v=29"></script>
-<script src="js/share.js?v=29"></script>
-<script src="js/app.js?v=29"></script>
+<script src="js/meter.js?v=30"></script>
+<script src="js/theory.js?v=30"></script>
+<script src="js/song-analysis.js?v=30"></script>
+<script src="js/state.js?v=30"></script>
+<script src="js/storage.js?v=30"></script>
+<script src="js/keys.js?v=30"></script>
+<script src="js/sound.js?v=30"></script>
+<script src="js/voice.js?v=30"></script>
+<script src="js/audio.js?v=30"></script>
+<script src="js/analysis.js?v=30"></script>
+<script src="js/timeline.js?v=30"></script>
+<script src="js/readout.js?v=30"></script>
+<script src="js/panels.js?v=30"></script>
+<script src="js/training.js?v=30"></script>
+<script src="js/song-import.js?v=30"></script>
+<script src="js/main.js?v=30"></script>
+<script src="js/learn.js?v=30"></script>
+<script src="js/lane.js?v=30"></script>
+<script src="js/chart-text.js?v=30"></script>
+<script src="js/charts.js?v=30"></script>
+<script src="js/words.js?v=30"></script>
+<script src="js/lengths.js?v=30"></script>
+<script src="js/bars.js?v=30"></script>
+<script src="js/practice.js?v=30"></script>
+<script src="js/recordings.js?v=30"></script>
+<script src="js/range.js?v=30"></script>
+<script src="js/sing.js?v=30"></script>
+<script src="js/screen.js?v=30"></script>
+<script src="js/share.js?v=30"></script>
+<script src="js/app.js?v=30"></script>
 </body>
 </html>
