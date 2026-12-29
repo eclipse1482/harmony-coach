@@ -61,7 +61,7 @@ function renderFit(){
  const above=S.part==='above',name=m=>SHARP[mod(m,12)]+(Math.floor(m/12)-1),out=sugg.out,can=sugg.own;
  const flip=can&&(S.flip||(out!=null&&(above?out>S.set.myHigh:out<S.set.myLow)));
  const text=out!=null?`This line goes ${out>S.set.myHigh?`up to ${name(out)}, above your top note ${name(S.set.myHigh)}`:`down to ${name(out)}, below your lowest note ${name(S.set.myLow)}`}.`:'';
- $$('.fitNote').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Check my range</button>':''}`)});
+ $$('.fitNote:not(#bleedNote)').forEach(el=>{el.hidden=!text&&!flip;setHTML(el,`<p>${text}${S.flip&&can?` It is moved an octave ${above?'lower, so it sounds below':'higher, so it sounds above'} the melody.`:''}</p>${flip?`<button class="btn sm" data-fit="flip">${S.flip?`Put it back ${S.part} the melody`:`Move it an octave ${above?'lower':'higher'}`}</button>`:''}${text?'<button class="btn sm" data-fit="range">Check my range</button>':''}`)});
 }
 
 /* Start at the press, or after one bar of clicks. */

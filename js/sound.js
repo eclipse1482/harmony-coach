@@ -41,8 +41,8 @@ function sayMic(){
  const i=micInfo();if(!i)return {text:'',warn:false};
  const bt=CALL_MIC.test(i.name),low=i.rate&&i.rate<=16000,name=!i.name||/^default$/i.test(i.name)?'your device\'s default':i.name;
  if(bt||low)return {warn:true,text:`${bt?i.name:'This microphone'} has phone call quality. Pick another microphone in Settings.`};
- if(i.ec)return {warn:true,text:'Speaker mode is on. It can make held notes fade. With earbuds, turn it off in Settings.'};
- return {warn:false,text:`Microphone: ${name}`};
+ if(bleed.heard()&&!S.set.speaker)return {warn:true,text:"The microphone hears the app's own sound. Use earbuds, or turn on Speaker mode in Settings."};
+ return {warn:false,text:`Microphone: ${name}${i.ec?' · Speaker mode is on':''}`};
 }
 function checkSound(take,buf){
  const gaps=countGaps(buf.getChannelData(0),buf.sampleRate);take.gaps=gaps;
@@ -53,6 +53,13 @@ function checkSound(take,buf){
 function closeMic(){
  if(!stream)return;
  stream.getTracks().forEach(t=>t.stop());if(srcNode)srcNode.disconnect();
- stream=srcNode=analyser=null;live.m=live.raw=null;hist.length=0;
+ stream=srcNode=analyser=null;live.m=live.raw=null;hist.length=0;bleed.clear();
  $('#micBtn').textContent='Enable mic';$('#micBtn').classList.add('primary');
+}
+/* Offered on Practice once the microphone was found to hear the app through the phone's speaker. */
+function renderBleed(){$('#bleedNote').hidden=!!T.mode||!bleed.heard()||S.set.speaker||!!S.set.noSpeaker}
+function wireSound(){
+ $('#bleedOn').onclick=()=>{S.set.speaker=true;syncSettings();save();renderBleed();if(stream)ensureMic(true);toast('Speaker mode is on. Turn it off in Settings when you use earbuds.','ok')};
+ $('#bleedNo').onclick=()=>{S.set.noSpeaker=true;save();renderBleed()};
+ if(navigator.mediaDevices)navigator.mediaDevices.addEventListener('devicechange',()=>bleed.clear()); // earbuds went in or out
 }

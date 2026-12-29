@@ -8,7 +8,11 @@ function tick(){
   analyser.getFloatTimeDomainData(tbuf);const r=detect(tbuf,ac.sampleRate);live.db=r.db;
   let m=null;if(r.hz>60&&r.hz<1100)m=69+12*Math.log2(r.hz/440);
   hist.push(m);if(hist.length>3)hist.shift();const v=hist.filter(x=>x!=null);
-  live.raw=(m!=null&&v.length>=2)?median(v):null;live.m=voice.push(now,live.raw);
+  live.raw=(m!=null&&v.length>=2)?median(v):null;
+  const lag=0.35; // a sound still rings a moment after it ends, longer through a speaker
+  // A click through a speaker can spoil the pitch for a moment, so a sudden change during one is not shown.
+  const clicked=live.m!=null&&live.raw!=null&&Math.abs(live.raw-live.m)>0.7&&clicks.some(t=>now>=t&&now<t+0.2);
+  live.m=voice.push(now,clicked?null:bleed.push(now,live.raw,r.db,sounding.filter(n=>n.s<=now&&now<=n.e+lag).map(n=>n.m)));
  }
  if(T.mode){
   playhead=Math.max(T.from,songPos(now));

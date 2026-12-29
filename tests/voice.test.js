@@ -16,3 +16,13 @@ test('going flat is shown, and so is silence',()=>{
  assert.ok(when(o,x=>x.t>=2&&x.m==null)-2<0.25);
 });
 test('hints wait for a second look',()=>{const s=settle();assert.deepEqual(['a','a','b','a','b','b'].map(s),['a','a','a','a','a','b'])});
+const nap=(f,from,to,at)=>{const out=[];for(let i=Math.round(from*60);i<to*60;i++)out.push(f.push(i/60,...at(i/60),[45,57]));return out};
+test('the app heard through its own speaker is left out, a voice on the same note is not',()=>{
+ const f=bleedFilter(),voice=t=>[57+0.15*Math.sin(t*34),-28],app=()=>[57.02,-42];
+ nap(f,0,1,voice);assert.ok(nap(f,1,4,app).slice(30).every(x=>x==null));assert.ok(nap(f,4,6,voice).every(x=>x!=null));
+ assert.ok(nap(f,6,7,app).every(x=>x==null));assert.ok(f.heard());
+});
+test('with earbuds a voice is never held back, not even a very steady one',()=>{
+ const f=bleedFilter();assert.ok(nap(f,0,10,t=>[57+0.02*Math.sin(t*34),-30-(t%3>1.5?5:0)]).every(x=>x!=null));
+ assert.ok(nap(f,10,20,t=>[57+0.12*Math.sin(t*34),-30-(t%3>1.5?12:0)]).every(x=>x!=null));
+});

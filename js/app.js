@@ -176,7 +176,7 @@ function renderPractice(){
  $('#fullReview').hidden=!isOwn(S.harmony)&&!isOwn(S.harmony2);
  const as=S.set.names,home=pcName(S.key);seg('noteNames',as);$('#namesHint').hidden=as==='abc';
  $('#namesHint').textContent=as==='num'?`1 is ${home}, the home note of this song. Numbers count up the scale. The 3rd and 5th of a chord are counted from the chord instead.`:`Do is ${home}, the home note of this song.`;
- renderKeys();renderWords();renderQuickReview();renderCoach();
+ renderBleed();renderKeys();renderWords();renderQuickReview();renderCoach();
 }
 /* The key you sing in, and which keys already have recordings. */
 function renderKeys(){
@@ -281,6 +281,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireLengths();wirePractice();wireRange();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wirePractice();wireRange();wireSound();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);

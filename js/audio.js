@@ -5,7 +5,7 @@ const bus={}; // one volume each for the chords, click, harmony line and melody,
 const T={mode:null,t0:0,from:0,to:0,rate:1};
 const songPos=now=>T.from+(now-T.t0)*T.rate; // audio clock -> seconds into the song
 let playhead=0,rec=null;
-const live={m:null,raw:null,db:-100};const hist=[],voice=voiceTracker(); // raw is measured and saved, m is what is shown
+const live={m:null,raw:null,db:-100};const hist=[],voice=voiceTracker(),bleed=bleedFilter(); // raw is measured and saved, m is what is shown
 async function ensureAudio(){
  if(!ac){
   ac=new (window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});
@@ -33,7 +33,7 @@ async function ensureMic(force){
   try{stream=await get(true)}catch(e){if(S.set.deviceId&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){S.set.deviceId='';stream=await get(false)}else throw e}
   if(srcNode)srcNode.disconnect();
   srcNode=ac.createMediaStreamSource(stream);analyser=ac.createAnalyser();analyser.fftSize=2048;srcNode.connect(analyser);tbuf=new Float32Array(analyser.fftSize);
-  $('#micBtn').textContent='Mic on';$('#micBtn').classList.remove('primary');
+  bleed.clear();$('#micBtn').textContent='Mic on';$('#micBtn').classList.remove('primary');
   return true;
  }catch(e){toast('Microphone unavailable: '+(e.message||e.name)+'. Allow microphone access in your browser.','warn');return false}
 }
@@ -54,16 +54,17 @@ function detect(b,sr){
  return {db,hz:fs/(tau+(Math.abs(sh)<1?sh:0))};
 }
 function track(n){scheduled.push(n);return n}
+let clicks=[],sounding=[]; // the notes the app plays: {m,s,e} on the audio clock
 function tone(midi,t,dur,vol,type,dest){
  if(dur<=0.02)return;
  const o=ac.createOscillator(),g=ac.createGain();o.type=type||'triangle';o.frequency.value=440*Math.pow(2,(midi-69)/12);
  g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.03);g.gain.setValueAtTime(vol,Math.max(t+0.04,t+dur-0.07));g.gain.linearRampToValueAtTime(0.0001,t+dur);
- o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+0.05);track(o);
+ o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+dur+0.05);track(o);sounding.push({m:midi,s:t,e:t+dur});
 }
 function click(t,accent,vol,dest){
  const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=accent?1700:1150;
  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(vol*(accent?1.3:1),t+0.002);g.gain.exponentialRampToValueAtTime(0.0001,t+0.06);
- o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+0.08);track(o);
+ o.connect(g);g.connect(dest||master);o.start(t);o.stop(t+0.08);track(o);clicks.push(t);
 }
 /* The first count of a bar is highest, and in 6/8 the counts between the big beats are soft. */
 const countClick=(t,b,vol,dest)=>click(t,b%S.bpb===0,b%beatGroup()?vol*0.35:vol,dest);
@@ -130,7 +131,7 @@ async function startTransport(mode,o={}){
  uiTransport();
 }
 function stop(restarting){
- scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[];
+ scheduled.forEach(n=>{try{n.stop(0)}catch(e){}});scheduled=[];sounding=[];clicks=[];
  const was=T.mode;T.mode=null;$('#countdown').classList.remove('on');
  if(was==='rec'&&rec){closeSing(true);finishRec()}
  if(was==='train')rec=null;
