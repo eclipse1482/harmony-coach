@@ -93,7 +93,8 @@ input[type=range]{width:100%;accent-color:var(--acc)}
 .seg button{flex:1;border:0;background:transparent;border-radius:7px;padding:7px 6px;font-weight:700;color:var(--mu);cursor:pointer;font-size:13px}
 .seg button.on{background:var(--s3);color:var(--tx)}
 .stepper{display:flex;gap:5px}.stepper button{width:40px;border:1px solid var(--bd);background:var(--s3);border-radius:9px;cursor:pointer;font-size:18px}
-.stepper input{text-align:center}
+.stepper input{text-align:center;padding-left:1px;padding-right:1px;-moz-appearance:textfield;appearance:textfield}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 .palette{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .pal{border:1px solid var(--bd);background:var(--s2);border-radius:10px;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px}
 .pal b{font-size:14px}.pal small{color:var(--mu);font-weight:700;font-size:11px}
