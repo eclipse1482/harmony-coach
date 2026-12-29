@@ -99,12 +99,12 @@
  </div>
  <div class="chshow">
   <div class="viewhead"><h1 id="chTitle"></h1><div class="chbtns"><button class="btn sm" id="chBack">All charts</button><button class="btn sm" id="chEditBtn">Edit</button><button class="btn sm primary" id="chPractice">Sing it</button></div></div>
-  <div class="chbar"><div class="chkey" role="group" aria-label="Key"><span class="lbl">Key</span><button class="btn icon" id="chDown" aria-label="Down a half step">−</button><select id="chTo" aria-label="Key"></select><button class="btn icon" id="chUp" aria-label="Up a half step">+</button></div><button class="btn sm" id="chWas" hidden></button><div class="chbtns chsize"><button class="btn sm" id="chBars"></button><button class="btn sm" id="chSmaller" aria-label="Smaller text">A−</button><button class="btn sm" id="chBigger" aria-label="Bigger text">A+</button></div></div>
+  <div class="chbar"><div class="chkey" role="group" aria-label="Key"><span class="lbl">Key</span><button class="btn icon" id="chDown" aria-label="Down a half step">−</button><select id="chTo" aria-label="Key"></select><button class="btn icon" id="chUp" aria-label="Up a half step">+</button></div><button class="btn sm" id="chWas" hidden></button><div class="chbtns chsize"><div class="undo" role="group" aria-label="Undo and redo"><button class="btn icon" data-undo="back" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn icon" data-undo="fwd" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button></div><button class="btn sm" id="chBars"></button><button class="btn sm" id="chSmaller" aria-label="Smaller text">A−</button><button class="btn sm" id="chBigger" aria-label="Bigger text">A+</button></div></div>
   <div class="barstrip" id="chBarsInfo" hidden></div>
   <div class="chart" id="chBody"></div>
  </div>
  <div class="chedit">
-  <div class="viewhead"><h1 id="chEdTitle"></h1><button class="btn sm" id="chCancel">Cancel</button></div>
+  <div class="viewhead chedhead"><h1 id="chEdTitle"></h1><div class="undo" role="group" aria-label="Undo and redo"><button class="btn icon" data-undo="back" aria-label="Undo" title="Undo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h10a5 5 0 0 1 0 10h-3"/></svg></button><button class="btn icon" data-undo="fwd" aria-label="Redo" title="Redo" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10H10a5 5 0 0 0 0 10h3"/></svg></button></div><button class="btn sm" id="chCancel">Cancel</button></div>
   <label class="btn wide filebtn">Choose a PDF or text file<input type="file" id="chFile" accept=".pdf,application/pdf,.txt,.cho,.crd,.chopro,.chordpro,.pro,text/plain" class="vh"></label>
   <div id="chStatus" class="tiny muted" role="status"></div>
   <label class="fld"><span>Or paste or type the chart</span><textarea id="chText" rows="12" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" placeholder="Verse 1&#10;G            C&#10;Words go under the chords"></textarea></label>
@@ -319,6 +319,7 @@
 <script src="js/words.js?v=32"></script>
 <script src="js/lengths.js?v=32"></script>
 <script src="js/bars.js?v=32"></script>
+<script src="js/undo.js?v=32"></script>
 <script src="js/practice.js?v=32"></script>
 <script src="js/recordings.js?v=32"></script>
 <script src="js/range.js?v=32"></script>
