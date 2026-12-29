@@ -16,7 +16,7 @@ async function ensureAudio(){
  if(ac.state!=='running'){try{await ac.resume()}catch(e){}}
 }
 /* What plays while you sing. The harmony line is only left out while practicing, never when you ask to hear it. */
-const hears=k=>k==='pad'?S.pad:k==='click'?S.click:k==='lead'?S.guide!=='off':S.line||T.mode==='play';
+const hears=k=>k==='pad'?S.pad:k==='click'?S.click:k==='lead'?S.guide!=='off'||T.mode==='play'&&onMelody():S.line||T.mode==='play';
 function setBuses(){if(ac)for(const k in bus)bus[k].gain.setTargetAtTime(hears(k)?1:0,ac.currentTime,0.01)}
 function toggleHear(k){
  if(k==='lead')S.guide=S.guide==='off'?'voice':'off';else S[k]=!S[k];
@@ -182,7 +182,7 @@ async function guitarTake(r,buf,bytes){
   const segs=segment(samples).filter(n=>n.e-n.s>=0.12);
   if(!segs.length){toast("I didn't hear any singing over the guitar. Move closer to the mic and try again.",'warn');return}
   checkSound(keepTake(r,samples,segs),buf);setBuffer(r.which,buf,bytes);uiTransport();
-  toast(`Found ${segs.length} notes. Where you only played guitar, there may be extra notes${r.which==='melody'?'. Tap one on the timeline to delete it':''}.`,'ok');
+  toast(`Found ${segs.length} notes. Where you only played guitar, there may be extra notes${r.which==='melody'?'. Tap one on Melody to delete it':''}.`,'ok');
  }finally{songBusy=false;working(null)}
 }
 /* Which part of the song a take is of, to know what fits together. */

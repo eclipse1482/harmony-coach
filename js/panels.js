@@ -32,8 +32,7 @@ function renderMelSummary(){
  const chip=(n,c,held)=>{const r=c?roleIn(c,n.m):null;used.add(r||'');if(r&&!held)fit++;return `<span class="nchip" ${r?`style="border-color:${roleCol(r)};color:${roleCol(r)}"`:''}>${noteName(n.m)}${held?' held':''}</span>`};
  const list=rows.map(w=>`<div class="barrow"><span class="bn">${w.first?`Bar ${w.bar}`:''}</span><span class="cn">${w.c?esc(w.c.name):''}</span><span>${w.notes.map(n=>chip(n,w.c)).join('')||(w.held?chip(w.held,w.c,true):'<span class="tiny muted">no note</span>')}</span></div>`).join('');
  const key=Object.keys(ROLE_SAY).sort((a,b)=>'R35724'.indexOf(a)-'R35724'.indexOf(b)).filter(r=>used.has(r)).map(r=>`<span><i style="background:${roleCol(r)}"></i>${ROLE_SAY[r]}</span>`).join('')+(used.has('')?'<span><i></i>not in the chord, which is fine for a passing note</span>':'');
- el.innerHTML=`<h3>Your melody, bar by bar</h3><p class="muted">These are the notes the app heard you sing, next to the chord playing at that moment. ${fit} of ${count} are notes of that chord. The colors show which one:</p><p class="notekey tiny">${key}</p>${list}`+
- `<button class="btn primary wide" style="margin-top:12px" data-go="harmony">Next: sing a harmony →</button>`;
+ el.innerHTML=`<p class="muted">These are the notes the app heard you sing, next to the chord playing at that moment. ${fit} of ${count} are notes of that chord. The colors show which one:</p><p class="notekey tiny">${key}</p>${list}`;
 }
 function renderSugg(){
  const el=$('#suggList');seg('part',S.part);seg('guide',S.guide);seg('leadUp',S.leadUp?1:0);$('#myLow').value=S.set.myLow;$('#myHigh').value=S.set.myHigh;renderFit();

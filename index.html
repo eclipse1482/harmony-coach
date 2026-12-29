@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=28">
-<link rel="stylesheet" href="css/app.css?v=28">
+<link rel="stylesheet" href="css/styles.css?v=29">
+<link rel="stylesheet" href="css/app.css?v=29">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -26,7 +26,8 @@
  <div class="viewhead"><div class="songhead"><h1 class="vh" id="prTitle"></h1><select class="songPick" aria-label="Song"></select><div class="tiny muted" id="prMeta"></div></div><button class="btn sm" data-nav="recordings">Recordings</button></div>
  <div id="prEmpty" class="emptybox" hidden><span id="prEmptyText"></span><br><button class="btn primary" id="prFix"></button></div>
  <div id="prBody">
-  <div class="fitNote" hidden></div>
+  <div class="fitNote honly" hidden></div>
+  <div id="findTop"></div>
   <div class="fitNote" id="bleedNote" hidden><p>The microphone hears the app's own sound, so your voice can look jumpy. Earbuds are best. Without them, use Speaker mode.</p><button class="btn sm" id="bleedOn">Turn on Speaker mode</button><button class="btn sm" id="bleedNo">No thanks</button></div>
   <div class="coach" id="coach" data-state="idle">
    <div id="wordsHere"><div id="words" hidden><div class="chart" id="wordsBox" tabindex="0" aria-label="Words and chords"></div><p class="tiny muted" id="wordsHint" hidden>These words can't follow along, because the chart's chords are different from this song's chords. In the song's Setup, press Use the chart's chords.</p></div></div>
@@ -36,35 +37,40 @@
     <div class="tile"><span class="lbl">You</span><div class="note you" id="coYou">—</div></div>
    </div>
    <div class="next" id="coNext">&nbsp;</div>
-   <div id="laneHere"><canvas id="lane" role="img" aria-label="Your notes moving towards the now line. Drag to move through the song."></canvas></div>
+   <div id="laneHere"><canvas id="lane" role="img" aria-label="The notes moving towards the now line. Drag to move through the song."></canvas></div>
    <div class="say" id="coSay"></div>
+   <div class="notebar" id="noteBar" hidden><b id="noteName"></b><button class="btn sm" data-act="noteUp">▲ Up</button><button class="btn sm" data-act="noteDown">▼ Down</button><button class="btn sm danger" data-act="noteDel" aria-label="Delete note">Delete</button></div>
    <div class="pos"><button class="btn icon" id="prHome" aria-label="Back to the beginning" title="Back to the beginning">⏮</button><input type="range" id="prPos" step="1" aria-label="Place in the song"><span class="tiny" id="prBar"></span></div>
   </div>
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
   <div class="gobar"><button type="button" class="btn micmini"><i></i><span></span></button><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button type="button" class="btn recmini" id="takeBtn" aria-label="Record yourself singing the whole song"><i aria-hidden="true">●</i>Record</button><button class="btn primary" id="goBtn">▶ Start</button></div>
-  <div id="trResult" role="status"></div>
-  <div class="pair" id="hearLine"><button class="btn" data-act="hearSugg">▶ Hear my line</button></div>
-  <details class="card" id="partBox"><summary>My part <span class="tiny muted" id="partSum"></span></summary>
+  <div id="trResult" class="honly" role="status"></div>
+  <div class="pair honly" id="hearLine"><button class="btn" data-act="hearSugg">▶ Hear my line</button></div>
+  <div id="melNext" class="monly"><button class="btn wide" data-go="harmony">Next: sing a harmony →</button><p class="tiny muted" id="melKey"></p></div>
+  <details class="card monly" id="melBox"><summary>Bar by bar</summary><div id="melSummary"></div><div class="btnrow"><button class="btn sm danger" id="delMel">Delete melody</button></div></details>
+  <details class="card monly" id="findBox"><summary>Find the melody in a song file</summary><div><p class="muted" id="findText"></p><button class="btn wide" data-act="findMelody" id="findBtn">Find the melody</button><div class="tiny muted" id="findStatus" role="status"></div></div></details>
+  <details class="card honly" id="partBox"><summary>My part <span class="tiny muted" id="partSum"></span></summary>
   <div class="fld"><span>Harmony part</span><div class="seg" id="part"><button data-v="above">Above the melody</button><button data-v="below">Below the melody</button></div></div>
   <div class="fld" id="leadFld"><span>The lead singer sings</span><div class="seg" id="leadUp"><button data-v="0">In my octave</button><button data-v="1">An octave higher</button></div><div class="tiny muted" style="margin-top:6px">Pick "An octave higher" for a female lead you follow an octave down. The melody then plays as a guide tone where that singer would sing it.</div></div>
   <p class="fld"><span id="rangeText"></span> <button class="btn sm" id="rangeBtn">Change</button></p>
   <details><summary>See every note</summary><div id="suggList"></div></details>
   </details>
-  <details class="card" id="optBox"><summary>Practice settings <span class="tiny muted" id="optSum"></span></summary>
-   <div class="fld"><span>How much help</span><div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 No guide</button></div></div>
+  <details class="card" id="optBox"><summary><span class="honly">Practice settings</span><span class="monly">Melody settings</span> <span class="tiny muted" id="optSum"></span></summary>
+   <div class="honly"><div class="fld"><span>How much help</span><div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 No guide</button></div></div>
    <p class="tiny muted" id="trTip"></p>
    <label class="check"><input type="checkbox" id="trAuto"> Move me up a step after a pass of 80% or better</label>
    <div class="row2"><label class="fld"><span>From</span><select id="trFrom"></select></label><label class="fld"><span>To</span><select id="trTo"></select></label></div>
-   <div class="fld"><span>Speed</span><div class="seg" id="trainRate"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">Full</button></div></div>
-   <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog" data-hear="line">My line</button><button class="tog" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
-   <div class="fld"><span>Hear the melody as</span><div class="seg" id="guide"><button data-v="voice">Recording</button><button data-v="tone">Guide tone</button><button data-v="off">Off</button></div></div>
+   <div class="fld"><span>Speed</span><div class="seg" id="trainRate"><button data-v="0.6">60%</button><button data-v="0.8">80%</button><button data-v="1">Full</button></div></div></div>
+   <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog honly" data-hear="line">My line</button><button class="tog honly" data-hear="lead">Melody</button><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
+   <div class="fld"><span>Hear the melody as</span><div class="seg" id="guide"><button data-v="voice">Recording</button><button data-v="tone">Guide tone</button><button data-v="off" class="honly">Off</button></div></div>
+   <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2" aria-label="Mic sensitivity"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
    <div class="names"><span class="tiny muted" id="prKeyLbl">Key</span><div class="chkey" role="group" aria-labelledby="prKeyLbl"><button class="btn icon" id="prKeyDn" aria-label="Down a half step">−</button><select id="prKey" aria-label="Key"></select><button class="btn icon" id="prKeyUp" aria-label="Up a half step">+</button></div></div>
    <div class="chips" id="prRecs"></div><p class="tiny muted" id="prKeyHint"></p>
    <div class="names"><span class="tiny muted" id="namesLbl">Show notes as</span><div class="seg" id="noteNames" role="group" aria-labelledby="namesLbl"><button data-v="abc">C D E</button><button data-v="num">1 2 3</button><button data-v="sol">Do Re Mi</button></div></div>
    <p class="tiny muted" id="namesHint" hidden></p>
    <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(for recordings: your notes are worked out after you stop)</span></label>
    <p class="tiny muted" id="gtrLive" hidden>With a guitar, the live colors can be wrong. Record yourself for a review you can trust more.</p>
-   <button class="linkbtn" id="whatMean">What do 3rd, 5th and 6th mean?</button>
+   <button class="linkbtn honly" id="whatMean">What do 3rd, 5th and 6th mean?</button>
   </details>
   <button class="btn wide" id="detailsBtn" aria-expanded="false">Show details</button>
  </div>
@@ -162,7 +168,6 @@
 </section>
 
 <main class="layout" id="work">
-<div class="viewhead" id="workHead"><div class="songhead"><h1 class="vh">Melody</h1><select class="songPick" aria-label="Song"></select><div class="tiny muted" id="mlMeta"></div></div><button class="btn sm" data-nav="recordings">Recordings</button></div>
 <section class="stage">
  <div class="readout" aria-live="off">
   <div class="cell"><span class="lbl">You sing</span><div class="big" id="roNote">—</div><div class="tune"><i id="roNeedle"></i></div><span class="tiny muted" id="roCents">&nbsp;</span></div>
@@ -174,14 +179,12 @@
  </div>
 
  <div class="trlive" id="trLive" hidden></div>
- <div id="wordsRec"></div>
  <div class="canvas-wrap">
   <canvas id="roll" aria-label="Pitch timeline showing chords, chord tones, melody and harmony"></canvas>
   <div class="countdown" id="countdown"><div><span id="cdLabel">Get ready</span><div id="cdNum">1</div></div></div>
   <div id="empty" hidden></div>
  </div>
 
- <div class="notebar" id="noteBar" hidden><b id="noteName"></b><button class="btn sm" data-act="noteUp">▲ Up</button><button class="btn sm" data-act="noteDown">▼ Down</button><button class="btn sm danger" data-act="noteDel">Delete note</button></div>
  <div class="controls">
  <div class="transport">
   <button class="btn icon" id="tHome" title="Back to start (Home)">⏮</button>
@@ -247,29 +250,6 @@
    <button class="btn sm" id="sgMake">Make a chart from these chords</button></div>
   <button class="btn primary wide" data-go="melody">Next: the melody →</button>
  </section>
- <section class="step" data-panel="melody">
-  <h2>The melody</h2>
-  <div id="wordsAddRec"></div>
-  <div id="findBox"><p class="muted" id="findText"></p><button class="btn primary wide" data-act="findMelody" id="findBtn">Find the melody</button><div class="tiny muted" id="findStatus" role="status"></div></div>
-  <div id="srcSing">
-  <div class="micbar"></div>
-  <button class="btn rec wide" data-act="recMelody">● Record melody</button>
-  <details id="howBox"><summary>How recording works</summary>
-  <ol class="how">
-   <li>Press <b>Record melody</b>. A screen with your lyrics opens, and nothing starts yet.</li>
-   <li>Press the big <b>Start</b> button on beat 1 of your song. Above it you can choose to hear one bar of clicks first.</li>
-   <li>Sing the lead line clearly. It stops at the end of the chart, or when you press Stop.</li>
-  </ol>
-  </details>
-  <details><summary>Recording settings</summary>
-  <div class="fld"><span>Mic sensitivity</span><input type="range" class="gateCtl" min="0" max="100" step="2"><div class="tiny muted">Slide right to pick up quieter singing. Slide left if background noise shows up as notes.</div></div>
-  <label class="check"><input type="checkbox" class="gtrCtl"> I'm playing guitar too <span class="tiny muted">(your notes are worked out after you stop)</span></label>
-  <div class="fld hearrow"><span>Play while I sing</span><div class="toggles"><button class="tog" data-hear="pad">Chords</button><button class="tog" data-hear="click">Click</button></div></div>
-  </details>
-  </div>
-  <div id="melSummary"></div><p class="tiny muted" id="melKey"></p>
-  <div class="btnrow"><button class="btn sm danger" id="delMel">Delete melody</button></div>
- </section>
 </aside>
 </main>
 
@@ -314,35 +294,35 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=28"></script>
-<script src="js/theory.js?v=28"></script>
-<script src="js/song-analysis.js?v=28"></script>
-<script src="js/state.js?v=28"></script>
-<script src="js/storage.js?v=28"></script>
-<script src="js/keys.js?v=28"></script>
-<script src="js/sound.js?v=28"></script>
-<script src="js/voice.js?v=28"></script>
-<script src="js/audio.js?v=28"></script>
-<script src="js/analysis.js?v=28"></script>
-<script src="js/timeline.js?v=28"></script>
-<script src="js/readout.js?v=28"></script>
-<script src="js/panels.js?v=28"></script>
-<script src="js/training.js?v=28"></script>
-<script src="js/song-import.js?v=28"></script>
-<script src="js/main.js?v=28"></script>
-<script src="js/learn.js?v=28"></script>
-<script src="js/lane.js?v=28"></script>
-<script src="js/chart-text.js?v=28"></script>
-<script src="js/charts.js?v=28"></script>
-<script src="js/words.js?v=28"></script>
-<script src="js/lengths.js?v=28"></script>
-<script src="js/bars.js?v=28"></script>
-<script src="js/practice.js?v=28"></script>
-<script src="js/recordings.js?v=28"></script>
-<script src="js/range.js?v=28"></script>
-<script src="js/sing.js?v=28"></script>
-<script src="js/screen.js?v=28"></script>
-<script src="js/share.js?v=28"></script>
-<script src="js/app.js?v=28"></script>
+<script src="js/meter.js?v=29"></script>
+<script src="js/theory.js?v=29"></script>
+<script src="js/song-analysis.js?v=29"></script>
+<script src="js/state.js?v=29"></script>
+<script src="js/storage.js?v=29"></script>
+<script src="js/keys.js?v=29"></script>
+<script src="js/sound.js?v=29"></script>
+<script src="js/voice.js?v=29"></script>
+<script src="js/audio.js?v=29"></script>
+<script src="js/analysis.js?v=29"></script>
+<script src="js/timeline.js?v=29"></script>
+<script src="js/readout.js?v=29"></script>
+<script src="js/panels.js?v=29"></script>
+<script src="js/training.js?v=29"></script>
+<script src="js/song-import.js?v=29"></script>
+<script src="js/main.js?v=29"></script>
+<script src="js/learn.js?v=29"></script>
+<script src="js/lane.js?v=29"></script>
+<script src="js/chart-text.js?v=29"></script>
+<script src="js/charts.js?v=29"></script>
+<script src="js/words.js?v=29"></script>
+<script src="js/lengths.js?v=29"></script>
+<script src="js/bars.js?v=29"></script>
+<script src="js/practice.js?v=29"></script>
+<script src="js/recordings.js?v=29"></script>
+<script src="js/range.js?v=29"></script>
+<script src="js/sing.js?v=29"></script>
+<script src="js/screen.js?v=29"></script>
+<script src="js/share.js?v=29"></script>
+<script src="js/app.js?v=29"></script>
 </body>
 </html>

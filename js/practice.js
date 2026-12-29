@@ -1,14 +1,14 @@
 'use strict';
 /* Moving through the song on Practice: drag the notes, tap one to hear it, tap a line of words to go there, pause and go on. */
 const prac={beat:null,pick:null}; // beat: where Start begins, null for the beginning. pick: the note that was tapped
-function practiceRange(){const r=trainRange();return {from:(r.from-1)*barSec(),to:r.to===totalBars()?songEnd():r.to*barSec()}}
+function practiceRange(){if(onMelody())return {from:0,to:songEnd()};const r=trainRange();return {from:(r.from-1)*barSec(),to:r.to===totalBars()?songEnd():r.to*barSec()}}
 function practiceAt(){const r=practiceRange(),t=prac.beat==null?-1:prac.beat*60/S.bpm;return t>r.from&&t<r.to-0.01?t:r.from}
 const beatSec=()=>60/S.bpm*feltCounts();
 /* Goes to t, on a beat unless a drag is still going on. */
 function movePractice(t,free){
  const r=practiceRange(),g=beatSec(),last=Math.max(r.from,Math.min(r.to,songDur())-g);
  t=Math.max(r.from,Math.min(last,free?t:Math.round(t/g)*g));
- prac.beat=t/(60/S.bpm);prac.pick=null;playhead=practiceAt();renderGo();renderCoach();followWords();
+ prac.beat=t/(60/S.bpm);prac.pick=null;pickMelody(null);playhead=practiceAt();renderGo();renderCoach();followWords();
 }
 /* The tapped note, as long as it is still in the song. */
 function pickedNote(p,f){const k=prac.pick;return !p.run&&k&&(k.mel?f.mel:p.line).includes(k.n)?k:null}
@@ -21,9 +21,21 @@ const partway=()=>practiceAt()>practiceRange().from+0.01;
 /* From partway there is always a bar of clicks first, whatever the start choice says. */
 const countHere=()=>countFirst()||partway();
 function renderGo(){
+ const own=onMelody(),none=own&&!S.melody;
+ $('#goBtn').hidden=none;$('#takeBtn').classList.toggle('big',none);$('#takeBtn').hidden=!!T.mode;
+ setHTML($('#takeBtn'),`<i aria-hidden="true">●</i>Record`);
+ $('.gobar .startOn').hidden=!!T.mode||!own&&partway();
+ if(own){setHTML($('#goBtn'),T.mode?'❚❚ Pause':partway()?'▶ Play<small>from here</small>':'▶ Play');return}
  setHTML($('#goBtn'),T.mode?'❚❚ Pause':partway()?'▶ Start here<small>after 1 bar of clicks</small>':'▶ Start');
- $('.gobar .startOn').hidden=!!T.mode||partway();
 }
+/* Start on Harmony, Play on Melody. */
+function goPress(at){
+ if(T.mode){stop();return}
+ if(!onMelody()){startTrain({...at,count:countHere()});return}
+ pickMelody(null);startTransport('play',{melody:true,from:practiceAt(),to:songEnd()}).then(()=>{T.sugg=false;uiTransport()});
+}
+/* The melody note that Up, Down and Delete work on. */
+function pickMelody(n){if(sel!==n){sel=n;renderNoteBar()}}
 /* The slider under the notes. */
 function renderPlace(p){
  const el=$('#prPos'),r=practiceRange(),g=beatSec(),bar=Math.min(totalBars(),Math.floor(Math.max(0,p.t)/barSec()+1e-3)+1);
@@ -73,7 +85,7 @@ function wirePractice(){
   if(T.mode){stop();return}
   const b=el.getBoundingClientRect(),x=e.clientX-b.left,y=e.clientY-b.top,off=h=>Math.abs(h.y-y);
   const h=(lane.hit||[]).filter(h=>x>=h.a-8&&x<=h.a+h.w+8&&off(h)<=24).sort((a,b)=>off(a)-off(b))[0];
-  if(h){prac.pick={n:h.n,mel:h.mel};renderCoach();hearOne(h.n)}
+  if(h){prac.pick={n:h.n,mel:h.mel};if(onMelody())pickMelody(h.n);renderCoach();hearOne(h.n)}
  });
  el.addEventListener('pointercancel',()=>{if(drag&&drag.t!=null)movePractice(practiceAt());drag=null});
  $('#prPos').oninput=e=>{const v=+e.target.value;if(T.mode)stop();movePractice(v*beatSec())};
