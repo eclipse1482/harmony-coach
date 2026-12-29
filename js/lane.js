@@ -3,7 +3,7 @@
 const lane={trail:[],run:null};
 /* Where practice is: the note to sing now, the next different note, and the stretch being practised. */
 function coachNow(){
- const run=T.mode,spb=60/S.bpm,r=trainRange(),from=run?T.from:(r.from-1)*barSec(),to=run?T.to:r.to*barSec();
+ const run=T.mode,spb=60/S.bpm,r=trainRange(),from=run?T.from:(r.from-1)*barSec(),to=run?T.to:r.to===totalBars()?songEnd():r.to*barSec();
  const waiting=!!run&&ac.currentTime<T.t0,t=waiting?songPos(ac.currentTime):run?playhead:from;
  const c=nextChange(sugg,t,to);
  const line=sugg.filter(n=>n.e>from+0.05&&n.s<to-0.05),live=run&&!waiting,next=(live?c.next:line[0])||null;

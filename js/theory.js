@@ -141,7 +141,11 @@ function overlapSeg(list,a){
  return best;
 }
 function segAt(list,t){return (list||[]).find(s=>t>=s.s&&t<=s.e)||null}
-function chordAt(t){const beat=t*S.bpm/60;return (S.chords||[]).find(c=>beat>=c.start&&beat<c.start+c.beats)||null}
+/* The last chord rings on for one bar after the end, for a last note that is held. */
+function chordAt(t){
+ const beat=t*S.bpm/60,all=S.chords||[],last=all[all.length-1],end=last?Math.ceil((last.start+last.beats)/S.bpb)*S.bpb:0;
+ return all.find(c=>beat>=c.start&&beat<c.start+c.beats)||(last&&beat>=end&&beat<end+S.bpb?last:null);
+}
 /* True when two notes are the same note name, in any octave. */
 function sameNote(a,b){return mod(Math.round(a)-Math.round(b),12)===0}
 /* Whole-octave shift that puts most of a line inside the singer's range. Keeps the line where it is on a tie. */
@@ -163,12 +167,12 @@ function retimeTake(t,f){if(!t)return;t.segs.forEach(x=>{x.s=+(x.s*f).toFixed(4)
 function suggestLine(segs){
  if(!segs||!segs.length)return [];
  const L=S.set.myLow,H=S.set.myHigh,own=!S.leadUp&&fitShift(segs,L,H)===0;
- const path=own?harmonyAt(segs,S.flip?(S.part==='above'?-12:12):0,!S.flip):[0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
+ const path=own?harmonyAt(segs,S.flip?(S.part==='above'?-12:12):0,true):[0,-12,12,-24,24].map(k=>harmonyAt(segs,k)).reduce((a,b)=>b.cost<a.cost-1e-6?b:a);
  const hi=Math.max(...path.map(n=>n.m)),lo=Math.min(...path.map(n=>n.m));
  path.own=own;path.out=hi-H>L-lo?(hi>H?hi:null):lo<L?lo:null;
  return path;
 }
-/* With side, every note stays on the side of the melody that was picked. */
+/* With side, every note of the line stays on one side of the melody. */
 function harmonyAt(segs,shift,side){
  const above=S.part==='above',L=S.set.myLow,H=S.set.myHigh,outside=q=>q<L?3+L-q:q>H?3+q-H:0;
  const cand=segs.map(sg=>{
