@@ -32,7 +32,7 @@ Set your vocal range in Settings, by hand or with **Find it by singing**, so the
 
 ## Chord charts
 
-**Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. The text is always stored in the key it was written in, so changing keys never alters it.
+**Charts** keeps chord charts with the chords above the words. Paste a chart, or pick a PDF or text file, then change its key with − and +. Chords can be on their own line above the words or in brackets, as in `[G]this`. A line that starts with `Note:` says how to play a section. It shows in small print, without that word. The text is always stored in the key it was written in, so changing keys never alters it.
 
 **Bars:** every block under a chord is one bar, and a half-filled block is half a bar. They light up as the bars pass while you sing. A chart doesn't say how long its chords last, so the bars start as a guess: say how many bars a line of words lasts, then tap a chord to change it, also in the repeats of that section. Chords you didn't touch keep their bars when you edit the chart or import it again. They are saved in the chart's text, as a last line such as `{bars: 2 2 1 .5}`.
 
