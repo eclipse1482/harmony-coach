@@ -162,6 +162,7 @@ function finishRec(){
     if(guitar)await guitarTake(r,buf,bytes);
     else if(S[r.which]===take){checkSound(take,buf);setBuffer(r.which,buf,bytes)}
     else if(everyTake(S).includes(take)){const id=newId();take.audio=id;await put(fileKey(id),{bytes});save()}
+    if(screenName()==='recordings')renderRecs(); // now with its sound
    }catch(e){console.warn('recording not kept',e);if(guitar)toast('That recording could not be read. Please try again.','warn')}
   };
   if(guitar)working('Finding your voice…');
@@ -185,8 +186,10 @@ async function guitarTake(r,buf,bytes){
   toast(`Found ${segs.length} notes. Where you only played guitar, there may be extra notes${r.which==='melody'?'. Tap one on the timeline to delete it':''}.`,'ok');
  }finally{songBusy=false;working(null)}
 }
+/* Which part of the song a take is of, to know what fits together. */
+const songPart=()=>`${S.chart||''}/${S.chart?S.chartPart??'own':''}/${totalBars()}`;
 function keepTake(r,samples,segs){
- const take=S[r.which]={samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key,at:Date.now(),mic:r.mic};setBuffer(r.which,null);
+ const take=S[r.which]={samples,segs,recLead:r.recLead,bpm:S.bpm,shift:0,key:S.key,at:Date.now(),of:songPart(),mic:r.mic};setBuffer(r.which,null);
  if(r.which==='melody'){sel=null;if(S.leadUp)shiftTake(take,12)}
  recompute();maybeFit();save();
  if(r.which==='melody'){toast(`Melody captured: ${segs.length} notes. Now sing a harmony against it.`,'ok');setStep('harmony')}

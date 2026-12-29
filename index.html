@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#0a111e">
 <title>Harmony Coach</title>
 <!-- Raise ?v= everywhere below when any file changes, so phones never mix old and new files. -->
-<link rel="stylesheet" href="css/styles.css?v=24">
-<link rel="stylesheet" href="css/app.css?v=24">
+<link rel="stylesheet" href="css/styles.css?v=25">
+<link rel="stylesheet" href="css/app.css?v=25">
 </head>
 <body data-view="songs">
 <header class="appbar">
@@ -43,7 +43,7 @@
   <div id="wordsAddHere"><label class="fld" id="wordsAdd" hidden><span>Show lyrics and chords from a chart</span><select id="wordsPick"></select></label></div>
   <div class="gobar"><div class="seg startOn" role="group" aria-label="When the song starts"><button data-v="now">Start right away</button><button data-v="bar">Count in 1 bar</button></div><button class="btn primary" id="goBtn">▶ Start</button></div>
   <div id="trResult" role="status"></div>
-  <button class="btn wide" id="hearLine" data-act="hearSugg">▶ Hear my line</button>
+  <div class="pair" id="hearLine"><button class="btn" data-act="hearSugg">▶ Hear my line</button><button class="btn" data-nav="recordings">Recordings</button></div>
   <details class="card" id="optBox"><summary>Practice settings <span class="tiny muted" id="optSum"></span></summary>
    <div class="fld"><span>How much help</span><div class="seg" id="trainStage" aria-label="Practice step"><button data-v="0">1 Learn it</button><button data-v="1">2 Quiet lead</button><button data-v="2">3 Full lead</button><button data-v="3">4 No guide</button></div></div>
    <p class="tiny muted" id="trTip"></p>
@@ -67,6 +67,15 @@
   </details>
   <button class="btn wide" id="detailsBtn" aria-expanded="false">Show details</button>
  </div>
+</section>
+
+<section class="view" id="viewRecordings">
+ <div class="viewhead"><div><h1 id="rcTitle"></h1><div class="tiny muted">Recordings</div></div><button class="btn sm" data-nav="practice">Practice</button></div>
+ <div class="coach" id="rcListen"><canvas id="rcLane" role="img" aria-label="The notes of the ticked recordings. Drag to move, tap a note to hear it."></canvas>
+  <div class="pos"><button class="btn icon" id="rcHome" aria-label="Back to the beginning">⏮</button><input type="range" id="rcPos" class="posbar" min="0" max="1000" aria-label="Place in the recording"><span class="tiny muted" id="rcTime"></span></div>
+  <div class="tiny muted" id="rcWhat"></div><button class="btn primary wide" id="rcPlay"></button></div>
+ <div id="rcList"></div>
+ <p class="tiny muted">White lines are your voice, and dashed blocks are the line to sing. Each key keeps one melody and up to two harmonies. Recording again replaces the one in that key.</p>
 </section>
 
 <section class="view" id="viewCharts" data-mode="list">
@@ -306,34 +315,35 @@
 <dialog id="working"><div class="dlg"><b id="workText"></b></div></dialog>
 <div class="toast" id="toast"></div>
 
-<script src="js/meter.js?v=24"></script>
-<script src="js/theory.js?v=24"></script>
-<script src="js/song-analysis.js?v=24"></script>
-<script src="js/state.js?v=24"></script>
-<script src="js/storage.js?v=24"></script>
-<script src="js/keys.js?v=24"></script>
-<script src="js/sound.js?v=24"></script>
-<script src="js/voice.js?v=24"></script>
-<script src="js/audio.js?v=24"></script>
-<script src="js/analysis.js?v=24"></script>
-<script src="js/timeline.js?v=24"></script>
-<script src="js/readout.js?v=24"></script>
-<script src="js/panels.js?v=24"></script>
-<script src="js/training.js?v=24"></script>
-<script src="js/song-import.js?v=24"></script>
-<script src="js/main.js?v=24"></script>
-<script src="js/learn.js?v=24"></script>
-<script src="js/lane.js?v=24"></script>
-<script src="js/chart-text.js?v=24"></script>
-<script src="js/charts.js?v=24"></script>
-<script src="js/words.js?v=24"></script>
-<script src="js/lengths.js?v=24"></script>
-<script src="js/bars.js?v=24"></script>
-<script src="js/practice.js?v=24"></script>
-<script src="js/range.js?v=24"></script>
-<script src="js/sing.js?v=24"></script>
-<script src="js/screen.js?v=24"></script>
-<script src="js/share.js?v=24"></script>
-<script src="js/app.js?v=24"></script>
+<script src="js/meter.js?v=25"></script>
+<script src="js/theory.js?v=25"></script>
+<script src="js/song-analysis.js?v=25"></script>
+<script src="js/state.js?v=25"></script>
+<script src="js/storage.js?v=25"></script>
+<script src="js/keys.js?v=25"></script>
+<script src="js/sound.js?v=25"></script>
+<script src="js/voice.js?v=25"></script>
+<script src="js/audio.js?v=25"></script>
+<script src="js/analysis.js?v=25"></script>
+<script src="js/timeline.js?v=25"></script>
+<script src="js/readout.js?v=25"></script>
+<script src="js/panels.js?v=25"></script>
+<script src="js/training.js?v=25"></script>
+<script src="js/song-import.js?v=25"></script>
+<script src="js/main.js?v=25"></script>
+<script src="js/learn.js?v=25"></script>
+<script src="js/lane.js?v=25"></script>
+<script src="js/chart-text.js?v=25"></script>
+<script src="js/charts.js?v=25"></script>
+<script src="js/words.js?v=25"></script>
+<script src="js/lengths.js?v=25"></script>
+<script src="js/bars.js?v=25"></script>
+<script src="js/practice.js?v=25"></script>
+<script src="js/recordings.js?v=25"></script>
+<script src="js/range.js?v=25"></script>
+<script src="js/sing.js?v=25"></script>
+<script src="js/screen.js?v=25"></script>
+<script src="js/share.js?v=25"></script>
+<script src="js/app.js?v=25"></script>
 </body>
 </html>

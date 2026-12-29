@@ -48,7 +48,7 @@ function useSong(state){
  const g=lib.global||{};
  S={...DEF(),prog:'',...g,...addMeter(state)};S.chords=[];
  if(song)URL.revokeObjectURL(song.url);
- song=null;sel=null;passes=[];playhead=0;prac.beat=prac.pick=null;TAKES.forEach(w=>buffers[w]=null);
+ song=null;sel=null;passes=[];playhead=0;prac.beat=prac.pick=null;recs.on=null;recs.at=0;TAKES.forEach(w=>buffers[w]=null);
  $('#fullReview').open=false;songStatus('');
  recompute();syncSettings();renderLayers();if(S.melody)autoFit(true);fitMode=true;fitView();
  const e=entry();if(e&&e.dirty===false)e.sign=songSign(e,songState()); // opening a song is not a change
@@ -87,7 +87,7 @@ async function addDemo(){
 function renderSongs(){
  const el=$('#songList');
  if(!lib.songs.length){el.innerHTML='<div class="emptybox"><p>Add a song from your set list, or try the practice song to see how it works.</p><button class="btn" id="tryDemo">Try the practice song</button></div>';return}
- el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.meter?s.meter+' · ':''}${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br>Recorded in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
+ el.innerHTML=lib.songs.map(s=>`<div class="songcard"><div class="info"><h2>${esc(s.title||'Untitled song')}</h2><div class="tiny muted">${s.ready?`${pcName(s.key)} ${s.mode} · ${s.meter?s.meter+' · ':''}${s.bpm} BPM · ${s.bars} bars · ${s.part==='above'?'part above':'part below'}${(s.recs||[]).length?`<br><button class="linkbtn" data-song="${s.id}" data-to="recordings">Recordings in ${s.recs.map(k=>keyLabel(k,s.mode)).join(', ')}</button>`:''}${s.best?`<br>Best: step ${s.best.stage+1}, ${Math.round(s.best.on*100)}% on your line`:'<br>Not practiced yet'}`:'Setup not finished'}</div></div>
  <button class="btn sm primary" data-song="${s.id}" data-to="${s.ready?'practice':'edit'}">${s.ready?'Practice':'Continue'}</button>${s.ready?`<button class="btn sm" data-song="${s.id}" data-to="edit" aria-label="Edit ${esc(s.title||'song')}">Edit</button>`:''}<button class="btn sm danger" data-del="${s.id}" aria-label="Delete ${esc(s.title||'song')}">✕</button></div>`).join('');
 }
 
@@ -95,12 +95,12 @@ function renderSongs(){
 const screenName=()=>document.body.dataset.view;
 function go(v){if(location.hash==='#'+v)show();else location.hash=v}
 function show(){
- const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash;if(!['songs','practice','edit','learn','charts'].includes(v))v='songs';
- if(['practice','edit'].includes(v)&&!entry())v='songs';
+ const hash=location.hash.slice(1);let v=/^chart(s$|\/|-edit\/)/.test(hash)?'charts':hash;if(!['songs','practice','edit','recordings','learn','charts'].includes(v))v='songs';
+ if(['practice','edit','recordings'].includes(v)&&!entry())v='songs';
  if(T.mode&&v!==screenName())stop();
- lnStop();
+ lnStop();stopRecs();
  document.body.dataset.view=v;
- $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v||(v==='edit'&&b.dataset.nav==='songs')));
+ $$('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.nav===v||(['edit','recordings'].includes(v)&&b.dataset.nav==='songs')));
  if(v==='songs'){renderSongs();renderShare()}
  if(v==='charts')showCharts(hash);else leaveCharts();
  if(v==='edit'){$('#songTitle').value=entry().title;if(!['song','melody','harmony'].includes(S.step))S.step='song'}
@@ -110,6 +110,7 @@ function show(){
 }
 setStep=function(s){
  if(screenName()==='edit'){S.step=s==='review'?'harmony':s;renderSteps();followWords(true);save();scrollTo(0,0)}
+ else if(screenName()==='recordings'){renderRecs();save();toast('Recording saved.','ok')}
  else if(S.harmony){toast('Take saved. Your review is ready.','ok');$('#takeBox').open=true;$('#takeBox').scrollIntoView({block:'start'});save()}
 };
 followRun=function(){
@@ -203,7 +204,7 @@ readout=function(){baseReadout();const v=screenName();if(v==='practice')renderCo
 renderTrain=function(){baseTrain();if(entry())renderPractice()};
 const baseSteps=renderSteps;
 renderSteps=function(){baseSteps();document.body.dataset.step=S.step};
-renderPanels=function(){basePanels();if(screenName()==='edit')renderWords();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
+renderPanels=function(){basePanels();if(screenName()==='recordings')renderRecs();if(screenName()==='edit')renderWords();renderChartLink();$('#melKey').textContent=S.melody?S.melody.moved!=null?`Moved from your ${keyLabel(S.melody.moved)} recording. Recording it again saves a separate one in ${keyLabel(S.key)}.`:`Recorded in ${keyLabel(S.melody.key??S.key)}.`:'';$('#leadFld').hidden=fromSong();$$('#melSummary [data-go]').forEach(b=>b.textContent='Next: pick my part →');$('#rangeText').textContent=`Your range: ${letterName(S.set.myLow)} to ${letterName(S.set.myHigh)}.`;$$('#guide button').forEach(b=>{if(b.dataset.v==='voice')b.disabled=!buffers.melody})};
 nextPass=function(){
  const stage=S.train.stage;baseNext();
  const p=passes[passes.length-1],e=entry();
@@ -249,7 +250,7 @@ async function start(){
 
  document.addEventListener('click',async e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.nav){if(['practice','edit'].includes(b.dataset.nav)&&!entry())toast('Pick a song first.');go(b.dataset.nav)}
+  if(b.dataset.nav){if(['practice','edit','recordings'].includes(b.dataset.nav)&&!entry())toast('Pick a song first.');go(b.dataset.nav)}
   else if(b.dataset.song){if(b.dataset.song===lib.current||await openSongById(b.dataset.song))go(b.dataset.to)}
   else if(b.dataset.del)deleteSong(b.dataset.del);
   else if(b.dataset.key)setKey(+b.dataset.key);
@@ -281,6 +282,6 @@ async function start(){
  };
  $('#resetBtn').onclick=async()=>{if(!confirm(`Delete every song and recording${sharing==='shared'?' on all your devices':''}? Chord charts stay.`))return;if(T.mode)stop();await flush();for(const s of [...lib.songs])await removeSong(s);await writeNow();await tidyFiles();syncSoon();$('#dlg').close();go('songs');renderSongs()};
  addEventListener('hashchange',show);addEventListener('pagehide',flush);document.addEventListener('visibilitychange',()=>{if(document.hidden)flush()});
- wireCharts();wireWords();wireLengths();wirePractice();wireRange();wireSound();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
+ wireCharts();wireWords();wireLengths();wirePractice();wireRange();wireRecs();wireSound();wireSing();wireShare();wireScreen();show();setTimeout(()=>tidyFiles().catch(e=>console.warn(e)),8000);document.body.dataset.ready='1';
 }
 document.addEventListener('DOMContentLoaded',start);
