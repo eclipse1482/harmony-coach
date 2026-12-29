@@ -153,7 +153,7 @@ function recordAgain(k,w){stopRecs();if(k!==S.key)setKey(k);openSing(w)}
 /* Whether another key still has this take once the one in key k is gone. */
 const elsewhere=(k,w)=>recordedKeys(S).some(r=>r.key!==k&&r.takes.includes(w));
 function removeTake(k,w){
- const mel=w==='melody'&&(S.harmony||S.harmony2)&&!elsewhere(k,w)?' Your harmony recordings stay, but Practice needs a melody.':'';
+ const mel=w==='melody'&&(S.harmony||S.harmony2)&&!elsewhere(k,w)?' Your harmony recordings stay, but the Harmony tab needs a melody.':'';
  if(!confirm(`Delete ${TAKE_CALLED[w]} recorded in ${keyLabel(k)}? This can't be undone.${mel}`))return;
  stopRecs();if(T.mode)stop();sel=null;
  const was=S[w];deleteTake(S,k,w);if(S[w]!==was)buffers[w]=null;

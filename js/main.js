@@ -11,7 +11,7 @@ function act(a){
  else if(a==='playH1'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:true,harmony2:false})}
  else if(a==='playH2'){closeMic();playhead=0;startTransport('play',{melody:true,harmony:false,harmony2:true})}
  else if(a==='train'){if(T.mode==='train')stop();else startTrain()}
- else if(a==='songSource'){S.source='song';renderSource();setStep('melody')}
+ else if(a==='songSource'){S.source='song';renderSource();goStep('melody')}
  else if(a==='findMelody')findMelody();
  else if(a==='guessChords')guessChart();
  else if(a==='useDetected')useDetected();
@@ -95,8 +95,7 @@ function init(){
  const opts=[];for(let m=28;m<=96;m++)opts.push(`<option value="${m}">${SHARP[m%12]}${Math.floor(m/12)-1}</option>`);$('#low').innerHTML=$('#high').innerHTML=$('#myLow').innerHTML=$('#myHigh').innerHTML=opts.join('');
  document.addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.step){setStep(b.dataset.step);uiTransport();return}
-  if(b.dataset.go){setStep(b.dataset.go);uiTransport();return}
+  if(b.dataset.go){goStep(b.dataset.go);uiTransport();return}
   if(b.dataset.act){act(b.dataset.act);return}
   if(b.dataset.layer){const k=b.dataset.layer;S.layers[k]=!S.layers[k];renderLayers();save();return}
   if(b.dataset.fit==='range'){openRange();return}
@@ -136,7 +135,6 @@ function init(){
  $$('[data-hear]').forEach(b=>b.onclick=()=>toggleHear(b.dataset.hear));
  $('#zIn').onclick=()=>zoomAt(AX+(VW-AX)/2,1.35);$('#zOut').onclick=()=>zoomAt(AX+(VW-AX)/2,1/1.35);
  $('#zFit').onclick=()=>{fitMode=true;view.start=-0.1;const d=songDur();view.pps=Math.max(12,(VW-AX-12)/d);fitMode=false};
- $('#micBtn').onclick=async()=>{await ensureMic(!!stream)};
  // settings
  $('#settingsBtn').onclick=async()=>{syncSettings();$('#dlg').showModal();try{const ds=await navigator.mediaDevices.enumerateDevices();$('#dev').innerHTML='<option value="">System default input</option>'+ds.filter(d=>d.kind==='audioinput').map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||'Microphone '+(i+1))}</option>`).join('');$('#dev').value=S.set.deviceId}catch(e){}};
  $('#dev').onchange=e=>{S.set.deviceId=e.target.value;save();if(stream)ensureMic(true)};

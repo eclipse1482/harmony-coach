@@ -53,13 +53,48 @@ function checkSound(take,buf){
 function closeMic(){
  if(!stream)return;
  stream.getTracks().forEach(t=>t.stop());if(srcNode)srcNode.disconnect();
- stream=srcNode=analyser=null;live.m=live.raw=null;hist.length=0;bleed.clear();
- $('#micBtn').textContent='Enable mic';$('#micBtn').classList.add('primary');
+ stream=srcNode=analyser=null;live.m=live.raw=null;live.db=-100;hist.length=0;bleed.clear();mic.quiet=0;
+}
+/* The microphone bar is on every screen where you record or practice, and says whether the microphone is really working. A phone can take
+   the microphone away, for a call or another app, and then the recording would be silent. */
+const mic={busy:false,why:'',quiet:0};
+const micTrack=()=>stream&&stream.getAudioTracks()[0]||null;
+const micOn=()=>{const t=micTrack();return !!t&&t.readyState==='live'};
+function micProblem(e){
+ mic.why=e.name==='NotAllowedError'||e.name==='SecurityError'?'Your browser blocks the microphone for this site. Tap the icon left of the address, allow the microphone, then try again.'
+  :e.name==='NotFoundError'?'No microphone was found.':e.name==='NotReadableError'?'Another app is using the microphone. Close it and try again.':`The microphone did not start: ${e.message||e.name}.`;
+ toast(esc(mic.why),'warn');
+}
+function micNews(){
+ const t=micTrack();mic.why='';mic.quiet=0;if(!t)return;
+ t.onended=()=>{if(t===micTrack()){closeMic();mic.why='The microphone was turned off by your phone or another app.'}};
+}
+async function turnMic(on){
+ if(mic.busy)return false;
+ if(!on){if(T.mode&&T.mode!=='play')stop();closeMic();mic.why='';if(singOpen())disarm();return false}
+ mic.busy=true;try{return await ensureMic(true)}finally{mic.busy=false;if(singOpen()&&micOn()&&!T.mode)arm()}
+}
+function renderMic(pct){
+ const on=micOn(),t=micTrack();
+ // A working microphone always picks up a little noise. Exactly nothing for two seconds means it has been cut off.
+ if(on&&(t.muted||live.db<=-170))mic.quiet=mic.quiet||performance.now();else mic.quiet=0;
+ const dead=on&&mic.quiet&&performance.now()-mic.quiet>2000,hears=on&&!dead&&live.db>=S.set.gate;
+ const state=dead?'dead':on?hears?'hears':'on':'off';
+ const say=dead?'No sound is coming in. Another app may be using the microphone.':hears?'Microphone on, hearing you':on?T.mode==='rec'?'Too quiet for the microphone. Sing up.':'Microphone on, waiting for your voice':mic.why||'The microphone is off';
+ const mini=$('.micmini');if(mini.dataset.state!==state){mini.dataset.state=state;mini.setAttribute('aria-label',`${say}. ${on&&!dead?'Turn off':'Turn on'}`)}
+ setHTML(mini.querySelector('span'),`🎤<br>${mic.busy?'…':dead?'No sound':on?'Mic on':'Mic off'}`);mini.querySelector('i').style.height=(on?pct(live.db):0)+'%';
+ $$('.micbar').forEach(el=>{
+  if(el.dataset.state!==state)el.dataset.state=state;
+  setHTML(el.querySelector('.micsay'),esc(say));setHTML(el.querySelector('button'),mic.busy?'Starting…':dead?'Try again':on?'Turn off':'🎤 Turn on microphone');
+  el.querySelector('.meter b').style.width=(on?pct(live.db):0)+'%';el.querySelector('.meter i').style.left=pct(S.set.gate)+'%';
+ });
 }
 /* Offered on Practice once the microphone was found to hear the app through the phone's speaker. */
 function renderBleed(){$('#bleedNote').hidden=!!T.mode||!bleed.heard()||S.set.speaker||!!S.set.noSpeaker}
 function wireSound(){
- $('#bleedOn').onclick=()=>{S.set.speaker=true;syncSettings();save();renderBleed();if(stream)ensureMic(true);toast('Speaker mode is on. Turn it off in Settings when you use earbuds.','ok')};
+ $$('.micbar').forEach(el=>{el.innerHTML='<div class="micinfo"><span class="micsay"></span><div class="meter"><b></b><i></i></div></div><button type="button" class="btn sm"></button>';el.querySelector('button').onclick=()=>turnMic(!micOn()||el.dataset.state==='dead')});
+ $('#bleedOn').onclick=()=>{S.set.speaker=true;syncSettings();save();renderBleed();if(micOn())ensureMic(true);toast('Speaker mode is on. Turn it off in Settings when you use earbuds.','ok')};
+ $('.micmini').onclick=e=>turnMic(!micOn()||e.currentTarget.dataset.state==='dead');
  $('#bleedNo').onclick=()=>{S.set.noSpeaker=true;save();renderBleed()};
  if(navigator.mediaDevices)navigator.mediaDevices.addEventListener('devicechange',()=>bleed.clear()); // earbuds went in or out
 }

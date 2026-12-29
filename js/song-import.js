@@ -53,7 +53,7 @@ function guessChart(){
   const an=await analyzeBacking(...await resampled(songOpt.start,dur),prog);
   const degs=guessChords(an,{key:S.key,mode:S.mode,bpm:S.bpm,bpb:S.bpb,start:0,bars});
   setProg(degs.map(d=>parseChord(String(d+1)).name).join(' | '));
-  songStatus(`Guessed ${degs.length} bars. Check them in step 1; wrong chords give wrong harmony notes.`);
+  songStatus(`Guessed ${degs.length} bars. Check them in the song setup; wrong chords give wrong harmony notes.`);
  });
 }
 function findMelody(){
@@ -73,10 +73,10 @@ function renderSource(){
  $('#songKindTip').textContent=songOpt.kind==='mix'?'Works best when the lead is loud and centered. Expect to fix some notes.':'The most accurate option: a track with only the lead vocal on it.';
  $('#guessBtn').hidden=$('#barsFld').hidden=songOpt.kind!=='mix';
  $('#songStart').value=songOpt.start;
- $('#chartNote').textContent=S.chords.length?`Covers ${totalBars()} bars (${fmt(songDur())}) from there, using the ${pcName(S.key)} ${S.mode} chart and ${tempo()} BPM from step 1.`:'There is no chord chart yet, so this covers 8 bars.';
+ $('#chartNote').textContent=S.chords.length?`Covers ${totalBars()} bars (${fmt(songDur())}) from there, using the ${pcName(S.key)} ${S.mode} chart and ${tempo()} BPM from the song setup.`:'There is no chord chart yet, so this covers 8 bars.';
  const f=song&&song.found,same=f&&(!f.bpm||f.bpm===tempo())&&f.key===S.key&&f.mode===S.mode;
  $('#songFound').hidden=!f;
- if(f)$('#songFoundText').textContent=`Sounds like ${pcName(f.key)} ${f.mode}${f.bpm?`, about ${f.bpm} BPM`:''}.`+(same?' That matches step 1.':'');
+ if(f)$('#songFoundText').textContent=`Sounds like ${pcName(f.key)} ${f.mode}${f.bpm?`, about ${f.bpm} BPM`:''}.`+(same?' That matches the song.':'');
  $('#useDetectedBtn').hidden=!!same;
  $$('#srcSong button,#srcSong input').forEach(b=>b.disabled=songBusy);
 }

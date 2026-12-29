@@ -23,7 +23,7 @@ function toggleHear(k){
  setBuses();if(k==='lead')seg('guide',S.guide);uiTransport();save();
 }
 async function ensureMic(force){
- if(stream&&!force)return true;
+ if(micOn()&&!force)return true;
  await ensureAudio();
  // Noise suppression is made for speech: it takes long, steady notes for noise and fades them out.
  const get=async useDev=>{const a={echoCancellation:S.set.speaker,noiseSuppression:false,autoGainControl:!!S.set.autoGain,channelCount:1};if(useDev&&S.set.deviceId)a.deviceId={exact:S.set.deviceId};return navigator.mediaDevices.getUserMedia({audio:a})};
@@ -33,9 +33,8 @@ async function ensureMic(force){
   try{stream=await get(true)}catch(e){if(S.set.deviceId&&(e.name==='OverconstrainedError'||e.name==='NotFoundError')){S.set.deviceId='';stream=await get(false)}else throw e}
   if(srcNode)srcNode.disconnect();
   srcNode=ac.createMediaStreamSource(stream);analyser=ac.createAnalyser();analyser.fftSize=2048;srcNode.connect(analyser);tbuf=new Float32Array(analyser.fftSize);
-  bleed.clear();$('#micBtn').textContent='Mic on';$('#micBtn').classList.remove('primary');
-  return true;
- }catch(e){toast('Microphone unavailable: '+(e.message||e.name)+'. Allow microphone access in your browser.','warn');return false}
+  bleed.clear();micNews();return true;
+ }catch(e){closeMic();micProblem(e);return false}
 }
 function detect(b,sr){
  let ss=0;for(let i=0;i<b.length;i++)ss+=b[i]*b[i];

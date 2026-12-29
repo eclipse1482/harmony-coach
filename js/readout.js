@@ -53,9 +53,7 @@ function readout(){
   setHTML($('#roTargetHint'),lr==null?'Sing to compare':lr===sg.m?'<span style="color:#6ee7b7">✓ On target</span>':sameNote(lr,sg.m)?'<span style="color:#6ee7b7">✓ Right note, other octave</span>':(lr<sg.m?'↑ up ':'↓ down ')+Math.abs(sg.m-lr)+' semitone'+(Math.abs(sg.m-lr)>1?'s':''));
  }else{setHTML($('#roTarget'),'—');setHTML($('#roTargetHint'),sugg.length?'No melody note here':'Appears after melody')}
  const pct=v=>Math.max(0,Math.min(100,(v+80)/70*100));
- $('#lvl').style.width=(analyser?pct(live.db):0)+'%';$('#gateMark').style.left=pct(S.set.gate)+'%';
- const srcName=stream?(stream.getAudioTracks()[0]?.label||'Microphone'):'';
- setHTML($('#lvlHint'),!analyser?'Mic off':live.db<S.set.gate?(T.mode==='rec'?'<span style="color:#fdba74">Too quiet: sing up</span>':'Waiting for voice'):'<span style="color:#6ee7b7">Hearing you</span>');
+ renderMic(pct);
  const spb=60/S.bpm,beat=Math.floor(playhead/spb+1e-6);
  setHTML($('#tTime'),`Bar ${Math.floor(beat/S.bpb)+1} · beat ${beat%S.bpb+1} &nbsp; ${fmt(playhead)} / ${fmt(songDur())}`);
 }
