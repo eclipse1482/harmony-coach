@@ -133,8 +133,17 @@ function stop(restarting){
  if(was==='train')rec=null;
  playhead=Math.min(playhead,songDur());if(!restarting)uiTransport();
 }
+/* Why a recording that was just stopped should not be kept, or null. A few seconds never replace a longer take without asking. */
+function cutShort(which){
+ const sec=Math.max(0,playhead),old=isOwn(S[which])?S[which].segs:[],length=old.length?old[old.length-1].e:0,say=s=>s<60?`${Math.round(s)} seconds`:`${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+ if(sec<2&&songDur()>4)return 'That recording stopped right after the start, so it was not kept.'+(length?' Your earlier one is still here.':'');
+ if(sec<length*0.25&&!confirm(`This recording is only ${say(sec)} long. Replace your earlier one of ${say(length)}?`))return 'Your earlier recording is still here.';
+ return null;
+}
 function finishRec(){
  const r=rec,mr=mediaRec;rec=null;mediaRec=null;
+ const no=cutShort(r.which);
+ if(no){if(mr&&mr.state!=='inactive')try{mr.stop()}catch(e){}toast(no,'warn');return}
  // With a guitar in the room the live notes can't be trusted, so they are worked out from the sound instead.
  const guitar=S.set.guitar&&mr&&mr.state!=='inactive',segs=guitar?[]:segment(r.samples);
  if(!guitar&&(r.samples.filter(s=>s.m!=null).length<8||!segs.length)){

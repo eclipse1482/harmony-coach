@@ -74,6 +74,11 @@ function renderSing(){
 }
 function wireSing(){
  const press=(b,fn)=>{b.onpointerdown=e=>{if(e.button)return;e.preventDefault();fn(e)};b.onclick=e=>{if(e.detail===0)fn(e)}};
+ // Start works as the finger comes down, and Stop then takes its place. On a phone, lifting the finger would press Stop as well,
+ // so what comes after a press on Start is ignored until the screen is touched again.
+ let held=false;
+ $('#sing').addEventListener('pointerdown',e=>{held=e.button===0&&!!e.target.closest('#singGo')},true);
+ $('#sing').addEventListener('click',e=>{if(held&&e.detail){held=false;e.preventDefault();e.stopPropagation()}},true);
  press($('#singGo'),startSing);
  $('#singStop').onclick=()=>stop();$('#singAgain').onclick=singAgain;
  $('#singClose').onclick=()=>{if(T.mode==='rec')stop();else closeSing()};
