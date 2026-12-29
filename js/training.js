@@ -57,7 +57,7 @@ function startTrain(o){passes=[];return runPass(o)}
 function runPass(o){
  const r=trainRange(),st=STAGES[S.train.stage];
  renderTrain();
- return startTransport('train',{from:(r.from-1)*barSec(),to:r.to*barSec(),rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line,...o});
+ return startTransport('train',{from:(r.from-1)*barSec(),to:r.to===totalBars()?songEnd():r.to*barSec(),rate:S.train.rate,melody:true,leadVol:st.lead,sugg:st.line>0,suggVol:st.line,...o});
 }
 function nextPass(){
  const p=scorePass(rec?rec.samples:[],sugg,S.melody.segs,T.from,T.to);p.stage=S.train.stage;passes.push(p);

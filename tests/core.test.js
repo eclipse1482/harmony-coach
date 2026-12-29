@@ -113,3 +113,7 @@ test('notes can be shown as letters, scale numbers or do re mi',()=>{
  assert.equal(show('num',[73,65]),'#4 b7');assert.equal(letterName(67),'G4');assert.equal(S.chords[0].name,'C');
  setup({key:9,mode:'minor',prog:'Am'});assert.equal(show('num',[69,71,72,74,76,77,79]),'1 2 3 4 5 6 7');assert.equal(show('sol',[69,72]),'Do Me');
 });
+test('the last chord rings on for one bar, so a held note still has a harmony',()=>{
+ setup({prog:'C | G'});assert.equal(chordAt(7.9).name,'G');assert.equal(chordAt(9).name,'G');assert.equal(chordAt(12.1),null);assert.equal(chordAt(-1),null);
+ const h=suggestLine([{s:4,e:8,m:59},{s:8.2,e:11,m:59}]);assert.ok(h.every(n=>roleIn(S.chords[1],n.m)));
+});

@@ -20,6 +20,8 @@ const buffers={melody:null,harmony:null,harmony2:null};
 /* ---------- derived ---------- */
 function songBeats(){if(!S.chords.length)return S.bpb*8;const b=Math.max(...S.chords.map(c=>c.start+c.beats));return Math.ceil(b/S.bpb)*S.bpb}
 function songDur(){return songBeats()*60/S.bpm}
+/* Where playing ends: one bar later when a recorded note is held past the last bar. */
+function songEnd(){const dur=songDur();return TAKES.some(w=>S[w]&&S[w].segs.some(n=>n.e>dur+0.15))?dur+S.bpb*60/S.bpm:dur}
 function recompute(){
  findChart();followChart();S.chords=parseProg(S.prog).chords;
  if(!T.mode&&songChart()&&S.chartPart==null){adoptChart();followChart();S.chords=parseProg(S.prog).chords}

@@ -84,8 +84,8 @@ function scheduleSong(o){
  const leadVol=o.leadVol??1,leadAudio=o.melody&&leadVol>0&&S.guide!=='tone'&&playable('melody');
  const bandAudio=leadAudio&&hears('lead')&&S.melody.kind==='mix'; // the song already has its own chords
  setBuses();
- if(!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
- for(let b=Math.ceil(from/spb-1e-6);b*spb<to-1e-6;b++)countClick(at(b*spb),b,0.18,bus.click);
+ if(!bandAudio)each(S.chords.map(c=>({c,s:c.start*spb,e:c===S.chords[S.chords.length-1]&&to>songDur()+0.01?to:(c.start+c.beats)*spb})),(n,t,d)=>padChord(n.c,t,d));
+ for(let b=Math.ceil(from/spb-1e-6);b*spb<Math.min(to,songDur())-1e-6;b++)countClick(at(b*spb),b,0.18,bus.click);
  if(o.melody&&S.melody&&leadVol>0){
   if(leadAudio)playBuf(buffers.melody,S.melody.recLead,leadVol,bus.lead);
   else each(S.melody.segs,(n,t,d)=>tone(n.m,t,d,0.11*leadVol,'triangle',bus.lead));
@@ -114,7 +114,7 @@ async function startTransport(mode,o={}){
  if(mode==='rec'&&(o.which==='harmony'||o.which==='harmony2')&&!S.melody){toast('Record a melody first.','warn');return}
  const spb=60/S.bpm,dur=songDur();
  const from=o.from??(mode==='play'?(playhead>=dur-0.05?0:playhead):0);
- T.rate=o.rate||1;T.from=from;T.to=o.to??dur;T.mode=mode;
+ T.rate=o.rate||1;T.from=from;T.to=mode==='rec'?dur+S.bpb*spb:o.to??songEnd();T.mode=mode;
  const beat=spb/T.rate,counts=o.count?S.bpb:0,ci=counts*beat,t0=o.at??ac.currentTime+0.12;
  T.count=!!o.count;
  T.t0=t0+ci;T.ci=ci;
@@ -173,7 +173,7 @@ function working(text){
 async function guitarTake(r,buf,bytes){
  songBusy=true; // nothing may change the song meanwhile
  try{
-  const range=[Math.min(40,S.set.myLow-5),Math.min(81,Math.max(72,S.set.myHigh+7))],[L,R]=await resampled(Math.max(0,r.recLead),songDur(),buf);
+  const range=[Math.min(40,S.set.myLow-5),Math.min(81,Math.max(72,S.set.myHigh+7))],[L,R]=await resampled(Math.max(0,r.recLead),songDur()+S.bpb*60/S.bpm,buf);
   const samples=await extractMelody(L,R,{kind:'mix',guitar:true,range},p=>working(`Finding your voice… ${Math.round(p*100)}%`));
   const segs=segment(samples).filter(n=>n.e-n.s>=0.12);
   if(!segs.length){toast("I didn't hear any singing over the guitar. Move closer to the mic and try again.",'warn');return}

@@ -17,7 +17,7 @@ function fitView(){
  const spb=60/S.bpm,dur=songDur(),maxShow=(VW<700?4:12)*S.bpb*spb;
  view.pps=Math.max(12,(VW-AX-12)/Math.min(dur,maxShow));view.start=clampView(view.start<0.5?-0.1:view.start);
 }
-function clampView(v){const w=(VW-AX)/view.pps;return Math.max(-0.3,Math.min(v,Math.max(-0.3,songDur()-w+0.6)))}
+function clampView(v){const w=(VW-AX)/view.pps;return Math.max(-0.3,Math.min(v,Math.max(-0.3,songEnd()-w+0.6)))}
 function zoomAt(x,f){const t=tOf(x);view.pps=Math.max(12,Math.min(420,view.pps*f));view.start=clampView(t-(x-AX)/view.pps);fitMode=false}
 function rr(x,y,w,h,r){r=Math.max(0,Math.min(r,w/2,h/2));g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()}
 function noteBar(s,e,m,o){
