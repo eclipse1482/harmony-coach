@@ -112,10 +112,18 @@ function writeBars(bars,line){
  if(barsEditing()){draftStep();Object.assign(chDraft,{bars,line,changed:true});keepBase();renderDraft();return}
  const c=chartById(chOpen);changeChart(chOpen,{...c.data,text:joinBars({text:splitBars(c.data.text).text,bars,line})},'Bar change');renderChart();
 }
+/* The repeats that change along with the picked chord: none when the box for them is off. */
+const barsAlong=spots=>barAll?repeatsOf(barSel,spots):[];
 function setBars(value){
  const info=chartBars(barsDoc().full),bars=[...info.bars];
- for(const k of [barSel,...(barAll?repeatsOf(barSel,info.spots):[])])bars[k]=value;
+ for(const k of [barSel,...barsAlong(info.spots)])bars[k]=value;
  writeBars(bars,info.picked);
+}
+/* The picked chord is filled in, and the repeats that change along with it get an outline. */
+function markBars(box,spots){
+ $$('#viewCharts .chart-chord').forEach(b=>b.classList.remove('on','also'));if(barSel==null)return;
+ const mark=(k,name)=>box.querySelector(`[data-bar="${k}"]`).classList.add(name);
+ mark(barSel,'on');barsAlong(spots).forEach(k=>mark(k,'also'));
 }
 /* The line above the chart, and the buttons for the picked chord at the bottom of the screen. */
 function renderBars(){
@@ -131,16 +139,15 @@ function renderBars(){
    +(info.set?'<button class="linkbtn" data-line="0">Start over with a guess</button>':''));
  }
  $('#barTool').hidden=barSel==null;document.body.classList.toggle('bartool',barSel!=null);
- if(barSel==null)return;
+ markBars($(edit?'#chPreview':'#chBody'),info&&info.spots);if(barSel==null)return;
  const b=info.bars[barSel],n=repeatsOf(barSel,info.spots).length;
- $(edit?'#chPreview':'#chBody').querySelector(`[data-bar="${barSel}"]`).classList.add('on');
  setHTML($('#barWhat'),`<b>${esc(moveChord(info.spots[barSel].name,d.key,d.to))}</b> lasts ${sayCounts(b,bpb)}`);
  $$('#barTool [data-bars]').forEach(x=>{const me=+x.dataset.bars===b;x.classList.toggle('on',me);x.setAttribute('aria-pressed',me)});
  $('#barLess').disabled=stepCount(b,bpb,-1)===b;$('#barMore').disabled=$('#barBar').disabled=b>=64;
  $('#barRep').hidden=!n;$('#barRepText').textContent=`Also in ${n} repeat${n>1?'s':''}`;$('#barAll').checked=barAll;
 }
 function pickBar(k){
- barSel=k;$$('#viewCharts .chart-chord.on').forEach(b=>b.classList.remove('on'));renderBars();
+ barSel=k;renderBars();
  const b=$('#viewCharts .chart-chord.on');if(!b)return;
  const low=b.getBoundingClientRect().bottom+12-$('#barTool').getBoundingClientRect().top;if(low>0)scrollBy({top:low+60,behavior:'smooth'});
 }
@@ -158,6 +165,6 @@ function wireBars(){
  $$('#barTool [data-bars]').forEach(b=>b.onclick=()=>setBars(+b.dataset.bars));
  const step=f=>()=>{const d=barsDoc(),{text,bars}=chartBars(d.full),b=bars[barSel],to=f(b,meterCounts(chartMeter(d.id,text).name));if(to!==b)setBars(to)};
  $('#barLess').onclick=step((b,bpb)=>stepCount(b,bpb,-1));$('#barMore').onclick=step((b,bpb)=>stepCount(b,bpb,1));$('#barBar').onclick=step(b=>Math.min(64,b+1));
- $('#barAll').onchange=e=>{barAll=e.target.checked};$('#barDone').onclick=()=>pickBar(null);
+ $('#barAll').onchange=e=>{barAll=e.target.checked;renderBars()};$('#barDone').onclick=()=>pickBar(null);
  $('#chBars').onclick=()=>{try{localStorage.setItem(BARS_SHOWN,barsShown()?'0':'1')}catch(e){}renderChart()};
 }
